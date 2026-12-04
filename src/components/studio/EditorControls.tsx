@@ -65,6 +65,7 @@ const COLOR_THEMES: Array<{
   { id: 'ivory-silver', label: 'Periwinkle Mist + Navy', swatch: '#B8CCF0', accent: '#0754C8', text: '#06133D', light: true },
   { id: 'light-sky', label: 'Cerulean Sky + Gold', swatch: '#7ABCF9', accent: '#0754C8', text: '#06133D', light: true },
   { id: 'warm-parchment', label: 'Champagne Gold + Navy', swatch: '#DDBB80', accent: '#071B57', text: '#06133D', light: true },
+  { id: 'sunlit-thanksgiving', label: 'Thanksgiving Sunburst', swatch: '#F59E0B', accent: '#15803D', text: '#0D3B2E', light: true },
 ];
 
 export const EditorControls: React.FC<EditorControlsProps> = ({

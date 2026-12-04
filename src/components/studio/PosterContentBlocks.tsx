@@ -707,7 +707,7 @@ export const PosterLogoSlot: React.FC<{
   textColor?: string;
   onLogoOffsetChange?: (x: number, y: number) => void;
 }> = ({
-  logoSrc,
+  logoSrc: rawLogoSrc,
   churchName,
   config,
   baseSize = 150,
@@ -717,6 +717,10 @@ export const PosterLogoSlot: React.FC<{
   textColor,
   onLogoOffsetChange,
 }) => {
+  const logoSrc =
+    rawLogoSrc && rawLogoSrc.startsWith('/assets/')
+      ? `${import.meta.env.BASE_URL}${rawLogoSrc.slice(1)}`
+      : rawLogoSrc;
   const dragRef = useRef<{ cx: number; cy: number; ox: number; oy: number } | null>(null);
   const [dragging, setDragging] = useState(false);
   const [styledLogoState, setStyledLogoState] = useState<{ key: string; url: string }>({
@@ -1813,6 +1817,11 @@ export function getBackgroundCss(config: PosterEditorConfig): React.CSSPropertie
         background:
           'radial-gradient(ellipse at 50% 8%, rgba(255, 232, 163, 0.45) 0%, transparent 48%), radial-gradient(circle at 12% 85%, rgba(180, 125, 32, 0.22) 0%, transparent 42%), linear-gradient(165deg, #EAD1A1 0%, #DDBB80 54%, #C99E59 100%)',
       };
+    case 'sunlit-thanksgiving':
+      return {
+        background:
+          'radial-gradient(circle at 50% 18%, rgba(255, 214, 10, 0.34) 0%, transparent 48%), radial-gradient(circle at 86% 78%, rgba(249, 115, 22, 0.16) 0%, transparent 42%), radial-gradient(circle at 14% 82%, rgba(21, 128, 61, 0.16) 0%, transparent 44%), linear-gradient(180deg, #FFFDF4 0%, #FEF6D8 52%, #ECFDF5 100%)',
+      };
     default:
       return {
         background:
@@ -1826,7 +1835,8 @@ export function isLightBackground(config: PosterEditorConfig): boolean {
     config.backgroundStyle === 'ivory-silver' ||
     config.backgroundStyle === 'light-sky' ||
     config.backgroundStyle === 'sky-prayer' ||
-    config.backgroundStyle === 'warm-parchment'
+    config.backgroundStyle === 'warm-parchment' ||
+    config.backgroundStyle === 'sunlit-thanksgiving'
   );
 }
 
@@ -1899,6 +1909,19 @@ export function getThemePalette(config: PosterEditorConfig): PosterThemePalette 
         borderTint: '#D6C7B2',
         photoBackdrop: 'radial-gradient(circle at 50% 30%, #FDFBF7 0%, #E7DCC8 72%, #C9B493 100%)',
         bannerGradient: 'linear-gradient(90deg, #1E293B 0%, #071B57 50%, #1E293B 100%)',
+      };
+    case 'sunlit-thanksgiving':
+      return {
+        light: true,
+        primaryDeep: '#0B5340',
+        primaryMid: '#15803D',
+        primaryBright: '#EA580C',
+        accent: config.accentColor || '#F59E0B',
+        text: config.primaryTextColor || '#0D3B2E',
+        mutedText: '#374151',
+        borderTint: '#FBBF24',
+        photoBackdrop: 'radial-gradient(circle at 50% 35%, #FEF3C7 0%, #FDE68A 68%, #F59E0B 100%)',
+        bannerGradient: 'linear-gradient(90deg, #0D6E52 0%, #15803D 52%, #0F766E 100%)',
       };
     case 'ivory-silver':
     case 'light-sky':

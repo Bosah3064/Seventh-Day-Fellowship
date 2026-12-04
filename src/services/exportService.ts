@@ -70,7 +70,8 @@ async function resolveImageAsDataUrl(src: string): Promise<string | null> {
   if (src.startsWith('data:')) return src;
 
   try {
-    const isBlobOrRelative = src.startsWith('blob:') || src.startsWith('/');
+    const isBlobOrRelative =
+      src.startsWith('blob:') || src.startsWith('/') || src.startsWith('./');
     const res = await fetch(
       src,
       isBlobOrRelative ? undefined : { mode: 'cors', cache: 'no-store' }

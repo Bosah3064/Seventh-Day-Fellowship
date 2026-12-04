@@ -2,6 +2,7 @@ import type * as React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   Check,
   Copy,
   Download,
@@ -16,7 +17,7 @@ import {
   Undo2,
 } from 'lucide-react';
 import { usePortal } from '../../context/PortalContext';
-import { DIMENSION_PRESETS, POSTER_CATEGORIES } from '../../data/constants';
+import { createId, DIMENSION_PRESETS, POSTER_CATEGORIES } from '../../data/constants';
 import { getInitialFormData } from '../../data/sampleData';
 import { runAutoLayoutEngine } from '../../engine/layoutEngine';
 import {
@@ -33,7 +34,7 @@ import type {
 } from '../../types';
 import { removeImageBackgroundClean } from '../../utils/backgroundRemoval';
 import { preloadImageUrl } from '../../utils/fastImagePreview';
-import { CategoryForms } from './CategoryForms';
+import { CategoryForms, type SpeakerFlyerPayload } from './CategoryForms';
 import { EditorControls } from './EditorControls';
 import { PosterRenderer } from './PosterRenderer';
 
@@ -73,6 +74,7 @@ export const PosterStudio: React.FC = () => {
   }, [activeStudioDesign, startNewPoster]);
 
   const [draft, setDraft] = useState<PosterDesign | null>(activeStudioDesign);
+  const [returnProgrammeDraft, setReturnProgrammeDraft] = useState<PosterDesign | null>(null);
   const [undoStack, setUndoStack] = useState<StudioSnapshot[]>([]);
   const [redoStack, setRedoStack] = useState<StudioSnapshot[]>([]);
   const [downloadSizeMode, setDownloadSizeMode] = useState<
@@ -236,6 +238,102 @@ export const PosterStudio: React.FC = () => {
           : prev.dimensions,
       editorConfig: structuredClone(tpl.defaultConfig),
     }));
+  };
+
+  const handleCreateSpeakerFlyer = async (payload: SpeakerFlyerPayload) => {
+    const targetCat: PosterCategory = payload.targetCategory ?? 'divine_service';
+    const matchingTpl =
+      templates.find((t) => t.category === targetCat && t.isApproved) ??
+      templates.find((t) => t.category === targetCat) ??
+      templates[0];
+    const nextForm = structuredClone(getInitialFormData(targetCat)) as unknown as Record<
+      string,
+      unknown
+    >;
+
+    const speakerName = payload.speakerName.trim() || 'Guest Speaker';
+    if ('preacher' in nextForm) nextForm.preacher = speakerName;
+    if ('preacherPhoto' in nextForm && payload.speakerPhoto) nextForm.preacherPhoto = payload.speakerPhoto;
+    if ('guestSpeaker' in nextForm) nextForm.guestSpeaker = speakerName;
+    if ('mainSpeaker' in nextForm) nextForm.mainSpeaker = speakerName;
+    if ('speakerName' in nextForm) nextForm.speakerName = speakerName;
+    if ('speakerPhoto' in nextForm && payload.speakerPhoto) nextForm.speakerPhoto = payload.speakerPhoto;
+    if ('facilitator' in nextForm) nextForm.facilitator = speakerName;
+    if ('facilitatorPhoto' in nextForm && payload.speakerPhoto) nextForm.facilitatorPhoto = payload.speakerPhoto;
+    if ('recipientName' in nextForm) nextForm.recipientName = speakerName;
+    if ('recipientPhoto' in nextForm && payload.speakerPhoto) nextForm.recipientPhoto = payload.speakerPhoto;
+    if ('presenter' in nextForm) nextForm.presenter = speakerName;
+    if ('featuredSpeaker' in nextForm) nextForm.featuredSpeaker = speakerName;
+    if ('introductionAndModerator' in nextForm) nextForm.introductionAndModerator = speakerName;
+    if ('guestSpeakers' in nextForm) nextForm.guestSpeakers = [speakerName];
+
+    if (payload.topic) {
+      if ('sermonTitle' in nextForm) nextForm.sermonTitle = payload.topic;
+      if ('dailyTopic' in nextForm) nextForm.dailyTopic = payload.topic;
+      if ('theme' in nextForm) nextForm.theme = payload.topic;
+      if ('headline' in nextForm) nextForm.headline = payload.topic;
+      if ('lessonTitle' in nextForm) nextForm.lessonTitle = payload.topic;
+      if ('storyTitle' in nextForm) nextForm.storyTitle = payload.topic;
+      if ('eventName' in nextForm) nextForm.eventName = payload.topic;
+    }
+    if (payload.roleOrChurch) {
+      if ('subTitle' in nextForm) nextForm.subTitle = payload.roleOrChurch;
+      if ('subTheme' in nextForm) nextForm.subTheme = payload.roleOrChurch;
+      if ('churchOrOrganisation' in nextForm) nextForm.churchOrOrganisation = payload.roleOrChurch;
+      if ('subheadline' in nextForm) nextForm.subheadline = payload.roleOrChurch;
+    }
+    if (payload.date) {
+      if ('date' in nextForm) nextForm.date = payload.date;
+      if ('startDate' in nextForm) nextForm.startDate = payload.date;
+    }
+    if (payload.time) {
+      if ('time' in nextForm) nextForm.time = payload.time;
+      if ('overallTime' in nextForm) nextForm.overallTime = payload.time;
+      if ('endDate' in nextForm) nextForm.endDate = payload.time;
+    }
+    if (payload.platform) {
+      if ('platform' in nextForm) nextForm.platform = payload.platform;
+      if ('worshipPlatform' in nextForm) nextForm.worshipPlatform = payload.platform;
+      if ('venueOrPlatform' in nextForm) nextForm.venueOrPlatform = payload.platform;
+    }
+    if (payload.bibleVerse) {
+      if ('scriptureReading' in nextForm) nextForm.scriptureReading = payload.bibleVerse;
+      if ('bibleReference' in nextForm) nextForm.bibleReference = payload.bibleVerse;
+      if ('bibleVerse' in nextForm) nextForm.bibleVerse = payload.bibleVerse;
+      if ('keyText' in nextForm) nextForm.keyText = payload.bibleVerse;
+    }
+
+    const parentSnap = structuredClone(draft);
+    setReturnProgrammeDraft(parentSnap);
+    try {
+      await saveDesign(parentSnap);
+    } catch {
+      // keep editing even offline
+    }
+
+    const now = new Date().toISOString();
+    setDraft({
+      id: createId('design'),
+      title: `${speakerName} – Individual Speaker Flier`,
+      category: targetCat,
+      templateId: matchingTpl.id,
+      dimensions: structuredClone(DIMENSION_PRESETS[matchingTpl.recommendedDimensions]),
+      formData: nextForm as unknown as AnyPosterFormData,
+      editorConfig: structuredClone(matchingTpl.defaultConfig),
+      status: 'draft',
+      createdBy: draft.createdBy,
+      createdByName: draft.createdByName,
+      createdAt: now,
+      updatedAt: now,
+      publicShareEnabled: false,
+    });
+    setUndoStack([]);
+    setRedoStack([]);
+    notify({
+      type: 'success',
+      title: `Created individual flier for ${speakerName}`,
+      description: 'You can customize and download it, or click Back to Programme anytime.',
+    });
   };
 
   const handleDropPhotoFile = async (file: File) => {
@@ -547,6 +645,20 @@ export const PosterStudio: React.FC = () => {
 
         {/* Undo / Redo / Save / Export Actions */}
         <div className="flex flex-wrap items-center gap-1.5">
+          {returnProgrammeDraft && (
+            <button
+              type="button"
+              onClick={() => {
+                setDraft(structuredClone(returnProgrammeDraft));
+                setReturnProgrammeDraft(null);
+              }}
+              className="px-3 py-2 rounded-xl border border-[#0754C8] bg-[#EAF3FF] hover:bg-[#DCEAFF] text-[#0754C8] text-xs font-bold inline-flex items-center gap-1"
+              title="Return to main programme poster"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Programme</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={handleUndo}
@@ -748,6 +860,7 @@ export const PosterStudio: React.FC = () => {
                     },
                   }))
                 }
+                onCreateSpeakerFlyer={handleCreateSpeakerFlyer}
               />
             ) : (
               <EditorControls

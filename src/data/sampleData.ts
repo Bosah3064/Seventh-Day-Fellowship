@@ -10,8 +10,11 @@ import type {
 import { DIMENSION_PRESETS } from './constants';
 import { INITIAL_TEMPLATES } from './templates';
 
+const assetUrl = (relPath: string): string =>
+  `${import.meta.env.BASE_URL}${relPath.replace(/^\/+/, '')}`;
+
 // Official Seventh Day Fellowship Logo copied from user's uploaded brand asset
-export const OFFICIAL_SDF_LOGO_URL = '/assets/sdf-logo.jpg';
+export const OFFICIAL_SDF_LOGO_URL = assetUrl('assets/sdf-logo.jpg');
 
 export const DEFAULT_CHURCH_SETTINGS: ChurchSettings = {
   churchName: 'Seventh Day Fellowship',
@@ -394,8 +397,40 @@ export function createSampleSavedDesigns(): PosterDesign[] {
   const tplThanks = INITIAL_TEMPLATES.find((t) => t.id === 'tpl-speaker-appreciation') ?? INITIAL_TEMPLATES[5];
   const tplPrayerSky = INITIAL_TEMPLATES.find((t) => t.id === 'tpl-week-of-prayer') ?? INITIAL_TEMPLATES[6];
   const tplPrayerEmerald = INITIAL_TEMPLATES.find((t) => t.id === 'tpl-week-prayer-emerald') ?? INITIAL_TEMPLATES[7];
+  const tplThanksgiving =
+    INITIAL_TEMPLATES.find((t) => t.id === 'tpl-thanksgiving-blessings') ?? INITIAL_TEMPLATES[0];
 
   return [
+    {
+      id: 'design_sample_thanksgiving_support',
+      title: "Thanksgiving Sabbath – Sharing God's Blessings (Support Drive)",
+      category: 'custom',
+      templateId: tplThanksgiving.id,
+      dimensions: DIMENSION_PRESETS[tplThanksgiving.recommendedDimensions],
+      formData: {
+        headline: 'THANKSGIVING SABBATH',
+        subheadline: "SHARING GOD'S BLESSINGS",
+        date: 'DECEMBER 26, 2026',
+        time: 'Sabbath Worship & Giving',
+        venueOrPlatform: 'Seventh Day Fellowship',
+        bodyText: 'Supporting 5 vulnerable families',
+        bibleVerse: '2 Corinthians 9:7 – "God loves a cheerful giver."',
+        featuredSpeaker: 'Add Your Real Community / Support Photo',
+        speakerPhoto: '',
+        highlights: ['Sugar', 'Unga', 'Cooking Oil', 'Soap'],
+        footerNote: 'Give as God has blessed you',
+        customFields: [],
+      },
+      editorConfig: structuredClone(tplThanksgiving.defaultConfig),
+      status: 'approved',
+      createdBy: 'demo-admin',
+      createdByName: 'SDF Outreach Desk (Sample)',
+      createdAt: '2026-12-04T09:00:00.000Z',
+      updatedAt: '2026-12-04T09:00:00.000Z',
+      publicShareEnabled: true,
+      publicShareSlug: 'thanksgiving-support-dec-26',
+      isSample: true,
+    },
     {
       id: 'design_sample_sabbath',
       title: 'Combined Sabbath Programme – Dec 5 (TikTok & WhatsApp)',
@@ -535,7 +570,7 @@ export const SAMPLE_MEDIA_ITEMS: MediaItem[] = [
     id: 'media_ref_sabbath',
     name: 'Reference: Sabbath Programme Poster',
     category: 'event_image',
-    url: '/assets/samples/sabbath-programme-sample.jpg',
+    url: assetUrl('assets/samples/sabbath-programme-sample.jpg'),
     mimeType: 'image/jpeg',
     sizeBytes: 347337,
     uploadedBy: 'Reference Archive',
@@ -546,7 +581,7 @@ export const SAMPLE_MEDIA_ITEMS: MediaItem[] = [
     id: 'media_ref_announcements',
     name: 'Reference: Sabbath Announcements Poster',
     category: 'event_image',
-    url: '/assets/samples/sabbath-announcements-sample.jpg',
+    url: assetUrl('assets/samples/sabbath-announcements-sample.jpg'),
     mimeType: 'image/jpeg',
     sizeBytes: 356066,
     uploadedBy: 'Reference Archive',
@@ -557,7 +592,7 @@ export const SAMPLE_MEDIA_ITEMS: MediaItem[] = [
     id: 'media_ref_mission',
     name: 'Reference: Mission Reading Poster',
     category: 'event_image',
-    url: '/assets/samples/mission-reading-sample.jpg',
+    url: assetUrl('assets/samples/mission-reading-sample.jpg'),
     mimeType: 'image/jpeg',
     sizeBytes: 341728,
     uploadedBy: 'Reference Archive',
@@ -568,7 +603,7 @@ export const SAMPLE_MEDIA_ITEMS: MediaItem[] = [
     id: 'media_ref_mentorship',
     name: 'Reference: Mentorship Meeting Poster',
     category: 'event_image',
-    url: '/assets/samples/mentorship-meeting-sample.jpg',
+    url: assetUrl('assets/samples/mentorship-meeting-sample.jpg'),
     mimeType: 'image/jpeg',
     sizeBytes: 252655,
     uploadedBy: 'Reference Archive',
@@ -579,7 +614,7 @@ export const SAMPLE_MEDIA_ITEMS: MediaItem[] = [
     id: 'media_ref_thanks',
     name: 'Reference: Vote of Thanks Poster',
     category: 'event_image',
-    url: '/assets/samples/vote-of-thanks-sample.jpg',
+    url: assetUrl('assets/samples/vote-of-thanks-sample.jpg'),
     mimeType: 'image/jpeg',
     sizeBytes: 192878,
     uploadedBy: 'Reference Archive',
@@ -590,7 +625,7 @@ export const SAMPLE_MEDIA_ITEMS: MediaItem[] = [
     id: 'media_ref_wop4',
     name: 'Reference: Week of Prayer Day 4',
     category: 'event_image',
-    url: '/assets/samples/week-of-prayer-day4-sample.jpg',
+    url: assetUrl('assets/samples/week-of-prayer-day4-sample.jpg'),
     mimeType: 'image/jpeg',
     sizeBytes: 223959,
     uploadedBy: 'Reference Archive',
@@ -601,7 +636,7 @@ export const SAMPLE_MEDIA_ITEMS: MediaItem[] = [
     id: 'media_ref_wop7',
     name: 'Reference: Week of Prayer Day 7',
     category: 'event_image',
-    url: '/assets/samples/week-of-prayer-day7-sample.jpg',
+    url: assetUrl('assets/samples/week-of-prayer-day7-sample.jpg'),
     mimeType: 'image/jpeg',
     sizeBytes: 205271,
     uploadedBy: 'Reference Archive',

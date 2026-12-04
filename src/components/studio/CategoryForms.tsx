@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  FilePlus2,
   GripVertical,
   Layers,
   Plus,
@@ -10,7 +11,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { createId } from '../../data/constants';
+import { createId, POSTER_CATEGORIES } from '../../data/constants';
 import { computePerformanceMetrics } from '../../engine/layoutEngine';
 import type {
   AnyPosterFormData,
@@ -38,12 +39,25 @@ import { DateCalendarField } from './DateCalendarField';
 import { ImageFrameStyleControls } from './ImageFrameStyleControls';
 import { PhotoUploadField } from './PhotoUploadField';
 
+export interface SpeakerFlyerPayload {
+  speakerName: string;
+  speakerPhoto?: string;
+  roleOrChurch?: string;
+  topic?: string;
+  bibleVerse?: string;
+  date?: string;
+  time?: string;
+  platform?: string;
+  targetCategory?: PosterCategory;
+}
+
 interface CategoryFormsProps {
   category: PosterCategory;
   data: AnyPosterFormData;
   onChange: (next: AnyPosterFormData) => void;
   framing?: ImageFraming;
   onFramingChange?: (next: ImageFraming) => void;
+  onCreateSpeakerFlyer?: (payload: SpeakerFlyerPayload) => void;
 }
 
 const inputCls =
@@ -535,6 +549,7 @@ const AdditionalGuestsSection: React.FC<{
   onLayoutChange: (layout: 'horizontal' | 'vertical') => void;
   onPlacementChange: (placement: 'default' | 'above-all' | 'above-footer') => void;
   onResetOffset: () => void;
+  onCreateSpeakerFlyer?: (guest: GuestSpeakerItem, targetCategory: PosterCategory) => void;
 }> = ({
   guests,
   guestsLayout,
@@ -545,8 +560,10 @@ const AdditionalGuestsSection: React.FC<{
   onLayoutChange,
   onPlacementChange,
   onResetOffset,
+  onCreateSpeakerFlyer,
 }) => {
   const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [guestTargetCats, setGuestTargetCats] = useState<Record<string, PosterCategory>>({});
   const latestRef = useRef(guests);
   latestRef.current = guests;
 
@@ -656,7 +673,39 @@ const AdditionalGuestsSection: React.FC<{
               </span>
               <span className="text-[11px] font-bold text-[#0754C8]">Guest #{idx + 1}</span>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 flex-wrap justify-end">
+              {onCreateSpeakerFlyer && g.name.trim() && (
+                <div className="inline-flex items-center gap-1 mr-1">
+                  <select
+                    aria-label="Target flier category"
+                    value={guestTargetCats[g.id] ?? 'divine_service'}
+                    onChange={(e) =>
+                      setGuestTargetCats((prev) => ({
+                        ...prev,
+                        [g.id]: e.target.value as PosterCategory,
+                      }))
+                    }
+                    className="px-1.5 py-1 rounded-md border border-[#C5CEDB] bg-white text-[10px] font-bold text-[#071B57]"
+                  >
+                    {POSTER_CATEGORIES.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.shortLabel}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onCreateSpeakerFlyer(g, guestTargetCats[g.id] ?? 'divine_service')
+                    }
+                    className="px-2 py-1 rounded-md bg-[#0754C8] hover:bg-[#071B57] text-white text-[10px] font-bold inline-flex items-center gap-1"
+                    title="Create an individual poster just for this speaker"
+                  >
+                    <FilePlus2 className="w-3 h-3 text-[#F4C542]" />
+                    <span>Own Flier</span>
+                  </button>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => moveGuest(idx, -1)}
@@ -730,11 +779,13 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
   onChange,
   framing,
   onFramingChange,
+  onCreateSpeakerFlyer,
 }) => {
   const latestDataRef = useRef(data);
   latestDataRef.current = data;
 
   const [secDragIdx, setSecDragIdx] = useState<number | null>(null);
+  const [flyerTargetCat, setFlyerTargetCat] = useState<PosterCategory>('divine_service');
 
   const patchData = (patch: Partial<PosterCustomExtras>) =>
     onChange({ ...latestDataRef.current, ...patch } as AnyPosterFormData);
@@ -945,6 +996,32 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
                     <span className="text-[11px] font-bold text-[#0754C8]">Section #{idx + 1}</span>
                   </div>
                   <div className="flex items-center gap-1">
+                    {onCreateSpeakerFlyer && sec.personResponsible.trim() && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onCreateSpeakerFlyer({
+                            speakerName: sec.personResponsible,
+                            speakerPhoto: d.speakerPhoto,
+                            roleOrChurch: sec.sectionTitle,
+                            topic: sec.programmeItem || sec.sectionTitle,
+                            date: d.date,
+                            time:
+                              sec.startTime && sec.endTime
+                                ? `${sec.startTime} – ${sec.endTime}`
+                                : sec.startTime ||
+                                  [d.startingTime, d.endingTime].filter(Boolean).join(' – '),
+                            platform: d.worshipPlatform,
+                            targetCategory: flyerTargetCat,
+                          })
+                        }
+                        className="px-2 py-1 rounded-md bg-[#EAF3FF] hover:bg-[#0754C8] hover:text-white text-[#0754C8] text-[10px] font-bold inline-flex items-center gap-1 mr-1 transition"
+                        title="Create standalone flier for this programme speaker"
+                      >
+                        <FilePlus2 className="w-3 h-3" />
+                        <span>Speaker Flier</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => moveSection(idx, -1)}
@@ -2680,6 +2757,52 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
     );
   };
 
+  const primarySpeakerInfo = ((): SpeakerFlyerPayload | null => {
+    const raw = data as unknown as Record<string, unknown>;
+    const speakerName = String(
+      raw.preacher ||
+        raw.mainSpeaker ||
+        raw.speakerName ||
+        raw.guestSpeaker ||
+        raw.facilitator ||
+        raw.recipientName ||
+        raw.presenter ||
+        raw.featuredSpeaker ||
+        raw.introductionAndModerator ||
+        (Array.isArray(raw.guestSpeakers) ? raw.guestSpeakers[0] : '') ||
+        ''
+    ).trim();
+    const speakerPhoto = String(
+      raw.preacherPhoto || raw.speakerPhoto || raw.facilitatorPhoto || raw.recipientPhoto || ''
+    );
+    const topic = String(
+      raw.sermonTitle ||
+        raw.dailyTopic ||
+        raw.theme ||
+        raw.lessonTitle ||
+        raw.storyTitle ||
+        raw.eventName ||
+        raw.eventTitle ||
+        raw.headline ||
+        ''
+    );
+    const date = String(raw.date || raw.startDate || raw.eventDates || '');
+    const time = String(raw.time || raw.overallTime || raw.endDate || '');
+    const platform = String(raw.platform || raw.worshipPlatform || raw.venueOrPlatform || '');
+    const bibleVerse = String(raw.bibleReference || raw.scriptureReading || raw.bibleVerse || raw.keyText || '');
+    if (!speakerName && additionalGuests.length === 0) return null;
+    return {
+      speakerName: speakerName || additionalGuests[0]?.name || 'Guest Speaker',
+      speakerPhoto: speakerPhoto || additionalGuests[0]?.photo || '',
+      roleOrChurch: String(raw.subTitle || raw.churchOrOrganisation || ''),
+      topic,
+      bibleVerse,
+      date,
+      time,
+      platform,
+    };
+  })();
+
   return (
     <div>
       {renderCategoryBody()}
@@ -2692,6 +2815,50 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
           />
         </div>
       )}
+      {onCreateSpeakerFlyer && (
+        <div className="pt-4 mt-4 border-t border-[#C5CEDB]">
+          <div className="p-3.5 rounded-xl bg-gradient-to-r from-[#EAF3FF] to-[#FFFDF4] border border-[#C5CEDB] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#071B57]">
+                  Individual Speaker&apos;s Own Flier (All Categories)
+                </h4>
+                <p className="text-[11px] text-slate-600">
+                  Turn any speaker in this programme into a dedicated standalone flier in any category.
+                </p>
+              </div>
+              <FilePlus2 className="w-4 h-4 text-[#0754C8] shrink-0" />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={flyerTargetCat}
+                onChange={(e) => setFlyerTargetCat(e.target.value as PosterCategory)}
+                className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-[#C5CEDB] bg-white text-xs font-bold text-[#071B57]"
+                aria-label="Choose category for individual speaker flier"
+              >
+                {POSTER_CATEGORIES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() =>
+                  onCreateSpeakerFlyer({
+                    ...(primarySpeakerInfo ?? { speakerName: 'Featured Speaker' }),
+                    targetCategory: flyerTargetCat,
+                  })
+                }
+                className="px-3 py-1.5 rounded-lg bg-[#0754C8] hover:bg-[#071B57] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#F4C542]" />
+                <span>Create Speaker Flier</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <AdditionalGuestsSection
         guests={additionalGuests}
         guestsLayout={guestsLayout}
@@ -2702,6 +2869,23 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
         onLayoutChange={updateGuestsLayout}
         onPlacementChange={updateGuestsPlacement}
         onResetOffset={() => patchData({ guestsOffsetX: 0, guestsOffsetY: 0 })}
+        onCreateSpeakerFlyer={
+          onCreateSpeakerFlyer
+            ? (guest, targetCat) => {
+                const raw = latestDataRef.current as unknown as Record<string, unknown>;
+                onCreateSpeakerFlyer({
+                  speakerName: guest.name,
+                  speakerPhoto: guest.photo,
+                  roleOrChurch: guest.roleOrChurch,
+                  topic: String(raw.theme || raw.sermonTitle || raw.headline || raw.dailyTopic || ''),
+                  date: String(raw.date || raw.startDate || ''),
+                  time: String(raw.time || raw.overallTime || ''),
+                  platform: String(raw.platform || raw.worshipPlatform || ''),
+                  targetCategory: targetCat,
+                });
+              }
+            : undefined
+        }
       />
       <CustomSectionsSection sections={customSections} onChange={updateCustomSections} />
       <CustomFieldsSection fields={customFields} onChange={updateCustomFields} />

@@ -397,6 +397,7 @@ export type BackgroundStyleOption =
   | 'ivory-silver'
   | 'light-sky'
   | 'warm-parchment'
+  | 'sunlit-thanksgiving'
   | 'custom-image';
 
 export type ImageFrameShape =
@@ -491,7 +492,9 @@ export type PosterLayoutVariant =
   | 'glassmorphic-sanctuary'
   | 'editorial-serif-magazine'
   | 'bold-typographic-poster'
-  | 'widescreen-broadcast-cover';
+  | 'widescreen-broadcast-cover'
+  | 'thanksgiving-blessings'
+  | 'social-sunday-youth';
 
 export interface PosterTemplate {
   id: string;
