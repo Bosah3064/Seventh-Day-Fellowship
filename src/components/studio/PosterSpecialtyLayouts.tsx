@@ -6089,7 +6089,7 @@ export const MusicSabbathSymphonyLayout: React.FC<SpecialtyLayoutProps> = ({
   );
 };
 
-/* 25. THANKSGIVING & OUTREACH – EDITORIAL BOTANICAL BENTO & REAL PHOTO MAGAZINE (Original Architecture) */
+/* 25. THANKSGIVING & OUTREACH – SILK LINEN, FOREST PINE & BURNISHED BRASS HARVEST EDITION */
 export const ThanksgivingBlessingsLayout: React.FC<SpecialtyLayoutProps> = ({
   c,
   dimensions,
@@ -6117,44 +6117,45 @@ export const ThanksgivingBlessingsLayout: React.FC<SpecialtyLayoutProps> = ({
         height: editorConfig.autoResizePage === false ? dimensions.height : 'auto',
         background:
           editorConfig.backgroundStyle === 'sunlit-thanksgiving'
-            ? 'radial-gradient(circle at 12% 14%, rgba(250,204,21,0.22) 0%, transparent 45%), radial-gradient(circle at 88% 82%, rgba(16,185,129,0.16) 0%, transparent 45%), linear-gradient(168deg, #FAF8F2 0%, #FFFBEB 50%, #F0FDF4 100%)'
+            ? 'radial-gradient(circle at 50% 18%, rgba(245, 197, 66, 0.24) 0%, transparent 48%), radial-gradient(circle at 12% 84%, rgba(20, 83, 62, 0.1) 0%, transparent 45%), linear-gradient(170deg, #FDFBF6 0%, #F6EFE0 55%, #EEE4CE 100%)'
             : getBackgroundCss(editorConfig).background,
         padding: Math.round(28 * autoLayout.computedSpacingScale),
-        color: pal.light ? '#0F3D2E' : pal.text,
+        color: pal.light ? '#123B2B' : pal.text,
       }}
       className={`relative overflow-hidden flex flex-col ${
         editorConfig.autoResizePage === false ? 'justify-between' : 'justify-start'
       } gap-3 select-none`}
     >
-      {/* Crisp Architectural Gold + Emerald Double Border */}
+      {/* Delicate Gold & Forest Pine Architectural Frame */}
       <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1080 1350" preserveAspectRatio="none">
-        <rect x="20" y="20" width="1040" height="1310" rx="28" fill="none" stroke="#D97706" strokeOpacity="0.48" strokeWidth="3" />
-        <rect x="34" y="34" width="1012" height="1282" rx="20" fill="none" stroke="#0F766E" strokeOpacity="0.28" strokeWidth="1.5" />
+        <rect x="20" y="20" width="1040" height="1310" rx="28" fill="none" stroke="#C59B38" strokeOpacity="0.62" strokeWidth="3" />
+        <rect x="34" y="34" width="1012" height="1282" rx="20" fill="none" stroke="#164E38" strokeOpacity="0.28" strokeWidth="1.5" />
+        <path d="M540,95 A240,240 0 0,1 780,335" fill="none" stroke="#C59B38" strokeOpacity="0.18" strokeWidth="2" />
       </svg>
 
-      {/* Clean Editorial Masthead Bar */}
+      {/* Refined Editorial Top Lockup */}
       {editorConfig.logoPlacement !== 'bottom-center' && (
-        <div className="relative z-10 flex items-center justify-between gap-3 pb-2 border-b-2 border-[#D97706]/25">
+        <div className="relative z-10 flex items-center justify-between gap-3 pb-2 border-b border-[#C59B38]/40">
           <PosterLogoSlot
             logoSrc={logoSrc}
             churchName={churchName}
             config={editorConfig}
-            baseSize={92}
-            accentColor="#0F766E"
-            textColor={pal.light ? '#0F3D2E' : pal.text}
+            baseSize={90}
+            accentColor="#14533E"
+            textColor={pal.light ? '#123B2B' : pal.text}
             onLogoOffsetChange={onLogoOffsetChange}
           />
           <div className="flex flex-col items-end shrink-0">
             <span
-              className="px-4 py-1 rounded-full bg-[#0F4C3A] text-[#FDE68A] font-extrabold uppercase tracking-[0.2em] shadow-sm"
-              style={{ fontSize: px(13, 10) }}
+              className="px-4 py-1 rounded-full bg-[#123B2B] text-[#FDE68A] font-extrabold uppercase tracking-[0.22em] shadow-xs"
+              style={{ fontSize: px(12, 10) }}
             >
-              Benevolence &amp; Harvest
+              Harvest &amp; Benevolence
             </span>
             {c.date && (
               <span
                 style={{ fontSize: px(15, 11) }}
-                className="font-extrabold text-[#B45309] mt-1 tracking-wide uppercase"
+                className="font-extrabold text-[#9A6B11] mt-1 tracking-widest uppercase"
               >
                 {c.date}
               </span>
@@ -6163,45 +6164,48 @@ export const ThanksgivingBlessingsLayout: React.FC<SpecialtyLayoutProps> = ({
         </div>
       )}
 
-      {/* Smart Asymmetric Magazine Hero: Left Headline & Purpose | Right Framed Real Community Photo */}
-      <div className="relative z-10 grid grid-cols-12 gap-4 items-stretch">
-        <div className="col-span-7 rounded-3xl bg-white/92 border-2 border-[#0F766E]/25 p-5 shadow-md flex flex-col justify-between text-left space-y-2.5">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-8 rounded-full bg-[#EA580C]" />
-              <span
-                style={{ fontSize: px(13, 10) }}
-                className="font-extrabold uppercase tracking-[0.24em] text-[#0F766E]"
-              >
-                {c.subtitle || "Sharing God's Blessings"}
-              </span>
-            </div>
-            <h1
-              style={{ fontFamily: fontHeading, fontSize: Math.round(px(58, 28) * autoLayout.headerScale), color: '#064E3B' }}
-              className="font-black uppercase leading-[0.98] tracking-tight"
+      {/* Split Editorial Composition: Typography Left + Arched Photo Medallion Right */}
+      <div className="relative z-10 grid grid-cols-12 gap-4 items-center">
+        <div className="col-span-7 text-left space-y-2.5 pr-1">
+          <div className="flex items-center gap-2.5">
+            <span className="h-[2px] w-10 bg-[#C59B38]" />
+            <span
+              style={{ fontSize: px(13, 10) }}
+              className="font-extrabold uppercase tracking-[0.24em] text-[#14533E]"
             >
-              {c.title}
-            </h1>
+              {c.subtitle || "Sharing God's Blessings"}
+            </span>
           </div>
 
+          <h1
+            style={{
+              fontFamily: fontHeading,
+              fontSize: Math.round(px(58, 28) * autoLayout.headerScale),
+              color: pal.light ? '#0F3828' : pal.text,
+            }}
+            className="font-black uppercase leading-[0.98] tracking-tight"
+          >
+            {c.title}
+          </h1>
+
           {c.introText && (
-            <div className="rounded-2xl bg-gradient-to-r from-[#EA580C] to-[#F59E0B] text-white px-4 py-2.5 shadow-sm">
-              <p style={{ fontSize: px(19, 13) }} className="font-extrabold leading-snug">
+            <div className="inline-block px-4 py-1.5 rounded-xl bg-[#B45309] text-white shadow-sm">
+              <p style={{ fontSize: px(17, 12) }} className="font-bold tracking-wide">
                 {c.introText}
               </p>
             </div>
           )}
 
           {c.speakerName && (
-            <p style={{ fontSize: px(14, 11) }} className="font-bold text-[#0F766E] uppercase tracking-wider">
-              Lead Coordinator: {c.speakerName}
+            <p style={{ fontSize: px(13, 11) }} className="font-bold text-[#14533E] tracking-wider uppercase pt-0.5">
+              Outreach Coordinator: {c.speakerName}
             </p>
           )}
         </div>
 
-        {/* Right Arched Real Photo Card */}
+        {/* Clean Arched Photo Medallion (Supports Drag & Drop / Upload Photo Without Cluttered Boxes) */}
         <div
-          className="col-span-5 rounded-3xl border-2 border-[#D97706]/55 bg-white p-2 shadow-lg flex flex-col items-center justify-center"
+          className="col-span-5 flex flex-col items-center justify-center"
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             const f = e.dataTransfer.files?.[0];
@@ -6211,87 +6215,75 @@ export const ThanksgivingBlessingsLayout: React.FC<SpecialtyLayoutProps> = ({
             }
           }}
         >
-          {c.speakerPhoto ? (
-            <FramedSpeakerPhoto
-              src={c.speakerPhoto}
-              alt={c.speakerName || c.title}
-              framing={{ ...editorConfig.speakerFraming, shape: 'portrait' }}
-              sizePx={computeAdaptivePhotoSize(280, editorConfig.speakerFraming, autoLayout, dimensions)}
-              borderColor="#0F766E"
-              backdropGradient={pal.photoBackdrop}
-              fallbackInitials={c.speakerName || 'TS'}
-              onFramingChange={onFramingChange}
-              onImageDrop={onImageDrop}
-              onAutoRemoveBg={onAutoRemoveBg}
-              removingBg={removingBg}
-            />
-          ) : (
-            <div className="w-full h-full min-h-[250px] rounded-2xl border-2 border-dashed border-[#0F766E]/40 bg-gradient-to-b from-[#ECFDF5] to-[#FEF3C7]/65 flex flex-col items-center justify-center p-4 text-center gap-2">
-              <HeartHandshake className="w-10 h-10 text-[#0F766E]" />
-              <p style={{ fontSize: px(15, 12) }} className="font-extrabold text-[#064E3B]">
-                Real Outreach Photo
-              </p>
-              <p style={{ fontSize: px(12, 10) }} className="font-semibold text-slate-600">
-                Drop or upload a real church family / basket photo
-              </p>
-            </div>
-          )}
+          <FramedSpeakerPhoto
+            src={c.speakerPhoto}
+            alt={c.speakerName || c.title}
+            framing={{
+              ...editorConfig.speakerFraming,
+              shape: editorConfig.speakerFraming.shape || 'portrait',
+              borderStyle: 'gold-crown',
+            }}
+            sizePx={computeAdaptivePhotoSize(280, editorConfig.speakerFraming, autoLayout, dimensions)}
+            borderColor="#C59B38"
+            backdropGradient="radial-gradient(circle at 50% 35%, #165B43 0%, #0E3A2B 70%, #072219 100%)"
+            fallbackInitials="SDF"
+            onFramingChange={onFramingChange}
+            onImageDrop={onImageDrop}
+            onAutoRemoveBg={onAutoRemoveBg}
+            removingBg={removingBg}
+          />
         </div>
       </div>
 
-      {/* Smart 2x2 Care Package Item Cards */}
-      <div className="relative z-10 rounded-3xl bg-white/95 border-2 border-[#0F766E]/25 p-4 shadow-md space-y-2.5">
-        <div className="flex items-center justify-between px-1">
-          <span style={{ fontSize: px(14, 11) }} className="font-extrabold uppercase tracking-[0.2em] text-[#0F4C3A]">
-            Support Drive Essentials Checklist
+      {/* Editorial Clean Divider + Support Items Index */}
+      <div className="relative z-10 rounded-3xl bg-white/88 backdrop-blur-xs border border-[#C59B38]/45 px-5 py-4 shadow-md space-y-3">
+        <div className="flex items-center justify-between border-b border-[#C59B38]/25 pb-2">
+          <span style={{ fontSize: px(13, 10) }} className="font-extrabold uppercase tracking-[0.22em] text-[#14533E]">
+            Outreach Provision List
           </span>
-          <span style={{ fontSize: px(12, 10) }} className="font-bold text-[#D97706]">
-            {itemCards.length} Priority Items
+          <span style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: px(17, 12) }} className="italic font-bold text-[#9A6B11]">
+            Give with a grateful heart
           </span>
         </div>
-        <div className="grid grid-cols-2 gap-2.5">
-          {itemCards.map((item, idx) => {
-            const accents = ['#0F766E', '#EA580C', '#D97706', '#059669'];
-            const accentCol = accents[idx % accents.length];
-            return (
-              <div
-                key={`${item}-${idx}`}
-                className="rounded-2xl bg-[#FAF8F2] border border-slate-200 px-3.5 py-2.5 flex items-center gap-3 text-left shadow-2xs"
-                style={{ borderLeftWidth: 5, borderLeftColor: accentCol }}
+
+        <div className="grid grid-cols-2 gap-x-5 gap-y-2.5">
+          {itemCards.map((item, idx) => (
+            <div
+              key={`${item}-${idx}`}
+              className="flex items-center gap-3 pb-2 border-b border-[#14533E]/12 text-left"
+            >
+              <span
+                style={{ fontFamily: '"Cinzel", Georgia, serif', fontSize: px(16, 12) }}
+                className="w-8 h-8 rounded-full bg-[#123B2B] text-[#FDE68A] font-black flex items-center justify-center shrink-0"
               >
-                <span
-                  className="w-7 h-7 rounded-lg text-white text-xs font-black flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: accentCol }}
-                >
-                  {String(idx + 1).padStart(2, '0')}
-                </span>
-                <span style={{ fontSize: px(20, 13) }} className="font-extrabold text-[#0F3D2E] truncate">
-                  {item}
-                </span>
-              </div>
-            );
-          })}
+                {idx + 1}
+              </span>
+              <span style={{ fontSize: px(20, 13) }} className="font-extrabold text-[#123B2B] truncate">
+                {item}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
 
-      <CustomFieldChips c={c} px={px} accent="#EA580C" palette={pal} />
+      <CustomFieldChips c={c} px={px} accent="#B45309" palette={pal} />
 
-      {/* Crisp Scripture & Giving Invitation Strip */}
-      <div className="relative z-10 rounded-2xl bg-[#0F4C3A] text-white px-5 py-3.5 shadow-lg flex flex-wrap items-center justify-between gap-3 border-2 border-[#F59E0B]/70">
-        <div className="text-left flex-1 min-w-[200px]">
+      {/* Refined Forest Pine Bottom Scripture Bar */}
+      <div className="relative z-10 rounded-2xl bg-gradient-to-r from-[#0E3628] via-[#154C39] to-[#0E3628] text-white px-6 py-3.5 shadow-xl flex flex-wrap items-center justify-between gap-3 border border-[#C59B38]/75">
+        <div className="text-left flex-1 min-w-[210px]">
           {c.bibleQuote && (
-            <p style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: px(22, 14) }} className="italic font-bold text-[#FEF3C7]">
+            <p style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: px(23, 14) }} className="italic font-semibold text-[#FEF3C7]">
               {c.bibleQuote} {c.bibleRef ? `— ${c.bibleRef}` : ''}
             </p>
           )}
           {c.footerNote && (
-            <p style={{ fontSize: px(15, 12) }} className="font-extrabold text-[#FACC15] uppercase tracking-wider mt-0.5">
+            <p style={{ fontSize: px(12, 10) }} className="font-extrabold text-[#F4C542] uppercase tracking-[0.2em] mt-1">
               {c.footerNote}
             </p>
           )}
         </div>
         {c.platform && (
-          <span className="px-3.5 py-1.5 rounded-full bg-white/12 border border-[#FACC15]/55 text-xs font-extrabold text-white shrink-0">
+          <span className="px-4 py-1.5 rounded-full bg-white/10 border border-[#F4C542]/55 text-xs font-extrabold text-[#FEF3C7] shrink-0">
             {c.platform}
           </span>
         )}
@@ -6300,7 +6292,7 @@ export const ThanksgivingBlessingsLayout: React.FC<SpecialtyLayoutProps> = ({
   );
 };
 
-/* 25B. THANKSGIVING HARVEST EMERALD & GOLD DIPTYCH (Clean Modern Color Block Architecture) */
+/* 25B. THANKSGIVING HARVEST EMERALD & CHAMPAGNE CONSERVATION DIPTYCH */
 export const ThanksgivingHarvestGoldLayout: React.FC<SpecialtyLayoutProps> = ({
   c,
   dimensions,
@@ -6325,12 +6317,17 @@ export const ThanksgivingHarvestGoldLayout: React.FC<SpecialtyLayoutProps> = ({
         width: dimensions.width,
         minHeight: editorConfig.autoResizePage === false ? dimensions.height : undefined,
         height: editorConfig.autoResizePage === false ? dimensions.height : 'auto',
-        background: 'linear-gradient(180deg, #064E3B 0%, #047857 38%, #FFFDF7 38%, #FEF9C3 100%)',
-        padding: Math.round(24 * autoLayout.computedSpacingScale),
+        background:
+          'radial-gradient(ellipse at 50% 0%, rgba(244,197,66,0.2) 0%, transparent 45%), linear-gradient(180deg, #0B3A2C 0%, #125641 42%, #FAF5EA 42%, #F3EAD6 100%)',
+        padding: Math.round(26 * autoLayout.computedSpacingScale),
       }}
       className="relative overflow-hidden flex flex-col justify-between gap-3 select-none"
     >
-      {/* Top Emerald Sanctuary Banner Header */}
+      <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1080 1350" preserveAspectRatio="none">
+        <rect x="22" y="22" width="1036" height="1306" rx="30" fill="none" stroke="#F4C542" strokeOpacity="0.55" strokeWidth="3" />
+      </svg>
+
+      {/* Top Deep Forest Canopy Header */}
       <div className="relative z-10 text-white space-y-2.5">
         {editorConfig.logoPlacement !== 'bottom-center' && (
           <div className="flex items-center justify-between gap-3">
@@ -6338,39 +6335,39 @@ export const ThanksgivingHarvestGoldLayout: React.FC<SpecialtyLayoutProps> = ({
               logoSrc={logoSrc}
               churchName={churchName}
               config={editorConfig}
-              baseSize={94}
-              accentColor="#FBBF24"
+              baseSize={90}
+              accentColor="#F4C542"
               textColor="#FFFFFF"
               onLogoOffsetChange={onLogoOffsetChange}
             />
             {c.date && (
-              <span className="px-4 py-1.5 rounded-full bg-[#F59E0B] text-[#064E3B] font-black uppercase tracking-wider shadow" style={{ fontSize: px(15, 11) }}>
+              <span className="px-4 py-1.5 rounded-full bg-[#F4C542] text-[#0B3A2C] font-black uppercase tracking-wider shadow" style={{ fontSize: px(14, 11) }}>
                 {c.date}
               </span>
             )}
           </div>
         )}
         <div className="text-center space-y-1.5 pt-1">
-          <p style={{ fontSize: px(16, 12) }} className="font-extrabold uppercase tracking-[0.26em] text-[#FDE68A]">
+          <p style={{ fontSize: px(14, 11) }} className="font-extrabold uppercase tracking-[0.28em] text-[#FDE68A]">
             {c.subtitle || "Sharing God's Blessings"}
           </p>
           <h1
-            style={{ fontFamily: fontHeading, fontSize: Math.round(px(66, 30) * autoLayout.headerScale) }}
+            style={{ fontFamily: fontHeading, fontSize: Math.round(px(64, 30) * autoLayout.headerScale) }}
             className="font-black uppercase leading-none text-white drop-shadow"
           >
             {c.title}
           </h1>
           {c.introText && (
-            <span className="inline-block px-5 py-1 rounded-full bg-[#EA580C] text-white font-extrabold shadow" style={{ fontSize: px(18, 12) }}>
+            <span className="inline-block px-5 py-1 rounded-full bg-white/14 border border-[#F4C542]/60 text-[#FEF3C7] font-extrabold" style={{ fontSize: px(16, 12) }}>
               {c.introText}
             </span>
           )}
         </div>
       </div>
 
-      {/* Elevated Warm Ivory Card Centerpiece: Real Photo + Priority Basket List */}
+      {/* Elevated Ivory Conservatory Centerpiece */}
       <div
-        className="relative z-10 rounded-3xl bg-white border-2 border-[#F59E0B] p-5 shadow-2xl space-y-4 text-[#064E3B]"
+        className="relative z-10 rounded-3xl bg-white/95 border-2 border-[#C59B38] p-5 shadow-2xl space-y-4 text-[#0B3A2C]"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           const f = e.dataTransfer.files?.[0];
@@ -6381,41 +6378,29 @@ export const ThanksgivingHarvestGoldLayout: React.FC<SpecialtyLayoutProps> = ({
         }}
       >
         <div className="flex flex-col items-center">
-          {c.speakerPhoto ? (
-            <FramedSpeakerPhoto
-              src={c.speakerPhoto}
-              alt={c.speakerName || c.title}
-              framing={{ ...editorConfig.speakerFraming, shape: 'banner-cutout' }}
-              sizePx={computeAdaptivePhotoSize(340, editorConfig.speakerFraming, autoLayout, dimensions)}
-              borderColor="#047857"
-              backdropGradient={pal.photoBackdrop}
-              fallbackInitials={c.speakerName || 'TG'}
-              onFramingChange={onFramingChange}
-              onImageDrop={onImageDrop}
-              onAutoRemoveBg={onAutoRemoveBg}
-              removingBg={removingBg}
-            />
-          ) : (
-            <div className="w-full py-8 px-5 rounded-2xl border-2 border-dashed border-[#047857]/45 bg-[#ECFDF5]/60 text-center space-y-1">
-              <HeartHandshake className="w-9 h-9 text-[#EA580C] mx-auto" />
-              <p style={{ fontSize: px(17, 13) }} className="font-extrabold text-[#064E3B]">
-                Upload Real Community / Basket Photo
-              </p>
-              <p style={{ fontSize: px(12, 10) }} className="font-semibold text-slate-600">
-                Drop any real photo here or use Browse Photo in the Content tab
-              </p>
-            </div>
-          )}
+          <FramedSpeakerPhoto
+            src={c.speakerPhoto}
+            alt={c.speakerName || c.title}
+            framing={{ ...editorConfig.speakerFraming, borderStyle: 'gold-crown' }}
+            sizePx={computeAdaptivePhotoSize(310, editorConfig.speakerFraming, autoLayout, dimensions)}
+            borderColor="#0B3A2C"
+            backdropGradient="radial-gradient(circle at 50% 35%, #165B43 0%, #0B3A2C 75%)"
+            fallbackInitials="SDF"
+            onFramingChange={onFramingChange}
+            onImageDrop={onImageDrop}
+            onAutoRemoveBg={onAutoRemoveBg}
+            removingBg={removingBg}
+          />
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
           {items.map((item, i) => (
             <div
               key={`${item}-${i}`}
-              className="rounded-2xl border-2 border-[#10B981]/35 bg-[#ECFDF5]/70 px-3 py-2 text-center"
+              className="rounded-2xl border border-[#C59B38]/45 bg-[#FAF5EA] px-3 py-2.5 text-center"
             >
-              <span className="text-[11px] font-black uppercase text-[#EA580C]">Item {i + 1}</span>
-              <p style={{ fontSize: px(18, 12) }} className="font-extrabold text-[#064E3B] truncate">
+              <span className="text-[10px] font-black uppercase tracking-widest text-[#B45309]">Item 0{i + 1}</span>
+              <p style={{ fontSize: px(17, 12) }} className="font-extrabold text-[#0B3A2C] truncate mt-0.5">
                 {item}
               </p>
             </div>
@@ -6423,13 +6408,13 @@ export const ThanksgivingHarvestGoldLayout: React.FC<SpecialtyLayoutProps> = ({
         </div>
       </div>
 
-      <CustomFieldChips c={c} px={px} accent="#EA580C" palette={pal} />
+      <CustomFieldChips c={c} px={px} accent="#B45309" palette={pal} />
 
       <PosterBrandFooter
         churchName={churchName}
         platform={c.platform}
         footerNote={c.bibleQuote || c.footerNote}
-        accentColor="#FBBF24"
+        accentColor="#F4C542"
         lightSurface
         palette={pal}
         compact
@@ -6438,7 +6423,7 @@ export const ThanksgivingHarvestGoldLayout: React.FC<SpecialtyLayoutProps> = ({
   );
 };
 
-/* 26. YOUTH & SOCIAL SUNDAY – MODERN FESTIVAL BENTO & CORAL-COBALT GRID (Original Architecture) */
+/* 26. YOUTH & SOCIAL SUNDAY – SWISS EDITORIAL INK NAVY, WARM TERRACOTTA & IVORY (Refined Studio Grid) */
 export const SocialSundayYouthLayout: React.FC<SpecialtyLayoutProps> = ({
   c,
   dimensions,
@@ -6467,50 +6452,50 @@ export const SocialSundayYouthLayout: React.FC<SpecialtyLayoutProps> = ({
         minHeight: editorConfig.autoResizePage === false ? dimensions.height : undefined,
         height: editorConfig.autoResizePage === false ? dimensions.height : 'auto',
         background:
-          'radial-gradient(circle at 90% 10%, rgba(249,115,22,0.16) 0%, transparent 40%), radial-gradient(circle at 8% 85%, rgba(37,99,235,0.14) 0%, transparent 42%), linear-gradient(165deg, #F8FAFC 0%, #EFF6FF 55%, #FFF7ED 100%)',
-        padding: Math.round(26 * autoLayout.computedSpacingScale),
-        color: '#0F172A',
+          'radial-gradient(circle at 86% 14%, rgba(217, 83, 56, 0.12) 0%, transparent 42%), radial-gradient(circle at 14% 80%, rgba(11, 31, 68, 0.08) 0%, transparent 45%), linear-gradient(172deg, #FAF7F0 0%, #F4EFE4 100%)',
+        padding: Math.round(28 * autoLayout.computedSpacingScale),
+        color: '#0B1F44',
       }}
       className={`relative overflow-hidden flex flex-col ${
         editorConfig.autoResizePage === false ? 'justify-between' : 'justify-start'
       } gap-3 select-none`}
     >
-      {/* Crisp Electric Cobalt & Coral Frame */}
+      {/* Crisp Architectural Navy & Brass Frame */}
       <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1080 1350" preserveAspectRatio="none">
-        <rect x="20" y="20" width="1040" height="1310" rx="28" fill="none" stroke="#1E3A8A" strokeOpacity="0.28" strokeWidth="3" />
-        <rect x="32" y="32" width="1016" height="1286" rx="20" fill="none" stroke="#F97316" strokeOpacity="0.32" strokeWidth="1.5" />
+        <rect x="20" y="20" width="1040" height="1310" rx="28" fill="none" stroke="#0B1F44" strokeOpacity="0.28" strokeWidth="3" />
+        <rect x="34" y="34" width="1012" height="1282" rx="20" fill="none" stroke="#D9A441" strokeOpacity="0.45" strokeWidth="1.5" />
       </svg>
 
-      {/* Top Crisp Studio Header */}
+      {/* Clean Studio Masthead */}
       {editorConfig.logoPlacement !== 'bottom-center' && (
-        <div className="relative z-10 flex items-center justify-between gap-3">
+        <div className="relative z-10 flex items-center justify-between gap-3 pb-2 border-b border-[#0B1F44]/15">
           <PosterLogoSlot
             logoSrc={logoSrc}
             churchName={churchName}
             config={editorConfig}
             baseSize={88}
-            accentColor="#1D4ED8"
-            textColor="#0F172A"
+            accentColor="#0B1F44"
+            textColor="#0B1F44"
             onLogoOffsetChange={onLogoOffsetChange}
           />
           <span
-            className="px-4 py-1.5 rounded-full bg-gradient-to-r from-[#1D4ED8] to-[#0EA5E9] text-white font-extrabold uppercase tracking-[0.18em] shadow shrink-0"
-            style={{ fontSize: px(13, 10) }}
+            className="px-4 py-1.5 rounded-full bg-[#0B1F44] text-[#FDE68A] font-extrabold uppercase tracking-[0.2em] shadow-xs shrink-0"
+            style={{ fontSize: px(12, 10) }}
           >
             {c.subtitle || 'Youth Fellowship'}
           </span>
         </div>
       )}
 
-      {/* Smart Asymmetric Magazine Grid: Left Vibrant Display Card | Right Layered Polaroid Photo */}
-      <div className="relative z-10 grid grid-cols-12 gap-4 items-stretch">
-        <div className="col-span-7 rounded-3xl bg-gradient-to-br from-[#1E3A8A] via-[#1D4ED8] to-[#2563EB] text-white p-6 shadow-xl flex flex-col justify-between text-left space-y-3 border-2 border-[#FACC15]/55">
+      {/* Editorial Contrast Split: Deep Navy Typographic Anchor Left + Clean Framed Real Photo Right */}
+      <div className="relative z-10 grid grid-cols-12 gap-4 items-center">
+        <div className="col-span-7 rounded-3xl bg-gradient-to-br from-[#0B1F44] via-[#132F63] to-[#081633] text-white p-6 shadow-xl flex flex-col justify-between text-left space-y-3 border border-[#D9A441]/55">
           <div className="space-y-2">
             <span
-              className="inline-block px-3.5 py-1 rounded-full bg-[#FACC15] text-[#0F172A] font-black uppercase tracking-widest"
-              style={{ fontSize: px(12, 10) }}
+              className="inline-block px-3.5 py-0.5 rounded-full bg-[#D95338] text-white font-extrabold uppercase tracking-[0.18em]"
+              style={{ fontSize: px(11, 9) }}
             >
-              Interactive Youth Gathering
+              Interactive Youth Symposium
             </span>
             <h1
               style={{ fontFamily: fontHeading, fontSize: Math.round(px(62, 30) * autoLayout.headerScale) }}
@@ -6520,24 +6505,23 @@ export const SocialSundayYouthLayout: React.FC<SpecialtyLayoutProps> = ({
             </h1>
           </div>
 
-          <div className="space-y-1.5 pt-2 border-t border-white/20">
+          <div className="space-y-1.5 pt-2 border-t border-white/15">
             {(c.date || c.time) && (
-              <p style={{ fontSize: px(17, 12) }} className="font-extrabold text-[#FDE047]">
+              <p style={{ fontSize: px(16, 12) }} className="font-extrabold text-[#F4C542]">
                 {[c.date, c.time].filter(Boolean).join(' • ')}
               </p>
             )}
             {c.introText && (
-              <p style={{ fontSize: px(15, 11) }} className="font-semibold text-[#E0F2FE]">
+              <p style={{ fontSize: px(14, 11) }} className="font-medium text-slate-200 leading-snug">
                 {c.introText}
               </p>
             )}
           </div>
         </div>
 
-        {/* Right Offset Coral-Gold Framed Real Photo Showcase */}
+        {/* Sleek Gold & Navy Portrait Stage (No Dashed Boxes / No Offset Block Shadows) */}
         <div
-          className="col-span-5 rounded-3xl bg-white border-2 border-[#0F172A] p-2.5 flex flex-col items-center justify-center"
-          style={{ boxShadow: '8px 8px 0px #F97316' }}
+          className="col-span-5 flex flex-col items-center justify-center"
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             const f = e.dataTransfer.files?.[0];
@@ -6547,77 +6531,68 @@ export const SocialSundayYouthLayout: React.FC<SpecialtyLayoutProps> = ({
             }
           }}
         >
-          {c.speakerPhoto ? (
-            <FramedSpeakerPhoto
-              src={c.speakerPhoto}
-              alt={c.speakerName || c.title}
-              framing={{ ...editorConfig.speakerFraming, shape: 'portrait' }}
-              sizePx={computeAdaptivePhotoSize(280, editorConfig.speakerFraming, autoLayout, dimensions)}
-              borderColor="#1D4ED8"
-              backdropGradient={pal.photoBackdrop}
-              fallbackInitials={c.speakerName || 'YTH'}
-              onFramingChange={onFramingChange}
-              onImageDrop={onImageDrop}
-              onAutoRemoveBg={onAutoRemoveBg}
-              removingBg={removingBg}
-            />
-          ) : (
-            <div className="w-full h-full min-h-[250px] rounded-2xl border-2 border-dashed border-[#1D4ED8]/40 bg-[#EFF6FF] flex flex-col items-center justify-center p-4 text-center gap-2">
-              <Users className="w-10 h-10 text-[#F97316]" />
-              <p style={{ fontSize: px(15, 12) }} className="font-extrabold text-[#1E3A8A]">
-                Real Youth Photo
-              </p>
-              <p style={{ fontSize: px(12, 10) }} className="font-semibold text-slate-600">
-                Drop or upload your real fellowship group photo
-              </p>
-            </div>
-          )}
+          <FramedSpeakerPhoto
+            src={c.speakerPhoto}
+            alt={c.speakerName || c.title}
+            framing={{
+              ...editorConfig.speakerFraming,
+              shape: editorConfig.speakerFraming.shape || 'portrait',
+              borderStyle: 'gold-crown',
+            }}
+            sizePx={computeAdaptivePhotoSize(285, editorConfig.speakerFraming, autoLayout, dimensions)}
+            borderColor="#D9A441"
+            backdropGradient="radial-gradient(circle at 50% 35%, #1D4ED8 0%, #0B1F44 75%)"
+            fallbackInitials="YTH"
+            onFramingChange={onFramingChange}
+            onImageDrop={onImageDrop}
+            onAutoRemoveBg={onAutoRemoveBg}
+            removingBg={removingBg}
+          />
         </div>
       </div>
 
-      {/* Numbered Modern Session Track Cards */}
-      <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        {topics.map((topic, idx) => {
-          const accents = ['#1D4ED8', '#F97316', '#0D9488', '#D97706'];
-          const col = accents[idx % accents.length];
-          return (
-            <div
-              key={`${topic}-${idx}`}
-              className="rounded-2xl bg-white border-2 p-3.5 shadow-sm text-left flex flex-col justify-between gap-2"
-              style={{ borderColor: `${col}40`, borderTopWidth: 5, borderTopColor: col }}
-            >
-              <span
-                className="w-7 h-7 rounded-full text-white text-xs font-black flex items-center justify-center"
-                style={{ backgroundColor: col }}
-              >
-                {idx + 1}
-              </span>
-              <p style={{ fontSize: px(19, 13) }} className="font-extrabold text-[#0F172A] leading-snug">
+      {/* Editorial Minimalist Session Agenda Grid */}
+      <div className="relative z-10 rounded-3xl bg-white/90 border border-[#0B1F44]/15 p-4 shadow-md">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 divide-y sm:divide-y-0 sm:divide-x divide-[#0B1F44]/12">
+          {topics.map((topic, idx) => (
+            <div key={`${topic}-${idx}`} className="sm:px-3 first:pl-0 last:pr-0 pt-2 sm:pt-0 text-left space-y-1.5">
+              <div className="flex items-center gap-2">
+                <span
+                  className="w-6 h-6 rounded-full text-white text-[11px] font-black flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: idx % 2 === 0 ? '#0B1F44' : '#D95338' }}
+                >
+                  {idx + 1}
+                </span>
+                <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#9A6B11]">
+                  Session 0{idx + 1}
+                </span>
+              </div>
+              <p style={{ fontSize: px(18, 13) }} className="font-extrabold text-[#0B1F44] leading-snug">
                 {topic}
               </p>
             </div>
-          );
-        })}
+          ))}
+        </div>
       </div>
 
-      <CustomFieldChips c={c} px={px} accent="#F97316" palette={pal} />
+      <CustomFieldChips c={c} px={px} accent="#D95338" palette={pal} />
 
-      {/* Clean Verse & Invitation Dock */}
-      <div className="relative z-10 rounded-2xl bg-[#0F172A] text-white px-5 py-3 shadow-lg flex flex-wrap items-center justify-between gap-3 border-2 border-[#FACC15]/55">
+      {/* Crisp Editorial Closing Bar */}
+      <div className="relative z-10 rounded-2xl bg-[#0B1F44] text-white px-5 py-3.5 shadow-lg flex flex-wrap items-center justify-between gap-3 border border-[#D9A441]/60">
         <div className="text-left">
           {c.bibleQuote && (
-            <p style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: px(20, 13) }} className="italic font-bold text-[#FDE047]">
+            <p style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: px(21, 13) }} className="italic font-semibold text-[#FDE68A]">
               {c.bibleQuote}
             </p>
           )}
           {c.footerNote && (
-            <p style={{ fontSize: px(13, 11) }} className="font-bold text-slate-200 mt-0.5">
+            <p style={{ fontSize: px(12, 10) }} className="font-bold text-slate-200 tracking-wide mt-0.5">
               {c.footerNote}
             </p>
           )}
         </div>
         {c.platform && (
-          <span className="px-3.5 py-1 rounded-full bg-[#F97316] text-white text-xs font-extrabold shrink-0">
+          <span className="px-4 py-1.5 rounded-full bg-[#D95338] text-white text-xs font-extrabold shrink-0">
             {c.platform}
           </span>
         )}
@@ -6626,7 +6601,7 @@ export const SocialSundayYouthLayout: React.FC<SpecialtyLayoutProps> = ({
   );
 };
 
-/* 26B. YOUTH CONNECT AURORA STUDIO (Vibrant Indigo + Electric Cyan + Sunset Coral Evening Layout) */
+/* 26B. YOUTH CONNECT AURORA – MIDNIGHT SAPPHIRE & CHAMPAGNE STAGE POSTER */
 export const YouthConnectMosaicLayout: React.FC<SpecialtyLayoutProps> = ({
   c,
   dimensions,
@@ -6655,14 +6630,14 @@ export const YouthConnectMosaicLayout: React.FC<SpecialtyLayoutProps> = ({
         minHeight: editorConfig.autoResizePage === false ? dimensions.height : undefined,
         height: editorConfig.autoResizePage === false ? dimensions.height : 'auto',
         background:
-          'radial-gradient(circle at 20% 20%, rgba(6,182,212,0.24) 0%, transparent 45%), radial-gradient(circle at 82% 75%, rgba(251,113,133,0.2) 0%, transparent 48%), linear-gradient(160deg, #0F172A 0%, #1E1B4B 52%, #090D1F 100%)',
-        padding: Math.round(24 * autoLayout.computedSpacingScale),
+          'radial-gradient(ellipse at 50% 0%, rgba(244, 197, 66, 0.18) 0%, transparent 45%), radial-gradient(circle at 82% 72%, rgba(56, 189, 248, 0.18) 0%, transparent 45%), linear-gradient(165deg, #070E28 0%, #111F4D 52%, #05091B 100%)',
+        padding: Math.round(26 * autoLayout.computedSpacingScale),
       }}
       className="relative overflow-hidden flex flex-col justify-between gap-3 select-none text-white"
     >
       <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1080 1350" preserveAspectRatio="none">
-        <rect x="22" y="22" width="1036" height="1306" rx="30" fill="none" stroke="#06B6D4" strokeOpacity="0.58" strokeWidth="3.5" />
-        <rect x="36" y="36" width="1008" height="1278" rx="22" fill="none" stroke="#FB7185" strokeOpacity="0.35" strokeWidth="1.5" />
+        <rect x="22" y="22" width="1036" height="1306" rx="30" fill="none" stroke="#F4C542" strokeOpacity="0.58" strokeWidth="3.5" />
+        <rect x="36" y="36" width="1008" height="1278" rx="22" fill="none" stroke="#38BDF8" strokeOpacity="0.32" strokeWidth="1.5" />
       </svg>
 
       {editorConfig.logoPlacement !== 'bottom-center' && (
@@ -6671,12 +6646,12 @@ export const YouthConnectMosaicLayout: React.FC<SpecialtyLayoutProps> = ({
             logoSrc={logoSrc}
             churchName={churchName}
             config={editorConfig}
-            baseSize={92}
-            accentColor="#06B6D4"
+            baseSize={90}
+            accentColor="#F4C542"
             textColor="#FFFFFF"
             onLogoOffsetChange={onLogoOffsetChange}
           />
-          <span className="px-4 py-1.5 rounded-full bg-[#FB7185] text-white font-extrabold uppercase tracking-widest shadow" style={{ fontSize: px(13, 10) }}>
+          <span className="px-4 py-1.5 rounded-full bg-white/10 border border-[#F4C542]/65 text-[#FDE68A] font-extrabold uppercase tracking-[0.2em]" style={{ fontSize: px(12, 10) }}>
             {c.subtitle || 'Youth Edition'}
           </span>
         </div>
@@ -6684,68 +6659,59 @@ export const YouthConnectMosaicLayout: React.FC<SpecialtyLayoutProps> = ({
 
       <div className="relative z-10 text-center space-y-1.5">
         <h1
-          style={{ fontFamily: fontHeading, fontSize: Math.round(px(72, 34) * autoLayout.headerScale) }}
-          className="font-black uppercase leading-none text-white"
+          style={{ fontFamily: fontHeading, fontSize: Math.round(px(70, 34) * autoLayout.headerScale) }}
+          className="font-black uppercase leading-none text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.45)]"
         >
           {c.title}
         </h1>
         {c.introText && (
-          <p style={{ fontSize: px(20, 13) }} className="font-bold text-[#67E8F9]">
+          <p style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: px(24, 15) }} className="italic font-semibold text-[#FDE68A]">
             {c.introText}
           </p>
         )}
       </div>
 
-      {/* Real Youth Photo + Glowing Topic Chips */}
-      <div className="relative z-10 grid grid-cols-12 gap-4 items-center rounded-3xl bg-white/8 backdrop-blur-md border-2 border-[#06B6D4]/45 p-4">
-        <div
-          className="col-span-5 flex justify-center"
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            const f = e.dataTransfer.files?.[0];
-            if (f && f.type.startsWith('image/') && onImageDrop) {
-              e.preventDefault();
-              onImageDrop(f);
-            }
-          }}
-        >
-          {c.speakerPhoto ? (
-            <FramedSpeakerPhoto
-              src={c.speakerPhoto}
-              alt={c.speakerName || c.title}
-              framing={editorConfig.speakerFraming}
-              sizePx={computeAdaptivePhotoSize(250, editorConfig.speakerFraming, autoLayout, dimensions)}
-              borderColor="#06B6D4"
-              backdropGradient={pal.photoBackdrop}
-              fallbackInitials={c.speakerName || 'YTH'}
-              onFramingChange={onFramingChange}
-              onImageDrop={onImageDrop}
-              onAutoRemoveBg={onAutoRemoveBg}
-              removingBg={removingBg}
-            />
-          ) : (
-            <div className="w-full py-12 px-4 rounded-2xl border-2 border-dashed border-[#06B6D4]/55 bg-white/5 text-center space-y-1.5">
-              <Users className="w-9 h-9 text-[#FDE047] mx-auto" />
-              <p style={{ fontSize: px(14, 11) }} className="font-extrabold text-white">
-                Add Youth Photo
-              </p>
-            </div>
-          )}
+      {/* Stage Portrait & Clean Translucent Session List */}
+      <div
+        className="relative z-10 grid grid-cols-12 gap-4 items-center rounded-3xl bg-white/8 backdrop-blur-md border border-[#F4C542]/40 p-5"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          const f = e.dataTransfer.files?.[0];
+          if (f && f.type.startsWith('image/') && onImageDrop) {
+            e.preventDefault();
+            onImageDrop(f);
+          }
+        }}
+      >
+        <div className="col-span-5 flex justify-center">
+          <FramedSpeakerPhoto
+            src={c.speakerPhoto}
+            alt={c.speakerName || c.title}
+            framing={{ ...editorConfig.speakerFraming, borderStyle: 'gold-crown' }}
+            sizePx={computeAdaptivePhotoSize(255, editorConfig.speakerFraming, autoLayout, dimensions)}
+            borderColor="#F4C542"
+            backdropGradient="radial-gradient(circle at 50% 35%, #1E40AF 0%, #070E28 75%)"
+            fallbackInitials="YTH"
+            onFramingChange={onFramingChange}
+            onImageDrop={onImageDrop}
+            onAutoRemoveBg={onAutoRemoveBg}
+            removingBg={removingBg}
+          />
         </div>
 
         <div className="col-span-7 space-y-2.5 text-left">
-          <p style={{ fontSize: px(12, 10) }} className="font-extrabold uppercase tracking-[0.22em] text-[#FDE047]">
-            Featured Conversations
+          <p style={{ fontSize: px(12, 10) }} className="font-extrabold uppercase tracking-[0.22em] text-[#F4C542]">
+            Conversations &amp; Focus
           </p>
           {topics.map((topic, idx) => (
             <div
               key={`${topic}-${idx}`}
-              className="px-4 py-2.5 rounded-2xl bg-[#0F172A]/85 border border-[#FB7185]/50 flex items-center gap-3"
+              className="px-4 py-2.5 rounded-2xl bg-[#070E28]/80 border border-white/15 flex items-center gap-3"
             >
-              <span className="w-6 h-6 rounded-full bg-gradient-to-br from-[#06B6D4] to-[#FB7185] text-white text-xs font-black flex items-center justify-center shrink-0">
+              <span className="w-6 h-6 rounded-full bg-[#F4C542] text-[#070E28] text-xs font-black flex items-center justify-center shrink-0">
                 {idx + 1}
               </span>
-              <span style={{ fontSize: px(18, 12) }} className="font-extrabold text-white">
+              <span style={{ fontSize: px(18, 12) }} className="font-bold text-white">
                 {topic}
               </span>
             </div>
@@ -6753,14 +6719,14 @@ export const YouthConnectMosaicLayout: React.FC<SpecialtyLayoutProps> = ({
         </div>
       </div>
 
-      <CustomFieldChips c={c} px={px} accent="#06B6D4" palette={pal} />
+      <CustomFieldChips c={c} px={px} accent="#F4C542" palette={pal} />
 
       <PosterBrandFooter
         churchName={churchName}
         platform={c.platform}
         dateOrTime={[c.date, c.time].filter(Boolean).join(' • ')}
         footerNote={c.bibleQuote || c.footerNote}
-        accentColor="#FDE047"
+        accentColor="#F4C542"
         lightSurface={false}
         palette={pal}
         compact
@@ -6769,7 +6735,7 @@ export const YouthConnectMosaicLayout: React.FC<SpecialtyLayoutProps> = ({
   );
 };
 
-/* 27. SOLO SPEAKER SPOTLIGHT FLIER (Clean Cutout Portrait + Vertical THEME / SONG Cards + KEY TEXT) */
+/* 27. SOLO SPEAKER SPOTLIGHT FLIER – SAPPHIRE STUDIO & BRUSHED GOLD CUTOUT EDITION */
 export const SpeakerSoloFlierLayout: React.FC<SpecialtyLayoutProps> = ({
   c,
   dimensions,
@@ -6787,7 +6753,6 @@ export const SpeakerSoloFlierLayout: React.FC<SpecialtyLayoutProps> = ({
   const pal = getThemePalette(editorConfig);
   const fontHeading = getFontFamilyCss(editorConfig.fontFamily);
 
-  // Extract Hymn / Song title & number cleanly from schedule rows or footer/platform if available
   const songRow = c.scheduleRows.find((r) =>
     /hymn|song|praise|special|music/i.test(`${r.title} ${r.subtitle ?? ''}`)
   );
@@ -6804,7 +6769,7 @@ export const SpeakerSoloFlierLayout: React.FC<SpecialtyLayoutProps> = ({
   const bgStyle: React.CSSProperties = isSkyOrDefault
     ? {
         background:
-          'linear-gradient(155deg, #0077B6 0%, #0284C7 42%, #00A8E8 75%, #0369A1 100%)',
+          'radial-gradient(circle at 50% 26%, #38BDF8 0%, #0284C7 38%, #0754C8 74%, #061D4F 100%)',
       }
     : getBackgroundCss(editorConfig);
 
@@ -6825,40 +6790,41 @@ export const SpeakerSoloFlierLayout: React.FC<SpecialtyLayoutProps> = ({
       }}
       className="relative overflow-hidden flex flex-col justify-between gap-2.5 select-none text-white"
     >
-      {/* Subtle diagonal soft studio light sheen */}
+      {/* Crisp Studio Backlight & Subtle Gold Hairline Frame */}
       <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1080 1920" preserveAspectRatio="none">
         <defs>
-          <radialGradient id="soloHeroGlow" cx="50%" cy="32%" r="45%">
-            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.22" />
-            <stop offset="60%" stopColor="#38BDF8" stopOpacity="0.08" />
+          <radialGradient id="soloHeroGlow" cx="50%" cy="30%" r="44%">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.28" />
+            <stop offset="55%" stopColor="#7DD3FC" stopOpacity="0.1" />
             <stop offset="100%" stopColor="#000000" stopOpacity="0" />
           </radialGradient>
         </defs>
         <rect width="1080" height="1920" fill="url(#soloHeroGlow)" />
+        <rect x="22" y="22" width="1036" height="1876" rx="34" fill="none" stroke="#F4C542" strokeOpacity="0.52" strokeWidth="3" />
       </svg>
 
-      {/* Top Frosted Pill Crest: Logo | Gold Accent Divider | SEVENTH DAY FELLOWSHIP */}
+      {/* Luminous Frosted Pearl Crest Header Bar */}
       {editorConfig.logoPlacement !== 'bottom-center' && (
         <div className="relative z-10 flex items-center justify-center">
-          <div className="w-full rounded-full bg-[#E2E8F0]/90 border-2 border-[#F4C542] px-4 py-2 shadow-lg flex items-center gap-3">
+          <div className="w-full rounded-full bg-white/95 border-2 border-[#F4C542] px-4 py-2 shadow-xl flex items-center gap-3.5">
             <PosterLogoSlot
               logoSrc={logoSrc}
               churchName={churchName}
               config={{ ...editorConfig, showBrandTitleAfterLogo: false }}
-              baseSize={82}
+              baseSize={78}
               showSubtitleText={false}
-              accentColor="#0284C7"
-              textColor="#0284C7"
+              accentColor="#0754C8"
+              textColor="#0754C8"
               onLogoOffsetChange={onLogoOffsetChange}
             />
-            <span className="w-2.5 h-12 rounded-sm bg-[#EAB308] shrink-0" />
+            <span className="w-1.5 h-10 rounded-full bg-gradient-to-b from-[#FDE047] to-[#D97706] shrink-0" />
             <span
               style={{
                 fontFamily: fontHeading,
-                fontSize: px(34, 18),
-                color: '#0284C7',
+                fontSize: px(32, 17),
+                color: '#0754C8',
               }}
-              className="font-black uppercase tracking-wide leading-tight truncate"
+              className="font-black uppercase tracking-[0.08em] leading-tight truncate"
             >
               {(churchName || 'SEVENTH DAY FELLOWSHIP').toUpperCase()}
             </span>
@@ -6866,7 +6832,7 @@ export const SpeakerSoloFlierLayout: React.FC<SpecialtyLayoutProps> = ({
         </div>
       )}
 
-      {/* Large Center Unboxed Cutout Speaker Portrait + Overlapping Speaker Pill */}
+      {/* Unboxed Cutout Portrait Stage + Brushed Gold Speaker Capsule */}
       <div className="relative z-10 flex flex-col items-center pt-1">
         <FramedSpeakerPhoto
           src={c.speakerPhoto}
@@ -6876,9 +6842,9 @@ export const SpeakerSoloFlierLayout: React.FC<SpecialtyLayoutProps> = ({
             shape: editorConfig.speakerFraming.shape || 'banner-cutout',
             borderStyle: editorConfig.speakerFraming.borderStyle || 'seamless-cutout',
           }}
-          sizePx={computeAdaptivePhotoSize(470, editorConfig.speakerFraming, autoLayout, dimensions)}
+          sizePx={computeAdaptivePhotoSize(465, editorConfig.speakerFraming, autoLayout, dimensions)}
           borderColor="#F4C542"
-          backdropGradient="radial-gradient(circle at 50% 45%, rgba(255,255,255,0.2) 0%, rgba(2,132,199,0.0) 75%)"
+          backdropGradient="radial-gradient(circle at 50% 45%, rgba(255,255,255,0.22) 0%, rgba(2,132,199,0) 75%)"
           fallbackInitials={c.speakerName}
           onFramingChange={onFramingChange}
           onImageDrop={onImageDrop}
@@ -6887,10 +6853,15 @@ export const SpeakerSoloFlierLayout: React.FC<SpecialtyLayoutProps> = ({
         />
 
         {c.speakerName && (
-          <div className="-mt-5 relative z-20 px-8 py-1.5 rounded-full bg-[#FEF9C3] border-[3px] border-[#FACC15] shadow-xl text-center">
+          <div
+            className="-mt-5 relative z-20 px-8 py-1.5 rounded-full border-2 border-[#FFF3B0] shadow-2xl text-center"
+            style={{
+              background: 'linear-gradient(90deg, #FDE047 0%, #F4C542 52%, #EAB308 100%)',
+            }}
+          >
             <p
-              style={{ fontFamily: fontHeading, fontSize: px(30, 17) }}
-              className="font-black uppercase tracking-wide text-[#06133D]"
+              style={{ fontFamily: fontHeading, fontSize: px(28, 16) }}
+              className="font-black uppercase tracking-[0.06em] text-[#06133D]"
             >
               SPEAKER: {c.speakerName}
             </p>
@@ -6898,81 +6869,79 @@ export const SpeakerSoloFlierLayout: React.FC<SpecialtyLayoutProps> = ({
         )}
       </div>
 
-      {/* Bold Yellow Italic Category Headline */}
+      {/* Sculpted Radiant Gold Service Headline */}
       <div className="relative z-10 text-center pt-1">
         <h1
           style={{
             fontFamily: fontHeading,
-            fontSize: Math.round(px(74, 34) * autoLayout.headerScale),
+            fontSize: Math.round(px(72, 34) * autoLayout.headerScale),
             color: '#FDE047',
             fontStyle: 'italic',
           }}
-          className="font-black uppercase leading-[1.02] tracking-wide drop-shadow-[0_4px_14px_rgba(0,0,0,0.35)]"
+          className="font-black uppercase leading-[1.02] tracking-wide drop-shadow-[0_4px_16px_rgba(0,0,0,0.42)]"
         >
           {soloHeading}
         </h1>
       </div>
 
-      {/* Twin Vertical-Tab Frosted Feature Panels: THEME (left) & SONG / SCHEDULE (right) */}
+      {/* Twin Crystal Frosted Editorial Panels: THEME (left) & SONG / SCHEDULE (right) */}
       <div className="relative z-10 grid grid-cols-12 gap-3 items-stretch">
-        {/* Left THEME Card */}
         <div
           className={`${
             songText ? 'col-span-6' : 'col-span-7'
-          } rounded-xl bg-[#E2E8F0]/90 text-[#06133D] border border-white/60 shadow-lg flex items-stretch overflow-hidden`}
+          } rounded-2xl bg-white/95 text-[#06133D] border-2 border-[#F4C542]/80 shadow-xl flex items-stretch overflow-hidden`}
         >
-          <div className="px-2 py-2.5 bg-[#EAB308] text-[#1E3A8A] flex items-center justify-center shrink-0 border-r-2 border-white/70">
+          <div className="px-2.5 py-2.5 bg-gradient-to-b from-[#071B57] to-[#0754C8] text-[#FDE047] flex items-center justify-center shrink-0">
             <span
-              style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', fontSize: px(15, 11) }}
+              style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', fontSize: px(14, 11) }}
               className="font-black uppercase tracking-[0.22em]"
             >
               THEME
             </span>
           </div>
-          <div className="p-3 flex items-center justify-center flex-1 text-left">
+          <div className="p-3.5 flex items-center justify-center flex-1 text-left">
             <p
-              style={{ fontFamily: fontHeading, fontSize: px(30, 16) }}
-              className="font-black uppercase leading-tight text-[#1D4ED8]"
+              style={{ fontFamily: fontHeading, fontSize: px(28, 15) }}
+              className="font-black uppercase leading-tight text-[#071B57]"
             >
               {themeLabel}
             </p>
           </div>
         </div>
 
-        {/* Right SONG or DATE/TIME Card */}
         <div
           className={`${
             songText ? 'col-span-6' : 'col-span-5'
-          } relative rounded-xl bg-[#E2E8F0]/90 text-[#06133D] border border-white/60 shadow-lg flex items-stretch overflow-visible`}
+          } relative rounded-2xl bg-white/95 text-[#06133D] border-2 border-[#F4C542]/80 shadow-xl flex items-stretch overflow-visible`}
         >
           {songNumber && (
             <span
-              className="absolute -top-4 right-4 px-5 py-0.5 rounded-full bg-[#FBCFE8] border-2 border-[#FACC15] text-[#06133D] font-black shadow"
-              style={{ fontSize: px(22, 13) }}
+              className="absolute -top-3.5 right-3 px-4 py-0.5 rounded-full bg-gradient-to-r from-[#FDE047] to-[#F59E0B] border-2 border-white text-[#06133D] font-black shadow-md"
+              style={{ fontSize: px(19, 12) }}
             >
-              {songNumber}
+              #{songNumber}
             </span>
           )}
-          <div className="px-2 py-2.5 bg-[#D97706] text-[#FEF9C3] flex items-center justify-center shrink-0 rounded-l-xl">
+          <div className="px-2.5 py-2.5 bg-gradient-to-b from-[#D97706] to-[#B45309] text-white flex items-center justify-center shrink-0 rounded-l-[14px]">
             <span
-              style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', fontSize: px(15, 11) }}
+              style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', fontSize: px(14, 11) }}
               className="font-black uppercase tracking-[0.22em]"
             >
               {songText ? 'SONG' : 'SCHEDULE'}
             </span>
           </div>
-          <div className="p-3 flex flex-col justify-center flex-1 text-left">
+          <div className="p-3.5 flex flex-col justify-center flex-1 text-left">
             {songText ? (
-              <p style={{ fontSize: px(21, 13) }} className="font-extrabold text-[#1E40AF] leading-snug">
+              <p style={{ fontSize: px(20, 13) }} className="font-extrabold text-[#0754C8] leading-snug">
                 {songText}
               </p>
             ) : (
               <>
-                <p style={{ fontSize: px(18, 12) }} className="font-extrabold text-[#1E40AF] leading-snug">
+                <p style={{ fontSize: px(17, 12) }} className="font-extrabold text-[#0754C8] leading-snug">
                   {c.date || 'Sabbath Service'}
                 </p>
                 {c.time && (
-                  <p style={{ fontSize: px(15, 11) }} className="font-bold text-slate-700 mt-0.5">
+                  <p style={{ fontSize: px(14, 11) }} className="font-bold text-slate-600 mt-0.5">
                     {c.time}
                   </p>
                 )}
@@ -6982,51 +6951,47 @@ export const SpeakerSoloFlierLayout: React.FC<SpecialtyLayoutProps> = ({
         </div>
       </div>
 
-      {/* KEY TEXT Badge + Gradient Verse Reference Pill + Scripture Copy + Bottom-Right TIKTOK LIVE */}
+      {/* KEY TEXT Badge + Amber Gradient Pill + Scripture + Clean TIKTOK LIVE Dock */}
       <div className="relative z-10 flex items-end justify-between gap-3 pt-1">
         <div className="flex-1 text-left space-y-1.5 min-w-0">
           {c.bibleRef && (
-            <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               <span
-                className="inline-block px-5 py-1 rounded-full bg-[#FBCFE8] border-2 border-[#FACC15] text-[#06133D] font-black uppercase tracking-wider shadow"
-                style={{ fontSize: px(18, 12) }}
+                className="inline-block px-4 py-1 rounded-full bg-[#06133D]/90 border border-[#F4C542] text-[#F4C542] font-black uppercase tracking-wider shadow"
+                style={{ fontSize: px(15, 11) }}
               >
-                KEY TEXT:
+                KEY TEXT
               </span>
-              <div>
-                <span
-                  className="inline-block px-6 py-1 rounded-full border-2 border-[#FACC15] text-[#06133D] font-extrabold shadow"
-                  style={{
-                    fontSize: px(25, 15),
-                    background: 'linear-gradient(90deg, #FDE047 0%, #FB923C 55%, #F97316 100%)',
-                  }}
-                >
-                  {c.bibleRef}
-                </span>
-              </div>
+              <span
+                className="inline-block px-5 py-1 rounded-full border border-[#FFF3B0] text-[#06133D] font-black shadow"
+                style={{
+                  fontSize: px(22, 14),
+                  background: 'linear-gradient(90deg, #FDE047 0%, #FB923C 100%)',
+                }}
+              >
+                {c.bibleRef}
+              </span>
             </div>
           )}
 
           {c.bibleQuote && (
             <p
-              style={{ fontSize: px(23, 14) }}
-              className="font-extrabold text-white leading-snug drop-shadow-[0_2px_6px_rgba(0,0,0,0.4)]"
+              style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: px(25, 15) }}
+              className="font-bold italic text-white leading-snug drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]"
             >
               {c.bibleQuote}
             </p>
           )}
         </div>
 
-        {/* Crisp Bottom-Right TIKTOK LIVE Corner Mark */}
-        <div className="inline-flex items-center gap-2 shrink-0 pb-1">
-          <span className="w-11 h-11 rounded-full bg-[#050914] border-2 border-white/25 flex items-center justify-center shadow-lg">
-            <BrandTikTokIcon size={26} />
-          </span>
+        {/* Crisp Bottom-Right TIKTOK LIVE Dock */}
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#050914]/90 border border-[#25F4EE]/55 shadow-lg shrink-0">
+          <BrandTikTokIcon size={20} badge />
           <span
-            style={{ fontFamily: fontHeading, fontSize: px(24, 15) }}
-            className="font-black uppercase tracking-wide text-[#EF4444] drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
+            style={{ fontFamily: fontHeading, fontSize: px(18, 12) }}
+            className="font-black uppercase tracking-wider text-white"
           >
-            TIKTOK LIVE
+            TIKTOK <span className="text-[#FE2C55]">LIVE</span>
           </span>
         </div>
       </div>
