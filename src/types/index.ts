@@ -503,7 +503,8 @@ export type PosterLayoutVariant =
   | 'thanksgiving-harvest-gold'
   | 'social-sunday-youth'
   | 'youth-connect-mosaic'
-  | 'speaker-solo-flier';
+  | 'speaker-solo-flier'
+  | 'tiktok-stage-spotlight';
 
 export interface PosterTemplate {
   id: string;

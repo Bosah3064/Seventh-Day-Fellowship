@@ -7003,6 +7003,213 @@ export const SpeakerSoloFlierLayout: React.FC<SpecialtyLayoutProps> = ({
   );
 };
 
+/* 28. TIKTOK 9:16 FULL-SCREEN STAGE SPOTLIGHT (Luxury Vertical Mobile & Livestream Broadcast) */
+export const TikTokStageSpotlightLayout: React.FC<SpecialtyLayoutProps> = ({
+  c,
+  dimensions,
+  editorConfig,
+  autoLayout,
+  logoSrc,
+  churchName,
+  onFramingChange,
+  onImageDrop,
+  onLogoOffsetChange,
+  onAutoRemoveBg,
+  removingBg,
+}) => {
+  const px = (b: number, m = 15) => computeScaledText(b, editorConfig, autoLayout, m);
+  const pal = getThemePalette(editorConfig);
+  const light = pal.light;
+  const accent = pal.accent || '#F4C542';
+  const fontHeading = getFontFamilyCss(editorConfig.fontFamily);
+  const handle = c.platform?.match(/@[\w.]+/)?.[0] || '@SeventhDayFellowship';
+  const highlightList = c.highlights.slice(0, 3);
+
+  return (
+    <div
+      style={{
+        width: dimensions.width,
+        minHeight: editorConfig.autoResizePage === false ? dimensions.height : undefined,
+        height: editorConfig.autoResizePage === false ? dimensions.height : 'auto',
+        ...getBackgroundCss(editorConfig),
+        padding: Math.round(28 * autoLayout.computedSpacingScale),
+        paddingBottom: Math.round(54 * autoLayout.computedSpacingScale),
+        color: pal.text,
+      }}
+      className={`relative overflow-hidden flex flex-col ${
+        editorConfig.autoResizePage === false ? 'justify-between' : 'justify-start'
+      } gap-3 select-none`}
+    >
+      {/* Vertical Stage Light Rays + Architectural Double Screen Frame */}
+      <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1080 1920" preserveAspectRatio="none">
+        <defs>
+          <radialGradient id="ttStageHalo" cx="50%" cy="32%" r="48%">
+            <stop offset="0%" stopColor={accent} stopOpacity="0.24" />
+            <stop offset="60%" stopColor={pal.primaryBright} stopOpacity="0.08" />
+            <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="1080" height="1920" fill="url(#ttStageHalo)" />
+        <polygon points="540,0 140,1200 320,1200" fill={accent} fillOpacity="0.05" />
+        <polygon points="540,0 760,1200 940,1200" fill={accent} fillOpacity="0.05" />
+        <rect x="24" y="24" width="1032" height="1872" rx="34" fill="none" stroke={accent} strokeOpacity="0.58" strokeWidth="3.5" vectorEffect="non-scaling-stroke" />
+        <rect x="38" y="38" width="1004" height="1844" rx="26" fill="none" stroke={pal.borderTint} strokeOpacity="0.3" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      </svg>
+
+      {/* Top Screen Safe Crest + Live Stream Indicator */}
+      {editorConfig.logoPlacement !== 'bottom-center' && (
+        <div className="relative z-10 flex items-center justify-between gap-3 pt-1">
+          <PosterLogoSlot
+            logoSrc={logoSrc}
+            churchName={churchName}
+            config={editorConfig}
+            baseSize={94}
+            accentColor={accent}
+            textColor={pal.text}
+            onLogoOffsetChange={onLogoOffsetChange}
+          />
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#06133D]/85 border border-[#F4C542]/65 text-white shadow-lg shrink-0">
+            <BrandTikTokIcon size={15} badge />
+            <span className="w-2 h-2 rounded-full bg-[#FE2C55] shadow-[0_0_8px_#FE2C55]" />
+            <span style={{ fontSize: px(13, 10) }} className="font-extrabold uppercase tracking-[0.18em] text-[#FDE68A]">
+              TikTok 9:16 Live
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Prominent Portrait Centerpiece */}
+      <div className="relative z-10 flex flex-col items-center py-2">
+        <FramedSpeakerPhoto
+          src={c.speakerPhoto}
+          alt={c.speakerName || c.title}
+          framing={{
+            ...editorConfig.speakerFraming,
+            borderStyle: editorConfig.speakerFraming.borderStyle || 'gold-crown',
+          }}
+          sizePx={computeAdaptivePhotoSize(435, editorConfig.speakerFraming, autoLayout, dimensions)}
+          borderColor={accent}
+          backdropGradient={pal.photoBackdrop}
+          fallbackInitials={c.speakerName || 'SDF'}
+          onFramingChange={onFramingChange}
+          onImageDrop={onImageDrop}
+          onAutoRemoveBg={onAutoRemoveBg}
+          removingBg={removingBg}
+        />
+
+        {c.speakerName && (
+          <div
+            className="-mt-5 relative z-20 px-8 py-2 rounded-full border-2 shadow-2xl text-center"
+            style={{
+              borderColor: accent,
+              background: light
+                ? '#071B57'
+                : 'linear-gradient(90deg, #06133D 0%, #0D358C 50%, #06133D 100%)',
+            }}
+          >
+            <p style={{ fontFamily: fontHeading, fontSize: px(27, 16) }} className="font-extrabold text-[#FDE68A] tracking-wide">
+              {c.speakerName}
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Sculpted Typographic Display Headline */}
+      <div className="relative z-10 text-center space-y-2 px-3">
+        <div className="flex items-center justify-center gap-3">
+          <span className="h-[1.5px] w-14 rounded-full" style={{ background: `linear-gradient(90deg, transparent, ${accent})` }} />
+          <p style={{ fontSize: px(15, 11), color: accent }} className="font-extrabold uppercase tracking-[0.26em]">
+            {dedupeEyebrowLabel(c.superTitle, churchName, c.badgeText || 'Live Ministry Broadcast')}
+          </p>
+          <span className="h-[1.5px] w-14 rounded-full" style={{ background: `linear-gradient(270deg, transparent, ${accent})` }} />
+        </div>
+        <h1
+          style={{
+            fontFamily: fontHeading,
+            fontSize: Math.round(px(72, 34) * autoLayout.headerScale),
+            ...getHeadlineStyleProps(editorConfig),
+          }}
+          className="font-black uppercase leading-[1.01] tracking-tight drop-shadow-[0_6px_18px_rgba(0,0,0,0.45)]"
+        >
+          {c.title}
+        </h1>
+        {c.subtitle && (
+          <p
+            style={{
+              fontFamily: '"Cormorant Garamond", Georgia, serif',
+              fontSize: px(32, 18),
+              color: light ? pal.primaryBright : '#FDE68A',
+            }}
+            className="italic font-bold leading-snug"
+          >
+            {c.subtitle}
+          </p>
+        )}
+      </div>
+
+      {/* Optional Topic / Item Highlights Strip */}
+      {highlightList.length > 0 && (
+        <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {highlightList.map((hl, idx) => (
+            <div
+              key={`${hl}-${idx}`}
+              className={`rounded-2xl border px-3.5 py-2.5 text-center ${
+                light
+                  ? 'bg-white/92 border-[#0754C8]/25 text-[#06133D]'
+                  : 'bg-white/10 backdrop-blur-md border-white/20 text-white'
+              }`}
+            >
+              <span style={{ color: accent }} className="text-[10px] font-black uppercase tracking-[0.2em]">
+                0{idx + 1}
+              </span>
+              <p style={{ fontSize: px(16, 12) }} className="font-extrabold leading-snug truncate mt-0.5">
+                {hl}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Frosted Date & Scripture Anchor (Padded Safely Above TikTok Caption Zone) */}
+      {editorConfig.visibleSections.platform !== false && (c.date || c.time) && (
+        <div className="relative z-10">
+          <PosterEventDateSection date={c.date} time={c.time} platform={c.platform} palette={pal} fontSize={px(18, 13)} />
+        </div>
+      )}
+
+      {c.bibleQuote && (
+        <div
+          className={`relative z-10 rounded-3xl border px-6 py-4 text-center ${
+            light
+              ? 'bg-white/95 border-[#0754C8]/35 text-[#06133D] shadow-md'
+              : 'bg-[#081C54]/80 backdrop-blur-md border-[#F4C542]/45 text-white shadow-xl'
+          }`}
+        >
+          {c.bibleRef && (
+            <p style={{ fontSize: px(14, 11), color: accent }} className="font-extrabold uppercase tracking-[0.22em] mb-1">
+              {c.bibleRef}
+            </p>
+          )}
+          <p style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: px(29, 17) }} className="italic font-semibold leading-snug">
+            &ldquo;{c.bibleQuote.replace(/^["“]|["”]$/g, '')}&rdquo;
+          </p>
+        </div>
+      )}
+
+      <div className="relative z-10">
+        <CustomFieldChips c={c} px={px} accent={accent} palette={pal} />
+      </div>
+
+      {/* Sleek Handle Pill (Kept Compact Above Phone Bottom Bar) */}
+      <div className="relative z-10 flex items-center justify-center">
+        <span className="px-6 py-2 rounded-full bg-[#040A1E]/90 border border-[#F4C542]/65 text-xs sm:text-sm font-extrabold text-[#FDE68A] tracking-wider shadow-lg">
+          {handle} • {churchName || 'Seventh Day Fellowship'}
+        </span>
+      </div>
+    </div>
+  );
+};
+
 export function renderSpecialtyLayout(props: SpecialtyLayoutProps & { layoutVariant: string }): React.ReactNode | null {
   switch (props.layoutVariant) {
     case 'sabbath-royal-gold':
@@ -7083,6 +7290,8 @@ export function renderSpecialtyLayout(props: SpecialtyLayoutProps & { layoutVari
       return <YouthConnectMosaicLayout {...props} />;
     case 'speaker-solo-flier':
       return <SpeakerSoloFlierLayout {...props} />;
+    case 'tiktok-stage-spotlight':
+      return <TikTokStageSpotlightLayout {...props} />;
     default:
       return null;
   }
