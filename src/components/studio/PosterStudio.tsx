@@ -82,6 +82,8 @@ export const PosterStudio: React.FC = () => {
   >('canvas');
   const [customExportWidth, setCustomExportWidth] = useState(1080);
   const [customExportHeight, setCustomExportHeight] = useState(1920);
+  const [previewZoomMode, setPreviewZoomMode] = useState<'fit' | 0.5 | 0.75 | 1>('fit');
+  const [showSafeZones, setShowSafeZones] = useState(false);
 
   useEffect(() => {
     if (activeStudioDesign) {
@@ -611,7 +613,8 @@ export const PosterStudio: React.FC = () => {
     });
   };
 
-  const scale = Math.min(1, previewWidth / effectiveDimensions.width);
+  const fitScale = Math.min(1, previewWidth / effectiveDimensions.width);
+  const scale = previewZoomMode === 'fit' ? fitScale : previewZoomMode;
   const scaledHeight = Math.round(effectiveDimensions.height * scale);
 
   return (
@@ -936,6 +939,47 @@ export const PosterStudio: React.FC = () => {
             )}
           </div>
 
+          {/* Canvas Zoom + TikTok / Social Safe-Zone Guide Bar */}
+          <div className="bg-white rounded-2xl border border-[#C5CEDB] px-3.5 py-2 shadow-xs flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-bold text-[#071B57]">Preview Zoom:</span>
+              {(
+                [
+                  { id: 'fit', label: 'Fit' },
+                  { id: 0.5, label: '50%' },
+                  { id: 0.75, label: '75%' },
+                  { id: 1, label: '100%' },
+                ] as const
+              ).map((z) => (
+                <button
+                  key={String(z.id)}
+                  type="button"
+                  onClick={() => setPreviewZoomMode(z.id)}
+                  className={`px-2 py-0.5 rounded-lg border text-[11px] font-bold transition ${
+                    previewZoomMode === z.id
+                      ? 'bg-[#0754C8] text-white border-[#0754C8]'
+                      : 'bg-[#F8FAFF] text-slate-600 border-[#C5CEDB] hover:bg-[#EAF3FF]'
+                  }`}
+                >
+                  {z.label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowSafeZones((v) => !v)}
+              className={`px-3 py-1 rounded-full border text-[11px] font-bold transition ${
+                showSafeZones
+                  ? 'bg-[#FE2C55] text-white border-[#FE2C55]'
+                  : 'bg-[#F8FAFF] text-[#071B57] border-[#C5CEDB] hover:border-[#0754C8]'
+              }`}
+              title="Preview TikTok / Instagram Reels safe zones (never included in exported images)"
+            >
+              {showSafeZones ? 'Hide Social Safe Zones' : 'Show TikTok / IG Safe Zones'}
+            </button>
+          </div>
+
           {/* Scaled Live Canvas (Supports Drop-Image & Drag-to-Fit Photo) */}
           <div
             ref={previewWrapRef}
@@ -947,15 +991,30 @@ export const PosterStudio: React.FC = () => {
                 handleDropPhotoFile(file);
               }
             }}
-            className="bg-[#DCE6F7] rounded-2xl border border-[#C5CEDB] p-3 sm:p-5 flex justify-center items-start overflow-hidden shadow-inner"
+            className="bg-[#DCE6F7] rounded-2xl border border-[#C5CEDB] p-3 sm:p-5 flex justify-center items-start overflow-auto shadow-inner"
           >
             <div
               style={{
                 width: Math.round(effectiveDimensions.width * scale),
                 height: scaledHeight,
               }}
-              className="relative shadow-2xl rounded-lg overflow-hidden bg-white"
+              className="relative shadow-2xl rounded-lg overflow-hidden bg-white shrink-0"
             >
+              {showSafeZones && (
+                <div className="absolute inset-0 z-40 pointer-events-none">
+                  <div className="absolute inset-3 border-2 border-dashed border-[#25F4EE]/80 rounded-xl" />
+                  <div className="absolute right-2 bottom-20 w-10 h-44 rounded-xl border-2 border-dashed border-[#FE2C55]/85 bg-[#FE2C55]/10 flex items-center justify-center">
+                    <span className="text-[8px] font-black text-white bg-[#FE2C55]/90 px-1 py-0.5 rounded -rotate-90 whitespace-nowrap">
+                      TIKTOK ICONS
+                    </span>
+                  </div>
+                  <div className="absolute inset-x-3 bottom-2 h-14 rounded-xl border-2 border-dashed border-[#FACC15]/85 bg-[#FACC15]/10 flex items-center justify-center">
+                    <span className="text-[9px] font-black text-[#06133D] bg-[#FACC15]/95 px-2 py-0.5 rounded">
+                      BOTTOM CAPTION SAFE ZONE
+                    </span>
+                  </div>
+                </div>
+              )}
               <div
                 ref={livePosterInnerRef}
                 style={{

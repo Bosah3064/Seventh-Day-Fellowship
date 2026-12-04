@@ -452,6 +452,8 @@ export interface PosterEditorConfig {
   showLogo: boolean;
   showBrandTitleAfterLogo?: boolean;
   headlineStyle?: 'classic' | 'uppercase-impact' | 'gold-foil';
+  letterSpacingMode?: 'tight' | 'normal' | 'wide';
+  bgOverlayOpacity?: number;
   speakerFraming: ImageFraming;
   visibleSections: Record<string, boolean>;
   sectionOrder: string[];
@@ -498,7 +500,9 @@ export type PosterLayoutVariant =
   | 'bold-typographic-poster'
   | 'widescreen-broadcast-cover'
   | 'thanksgiving-blessings'
+  | 'thanksgiving-harvest-gold'
   | 'social-sunday-youth'
+  | 'youth-connect-mosaic'
   | 'speaker-solo-flier';
 
 export interface PosterTemplate {

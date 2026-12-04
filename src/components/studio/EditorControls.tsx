@@ -397,6 +397,97 @@ export const EditorControls: React.FC<EditorControlsProps> = ({
             </button>
           ))}
         </div>
+
+        {/* Canva-style Letter Tracking & Curated Brand Pairings */}
+        <div className="space-y-1.5 pt-1">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              Headline Letter Spacing
+            </span>
+            <div className="flex gap-1">
+              {(
+                [
+                  { id: 'tight', label: 'Tight' },
+                  { id: 'normal', label: 'Balanced' },
+                  { id: 'wide', label: 'Wide' },
+                ] as const
+              ).map((ls) => (
+                <button
+                  key={ls.id}
+                  type="button"
+                  onClick={() => update({ letterSpacingMode: ls.id })}
+                  className={`px-2 py-0.5 rounded border text-[10px] font-bold transition ${
+                    (config.letterSpacingMode ?? 'normal') === ls.id
+                      ? 'bg-[#0754C8] text-white border-[#0754C8]'
+                      : 'bg-white text-slate-600 border-[#C5CEDB]'
+                  }`}
+                >
+                  {ls.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 pt-1">
+            One-Click Font + Theme Studio Combos
+          </span>
+          <div className="grid grid-cols-2 gap-1.5">
+            {(
+              [
+                {
+                  label: 'Cathedral Luxury',
+                  fontFamily: 'cinzel',
+                  backgroundStyle: 'navy-gold',
+                  primaryTextColor: '#FFFDF6',
+                  accentColor: '#F4C542',
+                },
+                {
+                  label: 'Broadcast Punch',
+                  fontFamily: 'montserrat',
+                  backgroundStyle: 'royal-radiance',
+                  primaryTextColor: '#FFFFFF',
+                  accentColor: '#F4C542',
+                },
+                {
+                  label: 'Youth Editorial',
+                  fontFamily: 'outfit',
+                  backgroundStyle: 'light-sky',
+                  primaryTextColor: '#06133D',
+                  accentColor: '#0754C8',
+                },
+                {
+                  label: 'Sunlit Outreach',
+                  fontFamily: 'playfair',
+                  backgroundStyle: 'sunlit-thanksgiving',
+                  primaryTextColor: '#0D3B2E',
+                  accentColor: '#D97706',
+                },
+              ] as const
+            ).map((combo) => (
+              <button
+                key={combo.label}
+                type="button"
+                onClick={() =>
+                  update({
+                    fontFamily: combo.fontFamily,
+                    backgroundStyle: combo.backgroundStyle,
+                    primaryTextColor: combo.primaryTextColor,
+                    accentColor: combo.accentColor,
+                  })
+                }
+                className="px-2.5 py-1.5 rounded-lg border border-[#C5CEDB] bg-white hover:border-[#0754C8] hover:bg-[#EAF3FF] text-left transition flex items-center gap-2"
+              >
+                <span
+                  className="w-3.5 h-3.5 rounded-full border border-slate-300 shrink-0"
+                  style={{ backgroundColor: combo.accentColor }}
+                />
+                <span className="text-[10px] font-extrabold text-[#06133D] truncate">
+                  {combo.label}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="grid grid-cols-2 gap-1.5 pt-0.5">
           {(
             [
@@ -516,12 +607,29 @@ export const EditorControls: React.FC<EditorControlsProps> = ({
         </div>
 
         {config.backgroundStyle === 'custom-image' && (
-          <PhotoUploadField
-            label="Upload Background Image"
-            value={config.customBackgroundUrl}
-            mediaCategory="background_image"
-            onChange={(url) => update({ customBackgroundUrl: url })}
-          />
+          <div className="space-y-2.5">
+            <PhotoUploadField
+              label="Upload Background Image"
+              value={config.customBackgroundUrl}
+              mediaCategory="background_image"
+              onChange={(url) => update({ customBackgroundUrl: url })}
+            />
+            <div>
+              <div className="flex items-center justify-between text-[11px] font-semibold text-[#071B57] mb-1">
+                <span>Background Overlay Darkness (Text Readability)</span>
+                <span>{Math.round((config.bgOverlayOpacity ?? 0.36) * 100)}%</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={0.85}
+                step={0.05}
+                value={config.bgOverlayOpacity ?? 0.36}
+                onChange={(e) => update({ bgOverlayOpacity: Number(e.target.value) })}
+                className="w-full accent-[#0754C8]"
+              />
+            </div>
+          </div>
         )}
       </div>
 

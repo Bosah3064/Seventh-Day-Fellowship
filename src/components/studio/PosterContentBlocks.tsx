@@ -1758,8 +1758,11 @@ export function getFontFamilyCss(font: PosterEditorConfig['fontFamily']): string
 
 export function getBackgroundCss(config: PosterEditorConfig): React.CSSProperties {
   if (config.backgroundStyle === 'custom-image' && config.customBackgroundUrl) {
+    const dim = Math.max(0, Math.min(0.85, config.bgOverlayOpacity ?? 0.36));
+    const dimTop = Math.max(0, Math.min(0.85, dim * 0.72)).toFixed(2);
+    const dimBot = dim.toFixed(2);
     return {
-      backgroundImage: `linear-gradient(180deg, rgba(6,19,61,0.22) 0%, rgba(6,19,61,0.42) 100%), url("${config.customBackgroundUrl}")`,
+      backgroundImage: `linear-gradient(180deg, rgba(6,19,61,${dimTop}) 0%, rgba(6,19,61,${dimBot}) 100%), url("${config.customBackgroundUrl}")`,
       backgroundSize: 'cover',
       backgroundPosition: 'center',
     };
@@ -1954,19 +1957,27 @@ export function getThemePalette(config: PosterEditorConfig): PosterThemePalette 
 
 export function getHeadlineStyleProps(config: PosterEditorConfig): React.CSSProperties {
   const hs = config.headlineStyle ?? 'classic';
+  const ls =
+    config.letterSpacingMode === 'tight'
+      ? '-0.02em'
+      : config.letterSpacingMode === 'wide'
+      ? '0.1em'
+      : undefined;
+
   if (hs === 'uppercase-impact') {
     return {
       textTransform: 'uppercase',
-      letterSpacing: '0.06em',
+      letterSpacing: ls ?? '0.06em',
     };
   }
   if (hs === 'gold-foil') {
     return {
       color: '#F4C542',
       textShadow: '0 3px 16px rgba(244, 197, 66, 0.42), 0 2px 6px rgba(0,0,0,0.45)',
+      ...(ls ? { letterSpacing: ls } : {}),
     };
   }
-  return {};
+  return ls ? { letterSpacing: ls } : {};
 }
 
 export function computeScaledText(
