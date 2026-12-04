@@ -1,0 +1,338 @@
+export type BgRemovalStrength = 'soft' | 'balanced' | 'strong';
+
+export interface BgRemovalProgress {
+  stage: 'loading-ai' | 'segmenting' | 'fallback-cleaning';
+  progress?: number;
+}
+
+const IMGLY_PUBLIC_PATH =
+  'https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/';
+
+async function loadDrawableImage(src: string): Promise<HTMLImageElement> {
+  const tryLoad = (url: string, withCors: boolean) =>
+    new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image();
+      if (withCors) img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('Image load failed'));
+      img.src = url;
+    });
+
+  if (src.startsWith('data:') || src.startsWith('blob:') || src.startsWith('/')) {
+    return tryLoad(src, false);
+  }
+
+  try {
+    return await tryLoad(src, true);
+  } catch {
+    const resp = await fetch(src);
+    if (!resp.ok) throw new Error('Unable to fetch image for background removal');
+    const blob = await resp.blob();
+    const objUrl = URL.createObjectURL(blob);
+    try {
+      return await tryLoad(objUrl, false);
+    } finally {
+      URL.revokeObjectURL(objUrl);
+    }
+  }
+}
+
+/**
+ * Normalizes any uploaded/remote image to a clean PNG canvas (max 1024px)
+ * so AI segmentation runs quickly without OOM or CORS taint.
+ */
+async function prepareNormalizedPngBlob(
+  src: string,
+  maxDim = 1024
+): Promise<{ blob: Blob; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D }> {
+  const img = await loadDrawableImage(src);
+  const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+  const w = Math.max(1, Math.round((img.naturalWidth || img.width || 600) * scale));
+  const h = Math.max(1, Math.round((img.naturalHeight || img.height || 600) * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) throw new Error('Canvas 2D context unavailable');
+  ctx.drawImage(img, 0, 0, w, h);
+
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error('Image blob conversion failed'))),
+      'image/png'
+    );
+  });
+
+  return { blob, canvas, ctx };
+}
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('Unable to read PNG output'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function perceptualDist(
+  r1: number,
+  g1: number,
+  b1: number,
+  r2: number,
+  g2: number,
+  b2: number
+): number {
+  const dr = r1 - r2;
+  const dg = g1 - g2;
+  const db = b1 - b2;
+  const rMean = (r1 + r2) * 0.5;
+  const wr = 2 + rMean / 256;
+  const wg = 4;
+  const wb = 2 + (255 - rMean) / 256;
+  return Math.sqrt(wr * dr * dr + wg * dg * dg + wb * db * db) / 3;
+}
+
+/**
+ * Multi-zone outer border cluster + interior pocket removal fallback
+ * when offline or when ONNX weights cannot be downloaded.
+ */
+async function removeBackgroundSmartLocal(
+  imageSrc: string,
+  strength: BgRemovalStrength = 'balanced'
+): Promise<string> {
+  const { canvas, ctx } = await prepareNormalizedPngBlob(imageSrc, 960);
+  const w = canvas.width;
+  const h = canvas.height;
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const data = imgData.data;
+  const total = w * h;
+
+  // Sample outer 5% border ring across top, left, right, and top corners
+  const palette: Array<[number, number, number]> = [];
+  const bandX = Math.max(4, Math.floor(w * 0.05));
+  const bandY = Math.max(4, Math.floor(h * 0.05));
+  const step = Math.max(2, Math.floor(Math.min(w, h) / 48));
+
+  const tryPushColor = (x: number, y: number) => {
+    const p = (y * w + x) * 4;
+    if (data[p + 3] < 180) return;
+    const r = data[p];
+    const g = data[p + 1];
+    const b = data[p + 2];
+    if (!palette.some(([pr, pg, pb]) => perceptualDist(r, g, b, pr, pg, pb) < 16)) {
+      if (palette.length < 24) palette.push([r, g, b]);
+    }
+  };
+
+  for (let x = 0; x < w; x += step) {
+    for (let y = 0; y < bandY; y += Math.max(2, Math.floor(bandY / 2))) {
+      tryPushColor(x, y);
+    }
+  }
+  for (let y = 0; y < Math.floor(h * 0.9); y += step) {
+    tryPushColor(0, y);
+    tryPushColor(Math.min(w - 1, bandX), y);
+    tryPushColor(w - 1, y);
+    tryPushColor(Math.max(0, w - 1 - bandX), y);
+  }
+
+  if (palette.length === 0) {
+    return canvas.toDataURL('image/png');
+  }
+
+  const nearestPaletteDist = (r: number, g: number, b: number) => {
+    let best = 999;
+    let bestColor = palette[0];
+    for (let i = 0; i < palette.length; i++) {
+      const c = palette[i];
+      const d = perceptualDist(r, g, b, c[0], c[1], c[2]);
+      if (d < best) {
+        best = d;
+        bestColor = c;
+      }
+    }
+    return { dist: best, color: bestColor };
+  };
+
+  const hardTol = strength === 'soft' ? 32 : strength === 'strong' ? 66 : 48;
+  const softBand = strength === 'soft' ? 18 : strength === 'strong' ? 28 : 24;
+
+  const visited = new Uint8Array(total);
+  const isBg = new Uint8Array(total);
+  const queue = new Int32Array(total);
+  let head = 0;
+  let tail = 0;
+
+  const trySeed = (idx: number) => {
+    if (visited[idx]) return;
+    const p = idx * 4;
+    if (data[p + 3] < 40) {
+      visited[idx] = 1;
+      isBg[idx] = 1;
+      queue[tail++] = idx;
+      return;
+    }
+    const { dist } = nearestPaletteDist(data[p], data[p + 1], data[p + 2]);
+    if (dist <= hardTol) {
+      visited[idx] = 1;
+      isBg[idx] = 1;
+      queue[tail++] = idx;
+    }
+  };
+
+  for (let x = 0; x < w; x++) {
+    trySeed(x);
+    trySeed((h - 1) * w + x);
+  }
+  for (let y = 0; y < h; y++) {
+    trySeed(y * w);
+    trySeed(y * w + (w - 1));
+  }
+
+  const dx = [-1, 1, 0, 0, -1, 1, -1, 1];
+  const dy = [0, 0, -1, 1, -1, -1, 1, 1];
+
+  while (head < tail) {
+    const cur = queue[head++];
+    const cx = cur % w;
+    const cy = (cur - cx) / w;
+    const cp = cur * 4;
+    const cr = data[cp];
+    const cg = data[cp + 1];
+    const cb = data[cp + 2];
+
+    for (let k = 0; k < 8; k++) {
+      const nx = cx + dx[k];
+      const ny = cy + dy[k];
+      if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+      const nIdx = ny * w + nx;
+      if (visited[nIdx]) continue;
+      visited[nIdx] = 1;
+
+      const np = nIdx * 4;
+      if (data[np + 3] < 35) {
+        isBg[nIdx] = 1;
+        queue[tail++] = nIdx;
+        continue;
+      }
+
+      const { dist: dPalette } = nearestPaletteDist(data[np], data[np + 1], data[np + 2]);
+      const dLocal = perceptualDist(data[np], data[np + 1], data[np + 2], cr, cg, cb);
+      if (dPalette <= hardTol || (dPalette <= hardTol + softBand * 0.85 && dLocal <= 18)) {
+        isBg[nIdx] = 1;
+        queue[tail++] = nIdx;
+      }
+    }
+  }
+
+  // Also clear isolated background pockets matching top-border clusters outside center face core
+  const topCluster = palette[0];
+  const cxCenter = w * 0.5;
+  const cyCenter = h * 0.48;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = y * w + x;
+      if (isBg[idx]) continue;
+      const normDist = Math.hypot((x - cxCenter) / (w * 0.28), (y - cyCenter) / (h * 0.34));
+      if (normDist < 0.72) continue; // protect subject center face & clothing
+      const p = idx * 4;
+      const dTop = perceptualDist(data[p], data[p + 1], data[p + 2], topCluster[0], topCluster[1], topCluster[2]);
+      if (dTop <= hardTol * 0.72) {
+        isBg[idx] = 1;
+      }
+    }
+  }
+
+  const alphaOut = new Uint8ClampedArray(total);
+  for (let i = 0; i < total; i++) {
+    alphaOut[i] = isBg[i] ? 0 : data[i * 4 + 3];
+  }
+
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const idx = y * w + x;
+      if (isBg[idx]) continue;
+
+      let bgNeighbors = 0;
+      for (let k = 0; k < 8; k++) {
+        if (isBg[(y + dy[k]) * w + (x + dx[k])]) bgNeighbors++;
+      }
+
+      if (bgNeighbors > 0) {
+        const p = idx * 4;
+        const { dist: d, color: bgCol } = nearestPaletteDist(data[p], data[p + 1], data[p + 2]);
+        if (d < hardTol + softBand) {
+          const factor = Math.max(
+            0.16,
+            Math.min(1, (d - hardTol * 0.6) / (softBand + hardTol * 0.4))
+          );
+          const edgeAtten = Math.max(0.22, 1 - bgNeighbors * 0.08);
+          alphaOut[idx] = Math.round(data[p + 3] * factor * edgeAtten);
+
+          const spill = 1 - factor;
+          const denom = 1 - spill * 0.45 || 1;
+          data[p] = Math.max(0, Math.min(255, Math.round((data[p] - bgCol[0] * spill * 0.45) / denom)));
+          data[p + 1] = Math.max(0, Math.min(255, Math.round((data[p + 1] - bgCol[1] * spill * 0.45) / denom)));
+          data[p + 2] = Math.max(0, Math.min(255, Math.round((data[p + 2] - bgCol[2] * spill * 0.45) / denom)));
+        } else if (bgNeighbors >= 2) {
+          alphaOut[idx] = Math.round(data[p + 3] * (1 - bgNeighbors * 0.06));
+        }
+      }
+    }
+  }
+
+  for (let i = 0; i < total; i++) {
+    data[i * 4 + 3] = alphaOut[i];
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+  return canvas.toDataURL('image/png');
+}
+
+/**
+ * Automatic client-side AI background removal (`@imgly/background-removal`)
+ * running safely on normalized PNGs in single-thread CPU mode (no COOP/COEP
+ * SharedArrayBuffer requirement), with automatic local smart-segmentation fallback.
+ */
+export async function removeImageBackgroundClean(
+  imageSrc: string,
+  strength: BgRemovalStrength = 'balanced',
+  onProgress?: (p: BgRemovalProgress) => void
+): Promise<string> {
+  try {
+    onProgress?.({ stage: 'loading-ai', progress: 5 });
+    const [{ removeBackground }, { blob: normalizedBlob }] = await Promise.all([
+      import('@imgly/background-removal'),
+      prepareNormalizedPngBlob(imageSrc, 1024),
+    ]);
+
+    onProgress?.({ stage: 'segmenting', progress: 15 });
+    const modelChoice = strength === 'strong' ? 'isnet_fp16' : 'isnet_quint8';
+
+    const outBlob = await removeBackground(normalizedBlob, {
+      publicPath: IMGLY_PUBLIC_PATH,
+      device: 'cpu',
+      proxyToWorker: false,
+      model: modelChoice,
+      output: {
+        format: 'image/png',
+        quality: 0.95,
+      },
+      progress: (_key: string, current: number, total: number) => {
+        if (total > 0) {
+          onProgress?.({
+            stage: 'segmenting',
+            progress: Math.min(99, Math.round((current / total) * 100)),
+          });
+        }
+      },
+    });
+    return await blobToDataUrl(outBlob);
+  } catch (err) {
+    console.warn('AI background segmentation fallback triggered:', err);
+    onProgress?.({ stage: 'fallback-cleaning', progress: 65 });
+    return await removeBackgroundSmartLocal(imageSrc, strength);
+  }
+}

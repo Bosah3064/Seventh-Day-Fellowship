@@ -1,0 +1,102 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return isSignedIn() && userDoc().active == true;
+    }
+
+    function hasRole(role) {
+      return isActiveUser() && userDoc().role == role;
+    }
+
+    function isAdmin() {
+      return hasRole('ADMIN');
+    }
+
+    function isMediaOrAdmin() {
+      return isAdmin() || hasRole('MEDIA_TEAM');
+    }
+
+    // Users collection: self-read, self-create as VIEWER only, Admin full management
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role == 'VIEWER'
+        && request.resource.data.active == true;
+      allow update, delete: if isAdmin();
+    }
+
+    // Church branding & settings: readable by signed-in users & public share checks, writable by Admin only
+    match /churchSettings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Templates: readable by authenticated users (approved only for non-admins), writable by Admin
+    match /templates/{templateId} {
+      allow read: if isSignedIn() && (resource.data.isApproved == true || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Poster Designs:
+    // - Publicly readable when publicShareEnabled == true and churchSettings allowPublicShareLinks == true
+    // - Signed-in VIEWER can read approved designs
+    // - MEDIA_TEAM can create, read, and edit/delete their own designs
+    // - ADMIN can read, approve, edit, and delete any design
+    match /designs/{designId} {
+      allow read: if (
+        resource.data.publicShareEnabled == true &&
+        get(/databases/$(database)/documents/churchSettings/primary).data.allowPublicShareLinks == true
+      ) || (
+        isActiveUser() && (
+          isAdmin() ||
+          resource.data.createdBy == request.auth.uid ||
+          resource.data.status == 'approved'
+        )
+      );
+
+      allow create: if isMediaOrAdmin()
+        && request.resource.data.createdBy == request.auth.uid
+        && (isAdmin() || request.resource.data.status in ['draft', 'final']);
+
+      allow update: if isAdmin() || (
+        hasRole('MEDIA_TEAM')
+        && resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.status in ['draft', 'final']
+      );
+
+      allow delete: if isAdmin() || (
+        hasRole('MEDIA_TEAM') && resource.data.createdBy == request.auth.uid
+      );
+    }
+
+    // Media assets metadata
+    match /media/{mediaId} {
+      allow read: if isActiveUser();
+      allow create, update, delete: if isMediaOrAdmin();
+    }
+
+    // Programmes, Announcements, Events, Statistics collections
+    match /{colName}/{docId} {
+      allow read: if colName in ['programmes', 'announcements', 'events', 'statistics'] && isActiveUser();
+      allow write: if colName in ['programmes', 'announcements', 'events', 'statistics'] && isMediaOrAdmin();
+    }
+
+    // Audit Activity Log
+    match /activities/{actId} {
+      allow read: if isActiveUser();
+      allow create: if isMediaOrAdmin();
+      allow update, delete: if isAdmin();
+    }
+  }
+}

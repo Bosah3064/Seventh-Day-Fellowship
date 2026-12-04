@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --color-royal-blue: #0754C8;
+  --color-deep-navy: #071B57;
+  --color-midnight-blue: #06133D;
+  --color-pure-white: #FFFFFF;
+  --color-silver: #C5CEDB;
+  --color-light-blue: #EAF3FF;
+  --color-gold-accent: #F4C542;
+
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Cinzel", Georgia, serif;
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-scripture: "Cormorant Garamond", Georgia, serif;
+}
+
+:root {
+  --sdf-royal: #0754C8;
+  --sdf-navy: #071B57;
+  --sdf-midnight: #06133D;
+  --sdf-white: #FFFFFF;
+  --sdf-silver: #C5CEDB;
+  --sdf-light-blue: #EAF3FF;
+  --sdf-gold: #F4C542;
+}
+
+body {
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  background-color: #F4F7FC;
+  color: #06133D;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #EAF3FF;
+}
+::-webkit-scrollbar-thumb {
+  background: #C5CEDB;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #0754C8;
+}
+
+/* Print support for poster export */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #sdf-poster-print-root,
+  #sdf-poster-print-root * {
+    visibility: visible;
+  }
+  #sdf-poster-print-root {
+    position: fixed;
+    left: 0;
+    top: 0;
+    margin: 0;
+    padding: 0;
+  }
+}

@@ -1,0 +1,2710 @@
+import type * as React from 'react';
+import { useRef, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  GripVertical,
+  Layers,
+  Plus,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
+import { createId } from '../../data/constants';
+import { computePerformanceMetrics } from '../../engine/layoutEngine';
+import type {
+  AnyPosterFormData,
+  AppreciationData,
+  CustomFieldItem,
+  CustomFieldPlacement,
+  CustomPosterData,
+  CustomSectionItem,
+  CustomSectionPlacement,
+  DivineServiceData,
+  GuestSpeakerItem,
+  ImageFraming,
+  LessonDiscussionData,
+  MentorshipMeetingData,
+  MissionReadingData,
+  MorningMannaData,
+  PerformanceReportData,
+  PosterCategory,
+  PosterCustomExtras,
+  SabbathAnnouncementsData,
+  SabbathProgrammeData,
+  WeekOfPrayerData,
+} from '../../types';
+import { DateCalendarField } from './DateCalendarField';
+import { ImageFrameStyleControls } from './ImageFrameStyleControls';
+import { PhotoUploadField } from './PhotoUploadField';
+
+interface CategoryFormsProps {
+  category: PosterCategory;
+  data: AnyPosterFormData;
+  onChange: (next: AnyPosterFormData) => void;
+  framing?: ImageFraming;
+  onFramingChange?: (next: ImageFraming) => void;
+}
+
+const inputCls =
+  'w-full px-3 py-2 rounded-xl border border-[#C5CEDB] bg-white text-xs sm:text-sm text-[#06133D] focus:outline-none focus:ring-2 focus:ring-[#0754C8]';
+const labelCls = 'block text-xs font-semibold text-[#071B57] mb-1';
+
+function reorderItems<T>(list: T[], fromIdx: number, toIdx: number): T[] {
+  if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= list.length || toIdx >= list.length) {
+    return list;
+  }
+  const copy = [...list];
+  const [moved] = copy.splice(fromIdx, 1);
+  copy.splice(toIdx, 0, moved);
+  return copy;
+}
+
+const CustomSectionsSection: React.FC<{
+  sections: CustomSectionItem[];
+  onChange: (next: CustomSectionItem[]) => void;
+}> = ({ sections, onChange }) => {
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [fieldDrag, setFieldDrag] = useState<{ secId: string; idx: number } | null>(null);
+  const latestRef = useRef(sections);
+  latestRef.current = sections;
+
+  const moveSec = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= latestRef.current.length) return;
+    onChange(reorderItems(latestRef.current, idx, target));
+  };
+
+  return (
+    <div className="pt-4 mt-4 border-t border-[#C5CEDB] space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57] flex items-center gap-1.5">
+            <Layers className="w-3.5 h-3.5 text-[#0754C8]" />
+            <span>Custom Sections with Fields ({sections.length})</span>
+          </h4>
+          <p className="text-[11px] text-slate-500">
+            Add structured sections (with multiple fields inside), drag to reorder, move above/down, or drag directly on poster.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            onChange([
+              ...latestRef.current,
+              {
+                id: createId('csec'),
+                title: 'Added Topic / Section',
+                subtitle: '',
+                placement: 'body',
+                fields: [
+                  { id: createId('csf'), label: 'Topic', value: '' },
+                  { id: createId('csf'), label: 'Facilitator / Note', value: '' },
+                ],
+              },
+            ])
+          }
+          className="px-2.5 py-1.5 rounded-lg bg-[#0754C8] hover:bg-[#071B57] text-white text-xs font-semibold inline-flex items-center gap-1 shrink-0 transition"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>Add Section</span>
+        </button>
+      </div>
+
+      {sections.map((sec, idx) => (
+        <div
+          key={sec.id}
+          draggable
+          onDragStart={() => setDragIdx(idx)}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            if (dragIdx !== null && dragIdx !== idx) {
+              onChange(reorderItems(latestRef.current, dragIdx, idx));
+            }
+            setDragIdx(null);
+          }}
+          onDragEnd={() => setDragIdx(null)}
+          className={`p-3 rounded-xl border bg-[#F8FAFF] space-y-2.5 transition ${
+            dragIdx === idx ? 'border-[#0754C8] opacity-75 ring-2 ring-[#0754C8]/30' : 'border-[#C5CEDB]'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <span
+                className="cursor-grab text-slate-400 hover:text-[#0754C8] p-0.5"
+                title="Drag section up or down"
+              >
+                <GripVertical className="w-4 h-4" />
+              </span>
+              <span className="text-[11px] font-bold text-[#0754C8]">
+                Section #{idx + 1}
+              </span>
+            </div>
+            <div className="flex items-center gap-1">
+              {(sec.offsetX || sec.offsetY) ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange(
+                      latestRef.current.map((s) =>
+                        s.id === sec.id ? { ...s, offsetX: 0, offsetY: 0 } : s
+                      )
+                    )
+                  }
+                  className="px-1.5 py-0.5 rounded bg-white border border-[#C5CEDB] text-[10px] font-bold text-[#0754C8] inline-flex items-center gap-1"
+                  title="Reset drag position on poster"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  Reset
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => moveSec(idx, -1)}
+                className="p-1 rounded hover:bg-white text-slate-500"
+                title="Move section up"
+              >
+                <ArrowUp className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => moveSec(idx, 1)}
+                className="p-1 rounded hover:bg-white text-slate-500"
+                title="Move section down"
+              >
+                <ArrowDown className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onChange(latestRef.current.filter((s) => s.id !== sec.id))}
+                className="p-1 rounded hover:bg-rose-50 text-rose-600"
+                title="Remove section"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input
+              className={inputCls}
+              placeholder="Section Heading (e.g., Afternoon Topic)"
+              value={sec.title}
+              onChange={(e) =>
+                onChange(
+                  latestRef.current.map((s) =>
+                    s.id === sec.id ? { ...s, title: e.target.value } : s
+                  )
+                )
+              }
+            />
+            <input
+              className={inputCls}
+              placeholder="Subtitle / Time (Optional)"
+              value={sec.subtitle ?? ''}
+              onChange={(e) =>
+                onChange(
+                  latestRef.current.map((s) =>
+                    s.id === sec.id ? { ...s, subtitle: e.target.value } : s
+                  )
+                )
+              }
+            />
+            <select
+              className={inputCls}
+              value={sec.placement ?? 'body'}
+              onChange={(e) =>
+                onChange(
+                  latestRef.current.map((s) =>
+                    s.id === sec.id
+                      ? { ...s, placement: e.target.value as CustomSectionPlacement }
+                      : s
+                  )
+                )
+              }
+              title="Move section above all, in body, or down above footer"
+            >
+              <option value="above-all">Move Above All (Top)</option>
+              <option value="body">Body Position (Default)</option>
+              <option value="above-footer">Move Down (Above Footer)</option>
+            </select>
+          </div>
+
+          {/* Fields Inside This Added Section */}
+          <div className="space-y-1.5 pl-2 border-l-2 border-[#0754C8]/30">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-[#071B57]">
+                Fields in this Section ({sec.fields.length})
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  onChange(
+                    latestRef.current.map((s) =>
+                      s.id === sec.id
+                        ? {
+                            ...s,
+                            fields: [
+                              ...s.fields,
+                              { id: createId('csf'), label: '', value: '' },
+                            ],
+                          }
+                        : s
+                    )
+                  )
+                }
+                className="px-2 py-1 rounded-md bg-white border border-[#0754C8] text-[#0754C8] hover:bg-[#EAF3FF] text-[11px] font-bold inline-flex items-center gap-1"
+              >
+                <Plus className="w-3 h-3" />
+                <span>Add Field</span>
+              </button>
+            </div>
+
+            {sec.fields.map((fld, fIdx) => (
+              <div
+                key={fld.id}
+                draggable
+                onDragStart={(e) => {
+                  e.stopPropagation();
+                  setFieldDrag({ secId: sec.id, idx: fIdx });
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (fieldDrag && fieldDrag.secId === sec.id && fieldDrag.idx !== fIdx) {
+                    onChange(
+                      latestRef.current.map((s) =>
+                        s.id === sec.id
+                          ? { ...s, fields: reorderItems(s.fields, fieldDrag.idx, fIdx) }
+                          : s
+                      )
+                    );
+                  }
+                  setFieldDrag(null);
+                }}
+                onDragEnd={() => setFieldDrag(null)}
+                className="grid grid-cols-12 gap-1.5 items-center bg-white p-1.5 rounded-lg border border-[#C5CEDB]"
+              >
+                <span className="col-span-1 flex justify-center cursor-grab text-slate-400 hover:text-[#0754C8]">
+                  <GripVertical className="w-3.5 h-3.5" />
+                </span>
+                <input
+                  className="col-span-4 px-2 py-1 rounded-lg border border-[#C5CEDB] text-xs"
+                  placeholder="Field Label"
+                  value={fld.label}
+                  onChange={(e) =>
+                    onChange(
+                      latestRef.current.map((s) =>
+                        s.id === sec.id
+                          ? {
+                              ...s,
+                              fields: s.fields.map((x) =>
+                                x.id === fld.id ? { ...x, label: e.target.value } : x
+                              ),
+                            }
+                          : s
+                      )
+                    )
+                  }
+                />
+                <input
+                  className="col-span-6 px-2 py-1 rounded-lg border border-[#C5CEDB] text-xs"
+                  placeholder="Field Value / Details"
+                  value={fld.value}
+                  onChange={(e) =>
+                    onChange(
+                      latestRef.current.map((s) =>
+                        s.id === sec.id
+                          ? {
+                              ...s,
+                              fields: s.fields.map((x) =>
+                                x.id === fld.id ? { ...x, value: e.target.value } : x
+                              ),
+                            }
+                          : s
+                      )
+                    )
+                  }
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange(
+                      latestRef.current.map((s) =>
+                        s.id === sec.id
+                          ? { ...s, fields: s.fields.filter((x) => x.id !== fld.id) }
+                          : s
+                      )
+                    )
+                  }
+                  className="col-span-1 p-1 text-rose-600 hover:bg-rose-50 rounded flex justify-center"
+                  title="Remove field"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const CustomFieldsSection: React.FC<{
+  fields: CustomFieldItem[];
+  onChange: (next: CustomFieldItem[]) => void;
+}> = ({ fields, onChange }) => {
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const latestRef = useRef(fields);
+  latestRef.current = fields;
+
+  const move = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= latestRef.current.length) return;
+    onChange(reorderItems(latestRef.current, idx, target));
+  };
+
+  return (
+    <div className="pt-4 mt-4 border-t border-[#C5CEDB] space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57] flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-[#0754C8]" />
+            <span>Additional Custom Topics / Fields ({fields.length})</span>
+          </h4>
+          <p className="text-[11px] text-slate-500">
+            Add extra topics or badges, drag to reorder, choose Top/Body/Bottom, or drag directly on the poster preview.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            onChange([
+              ...latestRef.current,
+              {
+                id: createId('cf'),
+                label: 'Topic',
+                value: '',
+                placement: 'body-card',
+              },
+            ])
+          }
+          className="px-2.5 py-1.5 rounded-lg bg-[#0754C8] hover:bg-[#071B57] text-white text-xs font-semibold inline-flex items-center gap-1 shrink-0 transition"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>Add Field</span>
+        </button>
+      </div>
+
+      {fields.map((cf, idx) => (
+        <div
+          key={cf.id}
+          draggable
+          onDragStart={() => setDragIdx(idx)}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            if (dragIdx !== null && dragIdx !== idx) {
+              onChange(reorderItems(latestRef.current, dragIdx, idx));
+            }
+            setDragIdx(null);
+          }}
+          onDragEnd={() => setDragIdx(null)}
+          className={`p-3 rounded-xl border bg-[#EAF3FF]/50 space-y-2 transition ${
+            dragIdx === idx ? 'border-[#0754C8] opacity-75 ring-2 ring-[#0754C8]/30' : 'border-[#C5CEDB]'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <span className="cursor-grab text-slate-400 hover:text-[#0754C8]" title="Drag to reorder">
+                <GripVertical className="w-4 h-4" />
+              </span>
+              <span className="text-[11px] font-bold text-[#0754C8]">
+                Custom Field #{idx + 1}
+              </span>
+            </div>
+            <div className="flex items-center gap-1">
+              {(cf.offsetX || cf.offsetY) ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange(
+                      latestRef.current.map((f) =>
+                        f.id === cf.id ? { ...f, offsetX: 0, offsetY: 0 } : f
+                      )
+                    )
+                  }
+                  className="px-1.5 py-0.5 rounded bg-white border border-[#C5CEDB] text-[10px] font-bold text-[#0754C8] inline-flex items-center gap-1"
+                  title="Reset drag position"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  Reset
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => move(idx, -1)}
+                className="p-1 rounded hover:bg-white text-slate-500"
+                title="Move up"
+              >
+                <ArrowUp className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => move(idx, 1)}
+                className="p-1 rounded hover:bg-white text-slate-500"
+                title="Move down"
+              >
+                <ArrowDown className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onChange(latestRef.current.filter((f) => f.id !== cf.id))}
+                className="p-1 rounded hover:bg-rose-50 text-rose-600"
+                title="Remove field"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input
+              className={inputCls}
+              placeholder="Field Label (e.g., Topic / Host)"
+              value={cf.label}
+              onChange={(e) =>
+                onChange(
+                  latestRef.current.map((f) =>
+                    f.id === cf.id ? { ...f, label: e.target.value } : f
+                  )
+                )
+              }
+            />
+            <input
+              className={inputCls}
+              placeholder="Field Value"
+              value={cf.value}
+              onChange={(e) =>
+                onChange(
+                  latestRef.current.map((f) =>
+                    f.id === cf.id ? { ...f, value: e.target.value } : f
+                  )
+                )
+              }
+            />
+            <select
+              className={inputCls}
+              value={cf.placement}
+              onChange={(e) =>
+                onChange(
+                  latestRef.current.map((f) =>
+                    f.id === cf.id
+                      ? { ...f, placement: e.target.value as CustomFieldPlacement }
+                      : f
+                  )
+                )
+              }
+            >
+              <option value="top">Move Above All (Top)</option>
+              <option value="header-badge">Top Header Badge</option>
+              <option value="body-card">Body Info Card</option>
+              <option value="footer-pill">Bottom Footer Pill</option>
+              <option value="bottom">Move Down (Bottom)</option>
+            </select>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const AdditionalGuestsSection: React.FC<{
+  guests: GuestSpeakerItem[];
+  guestsLayout: 'horizontal' | 'vertical';
+  guestsPlacement: 'default' | 'above-all' | 'above-footer';
+  guestsOffsetX?: number;
+  guestsOffsetY?: number;
+  onChange: (next: GuestSpeakerItem[]) => void;
+  onLayoutChange: (layout: 'horizontal' | 'vertical') => void;
+  onPlacementChange: (placement: 'default' | 'above-all' | 'above-footer') => void;
+  onResetOffset: () => void;
+}> = ({
+  guests,
+  guestsLayout,
+  guestsPlacement,
+  guestsOffsetX = 0,
+  guestsOffsetY = 0,
+  onChange,
+  onLayoutChange,
+  onPlacementChange,
+  onResetOffset,
+}) => {
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const latestRef = useRef(guests);
+  latestRef.current = guests;
+
+  const moveGuest = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= latestRef.current.length) return;
+    onChange(reorderItems(latestRef.current, idx, target));
+  };
+
+  return (
+    <div className="pt-4 mt-4 border-t border-[#C5CEDB] space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57] flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-[#F4C542]" />
+            <span>Additional Guests / Speakers ({guests.length})</span>
+          </h4>
+          <p className="text-[11px] text-slate-500">
+            Add multiple guest speakers cleanly without overlapping — drag to reorder or drag directly on poster.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <select
+            value={guestsPlacement}
+            onChange={(e) =>
+              onPlacementChange(e.target.value as 'default' | 'above-all' | 'above-footer')
+            }
+            className="px-2 py-1 rounded-lg border border-[#C5CEDB] bg-[#F8FAFF] text-[11px] font-semibold text-[#071B57]"
+            title="Guest position on poster"
+          >
+            <option value="default">Body Position</option>
+            <option value="above-all">Move Above All</option>
+            <option value="above-footer">Move Down (Footer)</option>
+          </select>
+          <div className="inline-flex rounded-lg border border-[#C5CEDB] bg-[#F8FAFF] p-0.5 text-[11px] font-semibold">
+            <button
+              type="button"
+              onClick={() => onLayoutChange('horizontal')}
+              className={`px-2 py-1 rounded-md transition ${
+                guestsLayout === 'horizontal'
+                  ? 'bg-[#0754C8] text-white'
+                  : 'text-slate-600 hover:text-[#06133D]'
+              }`}
+            >
+              Grid
+            </button>
+            <button
+              type="button"
+              onClick={() => onLayoutChange('vertical')}
+              className={`px-2 py-1 rounded-md transition ${
+                guestsLayout === 'vertical'
+                  ? 'bg-[#0754C8] text-white'
+                  : 'text-slate-600 hover:text-[#06133D]'
+              }`}
+            >
+              Vertical
+            </button>
+          </div>
+          {(guestsOffsetX !== 0 || guestsOffsetY !== 0) && (
+            <button
+              type="button"
+              onClick={onResetOffset}
+              className="px-2 py-1 rounded-lg border border-[#C5CEDB] bg-white text-[#0754C8] text-[11px] font-bold inline-flex items-center gap-1"
+            >
+              <RotateCcw className="w-3 h-3" />
+              Reset Pos
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() =>
+              onChange([
+                ...latestRef.current,
+                { id: createId('gst'), name: '', roleOrChurch: 'Guest Speaker', photo: '' },
+              ])
+            }
+            className="px-2.5 py-1.5 rounded-lg bg-[#071B57] hover:bg-[#06133D] text-white text-xs font-semibold inline-flex items-center gap-1 shrink-0 transition"
+          >
+            <Plus className="w-3.5 h-3.5 text-[#F4C542]" />
+            <span>Add Guest</span>
+          </button>
+        </div>
+      </div>
+
+      {guests.map((g, idx) => (
+        <div
+          key={g.id}
+          draggable
+          onDragStart={() => setDragIdx(idx)}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            if (dragIdx !== null && dragIdx !== idx) {
+              onChange(reorderItems(latestRef.current, dragIdx, idx));
+            }
+            setDragIdx(null);
+          }}
+          onDragEnd={() => setDragIdx(null)}
+          className={`p-3 rounded-xl border bg-[#F8FAFF] space-y-2 transition ${
+            dragIdx === idx ? 'border-[#0754C8] opacity-75 ring-2 ring-[#0754C8]/30' : 'border-[#C5CEDB]'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <span className="cursor-grab text-slate-400 hover:text-[#0754C8]" title="Drag to reorder">
+                <GripVertical className="w-4 h-4" />
+              </span>
+              <span className="text-[11px] font-bold text-[#0754C8]">Guest #{idx + 1}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => moveGuest(idx, -1)}
+                className="p-1 rounded hover:bg-white text-slate-500"
+                title="Move guest up"
+              >
+                <ArrowUp className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => moveGuest(idx, 1)}
+                className="p-1 rounded hover:bg-white text-slate-500"
+                title="Move guest down"
+              >
+                <ArrowDown className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onChange(latestRef.current.filter((x) => x.id !== g.id))}
+                className="p-1 rounded hover:bg-rose-50 text-rose-600"
+                title="Remove guest"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input
+              className={inputCls}
+              placeholder="Guest Full Name (e.g., Pr. Simon Munyao)"
+              value={g.name}
+              onChange={(e) =>
+                onChange(
+                  latestRef.current.map((x) =>
+                    x.id === g.id ? { ...x, name: e.target.value } : x
+                  )
+                )
+              }
+            />
+            <input
+              className={inputCls}
+              placeholder="Role / Church (e.g., Guest Soloist / Kigali)"
+              value={g.roleOrChurch ?? ''}
+              onChange={(e) =>
+                onChange(
+                  latestRef.current.map((x) =>
+                    x.id === g.id ? { ...x, roleOrChurch: e.target.value } : x
+                  )
+                )
+              }
+            />
+          </div>
+          <PhotoUploadField
+            label="Guest Photograph (Optional)"
+            value={g.photo}
+            onChange={(url) =>
+              onChange(
+                latestRef.current.map((x) => (x.id === g.id ? { ...x, photo: url } : x))
+              )
+            }
+          />
+        </div>
+      ))}
+    </div>
+  );
+};
+
+export const CategoryForms: React.FC<CategoryFormsProps> = ({
+  category,
+  data,
+  onChange,
+  framing,
+  onFramingChange,
+}) => {
+  const latestDataRef = useRef(data);
+  latestDataRef.current = data;
+
+  const [secDragIdx, setSecDragIdx] = useState<number | null>(null);
+
+  const patchData = (patch: Partial<PosterCustomExtras>) =>
+    onChange({ ...latestDataRef.current, ...patch } as AnyPosterFormData);
+
+  const extras = data as PosterCustomExtras;
+  const customFields = extras.customFields ?? [];
+  const customSections = extras.customSections ?? [];
+  const additionalGuests = extras.additionalGuests ?? [];
+  const guestsLayout = extras.guestsLayout ?? 'horizontal';
+  const guestsPlacement = extras.guestsPlacement ?? 'default';
+
+  const updateCustomFields = (nextFields: CustomFieldItem[]) =>
+    patchData({ customFields: nextFields });
+  const updateCustomSections = (nextSections: CustomSectionItem[]) =>
+    patchData({ customSections: nextSections });
+  const updateAdditionalGuests = (nextGuests: GuestSpeakerItem[]) =>
+    patchData({ additionalGuests: nextGuests });
+  const updateGuestsLayout = (nextLayout: 'horizontal' | 'vertical') =>
+    patchData({ guestsLayout: nextLayout });
+  const updateGuestsPlacement = (nextPlacement: 'default' | 'above-all' | 'above-footer') =>
+    patchData({ guestsPlacement: nextPlacement });
+
+  const renderCategoryBody = () => {
+    if (category === 'sabbath_programme') {
+      const d = data as SabbathProgrammeData;
+      const set = (patch: Partial<SabbathProgrammeData>) => onChange({ ...d, ...patch });
+
+      const moveSection = (idx: number, dir: -1 | 1) => {
+        const target = idx + dir;
+        if (target < 0 || target >= d.sections.length) return;
+        const next = [...d.sections];
+        [next[idx], next[target]] = [next[target], next[idx]];
+        set({ sections: next });
+      };
+
+      return (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Programme Title *</label>
+              <input
+                className={inputCls}
+                value={d.programmeTitle}
+                onChange={(e) => set({ programmeTitle: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Church Name</label>
+              <input
+                className={inputCls}
+                value={d.churchName}
+                onChange={(e) => set({ churchName: e.target.value })}
+              />
+            </div>
+            <DateCalendarField
+              label="Date *"
+              value={d.date}
+              onChange={(val) => set({ date: val })}
+            />
+            <div>
+              <label className={labelCls}>Starting Time</label>
+              <input
+                className={inputCls}
+                value={d.startingTime}
+                onChange={(e) => set({ startingTime: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Ending Time</label>
+              <input
+                className={inputCls}
+                value={d.endingTime}
+                onChange={(e) => set({ endingTime: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Theme</label>
+              <input
+                className={inputCls}
+                value={d.theme}
+                onChange={(e) => set({ theme: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Bible Verse</label>
+              <textarea
+                rows={2}
+                className={inputCls}
+                value={d.bibleVerse}
+                onChange={(e) => set({ bibleVerse: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Main Speaker</label>
+              <input
+                className={inputCls}
+                value={d.mainSpeaker}
+                onChange={(e) => set({ mainSpeaker: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Worship Platform (TikTok Live / Venue)</label>
+              <input
+                className={inputCls}
+                value={d.worshipPlatform}
+                onChange={(e) => set({ worshipPlatform: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <PhotoUploadField
+                label="Speaker Photograph (Optional)"
+                value={d.speakerPhoto}
+                onChange={(url) => set({ speakerPhoto: url })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Programme Introduction</label>
+              <textarea
+                rows={2}
+                className={inputCls}
+                value={d.programmeIntroduction}
+                onChange={(e) => set({ programmeIntroduction: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Additional Notes (e.g., Tithes &amp; Offering)</label>
+              <input
+                className={inputCls}
+                value={d.additionalNotes}
+                onChange={(e) => set({ additionalNotes: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-[#EAF3FF] border border-[#C5CEDB] flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold text-[#071B57]">Session Timing Display</p>
+              <p className="text-[11px] text-slate-600">
+                Show individual start/end times per section, or overall programme time only.
+              </p>
+            </div>
+            <label className="inline-flex items-center gap-2 cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                checked={d.showSectionTimes}
+                onChange={(e) => set({ showSectionTimes: e.target.checked })}
+                className="w-4 h-4 accent-[#0754C8] rounded"
+              />
+              <span className="text-xs font-bold text-[#0754C8]">
+                {d.showSectionTimes ? 'Individual Times' : 'Overall Time Only'}
+              </span>
+            </label>
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57]">
+                Programme Sections ({d.sections.length})
+              </h4>
+              <button
+                type="button"
+                onClick={() =>
+                  set({
+                    sections: [
+                      ...d.sections,
+                      {
+                        id: createId('sec'),
+                        sectionTitle: 'Special Segment',
+                        programmeItem: '',
+                        personResponsible: '',
+                        description: '',
+                        startTime: '',
+                        endTime: '',
+                      },
+                    ],
+                  })
+                }
+                className="px-2.5 py-1.5 rounded-lg bg-[#0754C8] hover:bg-[#071B57] text-white text-xs font-semibold inline-flex items-center gap-1 transition"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Section</span>
+              </button>
+            </div>
+
+            {d.sections.map((sec, idx) => (
+              <div
+                key={sec.id}
+                draggable
+                onDragStart={() => setSecDragIdx(idx)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (secDragIdx !== null && secDragIdx !== idx) {
+                    set({ sections: reorderItems(d.sections, secDragIdx, idx) });
+                  }
+                  setSecDragIdx(null);
+                }}
+                onDragEnd={() => setSecDragIdx(null)}
+                className={`p-3 rounded-xl border bg-[#F8FAFF] space-y-2 transition ${
+                  secDragIdx === idx ? 'border-[#0754C8] opacity-75 ring-2 ring-[#0754C8]/30' : 'border-[#C5CEDB]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="cursor-grab text-slate-400 hover:text-[#0754C8]" title="Drag section up or down">
+                      <GripVertical className="w-4 h-4" />
+                    </span>
+                    <span className="text-[11px] font-bold text-[#0754C8]">Section #{idx + 1}</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => moveSection(idx, -1)}
+                      className="p-1 rounded hover:bg-white text-slate-500"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveSection(idx, 1)}
+                      className="p-1 rounded hover:bg-white text-slate-500"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        set({ sections: d.sections.filter((s) => s.id !== sec.id) })
+                      }
+                      className="p-1 rounded hover:bg-rose-50 text-rose-600"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    className={inputCls}
+                    placeholder="Section Title"
+                    value={sec.sectionTitle}
+                    onChange={(e) =>
+                      set({
+                        sections: d.sections.map((s) =>
+                          s.id === sec.id ? { ...s, sectionTitle: e.target.value } : s
+                        ),
+                      })
+                    }
+                  />
+                  <input
+                    className={inputCls}
+                    placeholder="Programme Item"
+                    value={sec.programmeItem}
+                    onChange={(e) =>
+                      set({
+                        sections: d.sections.map((s) =>
+                          s.id === sec.id ? { ...s, programmeItem: e.target.value } : s
+                        ),
+                      })
+                    }
+                  />
+                  <input
+                    className={inputCls}
+                    placeholder="Person Responsible"
+                    value={sec.personResponsible}
+                    onChange={(e) =>
+                      set({
+                        sections: d.sections.map((s) =>
+                          s.id === sec.id ? { ...s, personResponsible: e.target.value } : s
+                        ),
+                      })
+                    }
+                  />
+                  <input
+                    className={inputCls}
+                    placeholder="Description (optional)"
+                    value={sec.description ?? ''}
+                    onChange={(e) =>
+                      set({
+                        sections: d.sections.map((s) =>
+                          s.id === sec.id ? { ...s, description: e.target.value } : s
+                        ),
+                      })
+                    }
+                  />
+                  {d.showSectionTimes && (
+                    <>
+                      <input
+                        className={inputCls}
+                        placeholder="Start Time"
+                        value={sec.startTime ?? ''}
+                        onChange={(e) =>
+                          set({
+                            sections: d.sections.map((s) =>
+                              s.id === sec.id ? { ...s, startTime: e.target.value } : s
+                            ),
+                          })
+                        }
+                      />
+                      <input
+                        className={inputCls}
+                        placeholder="End Time"
+                        value={sec.endTime ?? ''}
+                        onChange={(e) =>
+                          set({
+                            sections: d.sections.map((s) =>
+                              s.id === sec.id ? { ...s, endTime: e.target.value } : s
+                            ),
+                          })
+                        }
+                      />
+                    </>
+                  )}
+                  <select
+                    className={inputCls}
+                    value={sec.column ?? 'left'}
+                    onChange={(e) =>
+                      set({
+                        sections: d.sections.map((s) =>
+                          s.id === sec.id
+                            ? { ...s, column: e.target.value as 'left' | 'right' }
+                            : s
+                        ),
+                      })
+                    }
+                  >
+                    <option value="left">Left Column Card</option>
+                    <option value="right">Right Column Card</option>
+                  </select>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Numbered Sub-Items (one per line, e.g. Morning Manna / Lesson Panelists / Divine Service steps)
+                    </label>
+                    <textarea
+                      rows={3}
+                      className={inputCls}
+                      placeholder="1st item&#10;2nd item&#10;3rd item"
+                      value={(sec.subItems ?? []).join('\n')}
+                      onChange={(e) =>
+                        set({
+                          sections: d.sections.map((s) =>
+                            s.id === sec.id
+                              ? {
+                                  ...s,
+                                  subItems: e.target.value
+                                    .split('\n')
+                                    .map((line) => line.trim())
+                                    .filter(Boolean),
+                                }
+                              : s
+                          ),
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="sm:col-span-2 pt-1 border-t border-[#C5CEDB]/60 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-[#071B57]">
+                        Section Custom Fields ({(sec.customFields ?? []).length})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          set({
+                            sections: d.sections.map((s) =>
+                              s.id === sec.id
+                                ? {
+                                    ...s,
+                                    customFields: [
+                                      ...(s.customFields ?? []),
+                                      { id: createId('scf'), label: '', value: '' },
+                                    ],
+                                  }
+                                : s
+                            ),
+                          })
+                        }
+                        className="px-2 py-0.5 rounded-md bg-white border border-[#0754C8] text-[#0754C8] hover:bg-[#EAF3FF] text-[11px] font-bold inline-flex items-center gap-1"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>Add Field</span>
+                      </button>
+                    </div>
+                    {(sec.customFields ?? []).map((cf) => (
+                      <div key={cf.id} className="grid grid-cols-12 gap-1.5 items-center">
+                        <input
+                          className="col-span-5 px-2 py-1 rounded-lg border border-[#C5CEDB] bg-white text-xs"
+                          placeholder="Field Label"
+                          value={cf.label}
+                          onChange={(e) =>
+                            set({
+                              sections: d.sections.map((s) =>
+                                s.id === sec.id
+                                  ? {
+                                      ...s,
+                                      customFields: (s.customFields ?? []).map((x) =>
+                                        x.id === cf.id ? { ...x, label: e.target.value } : x
+                                      ),
+                                    }
+                                  : s
+                              ),
+                            })
+                          }
+                        />
+                        <input
+                          className="col-span-6 px-2 py-1 rounded-lg border border-[#C5CEDB] bg-white text-xs"
+                          placeholder="Field Value"
+                          value={cf.value}
+                          onChange={(e) =>
+                            set({
+                              sections: d.sections.map((s) =>
+                                s.id === sec.id
+                                  ? {
+                                      ...s,
+                                      customFields: (s.customFields ?? []).map((x) =>
+                                        x.id === cf.id ? { ...x, value: e.target.value } : x
+                                      ),
+                                    }
+                                  : s
+                              ),
+                            })
+                          }
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            set({
+                              sections: d.sections.map((s) =>
+                                s.id === sec.id
+                                  ? {
+                                      ...s,
+                                      customFields: (s.customFields ?? []).filter((x) => x.id !== cf.id),
+                                    }
+                                  : s
+                              ),
+                            })
+                          }
+                          className="col-span-1 p-1 text-rose-600 hover:bg-rose-50 rounded flex justify-center"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (category === 'divine_service') {
+      const d = data as DivineServiceData;
+      const set = (patch: Partial<DivineServiceData>) => onChange({ ...d, ...patch });
+
+      return (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>Title *</label>
+              <input
+                className={inputCls}
+                value={d.title}
+                onChange={(e) => set({ title: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Church Name</label>
+              <input
+                className={inputCls}
+                value={d.churchName}
+                onChange={(e) => set({ churchName: e.target.value })}
+              />
+            </div>
+            <DateCalendarField
+              label="Date *"
+              value={d.date}
+              onChange={(val) => set({ date: val })}
+            />
+            <div>
+              <label className={labelCls}>Service Time</label>
+              <input
+                className={inputCls}
+                value={d.time}
+                onChange={(e) => set({ time: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Main Speaker *</label>
+              <input
+                className={inputCls}
+                value={d.mainSpeaker}
+                onChange={(e) => set({ mainSpeaker: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Key Bible Text</label>
+              <input
+                className={inputCls}
+                value={d.keyBibleText}
+                onChange={(e) => set({ keyBibleText: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <PhotoUploadField
+                label="Speaker Photograph"
+                value={d.speakerPhoto}
+                onChange={(url) => set({ speakerPhoto: url })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Sermon Theme</label>
+              <input
+                className={inputCls}
+                value={d.theme}
+                onChange={(e) => set({ theme: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Main Bible Quotation</label>
+              <textarea
+                rows={2}
+                className={inputCls}
+                value={d.mainBibleQuotation}
+                onChange={(e) => set({ mainBibleQuotation: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Hymnal Number</label>
+              <input
+                className={inputCls}
+                value={d.hymnalNumber}
+                onChange={(e) => set({ hymnalNumber: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Worship Platform</label>
+              <input
+                className={inputCls}
+                value={d.worshipPlatform}
+                onChange={(e) => set({ worshipPlatform: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57]">
+                Order of Divine Service ({d.items.length})
+              </h4>
+              <button
+                type="button"
+                onClick={() =>
+                  set({
+                    items: [
+                      ...d.items,
+                      { id: createId('ds'), label: 'Special Item', participant: '' },
+                    ],
+                  })
+                }
+                className="px-2.5 py-1.5 rounded-lg bg-[#0754C8] hover:bg-[#071B57] text-white text-xs font-semibold inline-flex items-center gap-1 transition"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Item</span>
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {d.items.map((item) => (
+                <div key={item.id} className="flex items-center gap-2">
+                  <input
+                    className={inputCls}
+                    placeholder="Programme item"
+                    value={item.label}
+                    onChange={(e) =>
+                      set({
+                        items: d.items.map((it) =>
+                          it.id === item.id ? { ...it, label: e.target.value } : it
+                        ),
+                      })
+                    }
+                  />
+                  <input
+                    className={inputCls}
+                    placeholder="Participant / Leader"
+                    value={item.participant}
+                    onChange={(e) =>
+                      set({
+                        items: d.items.map((it) =>
+                          it.id === item.id ? { ...it, participant: e.target.value } : it
+                        ),
+                      })
+                    }
+                  />
+                  <button
+                    type="button"
+                    onClick={() => set({ items: d.items.filter((it) => it.id !== item.id) })}
+                    className="p-2 rounded-lg text-rose-600 hover:bg-rose-50 shrink-0"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (category === 'sabbath_announcements') {
+      const d = data as SabbathAnnouncementsData;
+      const set = (patch: Partial<SabbathAnnouncementsData>) => onChange({ ...d, ...patch });
+
+      return (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Poster Heading *</label>
+              <input
+                className={inputCls}
+                value={d.headerTitle}
+                onChange={(e) => set({ headerTitle: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Subtitle / Scripture Quote</label>
+              <input
+                className={inputCls}
+                value={d.subtitle}
+                onChange={(e) => set({ subtitle: e.target.value })}
+              />
+            </div>
+            <DateCalendarField
+              label="Date / Week"
+              value={d.date}
+              onChange={(val) => set({ date: val })}
+            />
+            <div>
+              <label className={labelCls}>Church Name</label>
+              <input
+                className={inputCls}
+                value={d.churchName}
+                onChange={(e) => set({ churchName: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>TikTok Live / Platform</label>
+              <input
+                className={inputCls}
+                value={d.worshipPlatform}
+                onChange={(e) => set({ worshipPlatform: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57]">
+                Announcement Cards ({d.cards.length})
+              </h4>
+              <button
+                type="button"
+                onClick={() =>
+                  set({
+                    cards: [
+                      ...d.cards,
+                      {
+                        id: createId('ann'),
+                        title: 'New Announcement',
+                        description: 'Enter notice details here.',
+                        iconName: 'Bell',
+                      },
+                    ],
+                  })
+                }
+                className="px-2.5 py-1.5 rounded-lg bg-[#0754C8] text-white text-xs font-semibold inline-flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Card</span>
+              </button>
+            </div>
+
+            {d.cards.map((card, idx) => (
+              <div
+                key={card.id}
+                className="p-3 rounded-xl border border-[#C5CEDB] bg-[#F8FAFF] space-y-2"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-[#0754C8]">Card #{idx + 1}</span>
+                  <button
+                    type="button"
+                    onClick={() => set({ cards: d.cards.filter((c) => c.id !== card.id) })}
+                    className="p-1 text-rose-600 hover:bg-rose-50 rounded"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <input
+                  className={inputCls}
+                  placeholder="Announcement Title"
+                  value={card.title}
+                  onChange={(e) =>
+                    set({
+                      cards: d.cards.map((c) =>
+                        c.id === card.id ? { ...c, title: e.target.value } : c
+                      ),
+                    })
+                  }
+                />
+                <textarea
+                  rows={2}
+                  className={inputCls}
+                  placeholder="Announcement Description"
+                  value={card.description}
+                  onChange={(e) =>
+                    set({
+                      cards: d.cards.map((c) =>
+                        c.id === card.id ? { ...c, description: e.target.value } : c
+                      ),
+                    })
+                  }
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <DateCalendarField
+                    compact
+                    placeholder="Optional Date"
+                    value={card.date ?? ''}
+                    onChange={(val) =>
+                      set({
+                        cards: d.cards.map((c) =>
+                          c.id === card.id ? { ...c, date: val } : c
+                        ),
+                      })
+                    }
+                  />
+                  <input
+                    className={inputCls}
+                    placeholder="Optional Time"
+                    value={card.time ?? ''}
+                    onChange={(e) =>
+                      set({
+                        cards: d.cards.map((c) =>
+                          c.id === card.id ? { ...c, time: e.target.value } : c
+                        ),
+                      })
+                    }
+                  />
+                  <input
+                    className={inputCls}
+                    placeholder="Optional Statistics"
+                    value={card.statistics ?? ''}
+                    onChange={(e) =>
+                      set({
+                        cards: d.cards.map((c) =>
+                          c.id === card.id ? { ...c, statistics: e.target.value } : c
+                        ),
+                      })
+                    }
+                  />
+                </div>
+                <PhotoUploadField
+                  label="Optional Card Photograph"
+                  value={card.photoOrIcon}
+                  mediaCategory="event_image"
+                  onChange={(url) =>
+                    set({
+                      cards: d.cards.map((c) =>
+                        c.id === card.id ? { ...c, photoOrIcon: url } : c
+                      ),
+                    })
+                  }
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (category === 'morning_manna') {
+      const d = data as MorningMannaData;
+      const set = (patch: Partial<MorningMannaData>) => onChange({ ...d, ...patch });
+
+      return (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="sm:col-span-2">
+            <label className={labelCls}>Theme *</label>
+            <input
+              className={inputCls}
+              value={d.theme}
+              onChange={(e) => set({ theme: e.target.value })}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className={labelCls}>Daily Topic *</label>
+            <input
+              className={inputCls}
+              value={d.dailyTopic}
+              onChange={(e) => set({ dailyTopic: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className={labelCls}>Bible Reference</label>
+            <input
+              className={inputCls}
+              value={d.bibleReference}
+              onChange={(e) => set({ bibleReference: e.target.value })}
+            />
+          </div>
+          <DateCalendarField
+            label="Date"
+            value={d.date}
+            onChange={(val) => set({ date: val })}
+          />
+          <div className="sm:col-span-2">
+            <label className={labelCls}>Bible Quotation</label>
+            <textarea
+              rows={3}
+              className={inputCls}
+              value={d.bibleQuotation}
+              onChange={(e) => set({ bibleQuotation: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className={labelCls}>Guest Speaker *</label>
+            <input
+              className={inputCls}
+              value={d.guestSpeaker}
+              onChange={(e) => set({ guestSpeaker: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className={labelCls}>Church or Organisation</label>
+            <input
+              className={inputCls}
+              value={d.churchOrOrganisation}
+              onChange={(e) => set({ churchOrOrganisation: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className={labelCls}>Time</label>
+            <input
+              className={inputCls}
+              value={d.time}
+              onChange={(e) => set({ time: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className={labelCls}>Platform</label>
+            <input
+              className={inputCls}
+              value={d.platform}
+              onChange={(e) => set({ platform: e.target.value })}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <PhotoUploadField
+              label="Speaker Photograph"
+              value={d.speakerPhoto}
+              onChange={(url) => set({ speakerPhoto: url })}
+            />
+          </div>
+        </div>
+      );
+    }
+
+    if (category === 'lesson_discussion') {
+      const d = data as LessonDiscussionData;
+      const set = (patch: Partial<LessonDiscussionData>) => onChange({ ...d, ...patch });
+
+      return (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>Lesson Number</label>
+              <input
+                className={inputCls}
+                value={d.lessonNumber}
+                onChange={(e) => set({ lessonNumber: e.target.value })}
+              />
+            </div>
+            <DateCalendarField
+              label="Date"
+              value={d.date}
+              onChange={(val) => set({ date: val })}
+            />
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Lesson Title *</label>
+              <input
+                className={inputCls}
+                value={d.lessonTitle}
+                onChange={(e) => set({ lessonTitle: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Main Topic</label>
+              <input
+                className={inputCls}
+                value={d.mainTopic}
+                onChange={(e) => set({ mainTopic: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Time</label>
+              <input
+                className={inputCls}
+                value={d.time}
+                onChange={(e) => set({ time: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Platform</label>
+              <input
+                className={inputCls}
+                value={d.platform}
+                onChange={(e) => set({ platform: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Introduction &amp; Moderator</label>
+              <input
+                className={inputCls}
+                value={d.introductionAndModerator}
+                onChange={(e) => set({ introductionAndModerator: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Quiz &amp; Answers</label>
+              <input
+                className={inputCls}
+                value={d.quizAndAnswersLeader}
+                onChange={(e) => set({ quizAndAnswersLeader: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Closing Prayer</label>
+              <input
+                className={inputCls}
+                value={d.closingPrayer}
+                onChange={(e) => set({ closingPrayer: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57]">
+                Panelists ({d.panelists.length})
+              </h4>
+              <button
+                type="button"
+                onClick={() =>
+                  set({
+                    panelists: [
+                      ...d.panelists,
+                      { id: createId('pan'), name: '', roleOrChurch: '' },
+                    ],
+                  })
+                }
+                className="px-2.5 py-1 rounded-lg bg-[#0754C8] text-white text-xs font-semibold inline-flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Panelist</span>
+              </button>
+            </div>
+            {d.panelists.map((pan) => (
+              <div key={pan.id} className="flex items-center gap-2">
+                <input
+                  className={inputCls}
+                  placeholder="Panelist Name"
+                  value={pan.name}
+                  onChange={(e) =>
+                    set({
+                      panelists: d.panelists.map((p) =>
+                        p.id === pan.id ? { ...p, name: e.target.value } : p
+                      ),
+                    })
+                  }
+                />
+                <input
+                  className={inputCls}
+                  placeholder="Role or Church"
+                  value={pan.roleOrChurch ?? ''}
+                  onChange={(e) =>
+                    set({
+                      panelists: d.panelists.map((p) =>
+                        p.id === pan.id ? { ...p, roleOrChurch: e.target.value } : p
+                      ),
+                    })
+                  }
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    set({ panelists: d.panelists.filter((p) => p.id !== pan.id) })
+                  }
+                  className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57]">
+                Daily Discussion Leaders ({d.dailyDiscussionLeaders.length})
+              </h4>
+              <button
+                type="button"
+                onClick={() =>
+                  set({
+                    dailyDiscussionLeaders: [
+                      ...d.dailyDiscussionLeaders,
+                      { id: createId('day'), day: 'Day', leader: '' },
+                    ],
+                  })
+                }
+                className="px-2.5 py-1 rounded-lg bg-[#EAF3FF] text-[#0754C8] border border-[#C5CEDB] text-xs font-semibold inline-flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Leader</span>
+              </button>
+            </div>
+            {d.dailyDiscussionLeaders.map((dl) => (
+              <div key={dl.id} className="flex items-center gap-2">
+                <input
+                  className={inputCls}
+                  placeholder="Day"
+                  value={dl.day}
+                  onChange={(e) =>
+                    set({
+                      dailyDiscussionLeaders: d.dailyDiscussionLeaders.map((x) =>
+                        x.id === dl.id ? { ...x, day: e.target.value } : x
+                      ),
+                    })
+                  }
+                />
+                <input
+                  className={inputCls}
+                  placeholder="Leader Name"
+                  value={dl.leader}
+                  onChange={(e) =>
+                    set({
+                      dailyDiscussionLeaders: d.dailyDiscussionLeaders.map((x) =>
+                        x.id === dl.id ? { ...x, leader: e.target.value } : x
+                      ),
+                    })
+                  }
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    set({
+                      dailyDiscussionLeaders: d.dailyDiscussionLeaders.filter(
+                        (x) => x.id !== dl.id
+                      ),
+                    })
+                  }
+                  className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (category === 'mission_reading') {
+      const d = data as MissionReadingData;
+      const set = (patch: Partial<MissionReadingData>) => onChange({ ...d, ...patch });
+
+      return (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Series Label</label>
+              <input
+                className={inputCls}
+                value={d.seriesLabel}
+                onChange={(e) => set({ seriesLabel: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Story Title *</label>
+              <input
+                className={inputCls}
+                value={d.storyTitle}
+                onChange={(e) => set({ storyTitle: e.target.value })}
+              />
+            </div>
+            <DateCalendarField
+              label="Date"
+              value={d.date}
+              onChange={(val) => set({ date: val })}
+            />
+            <div>
+              <label className={labelCls}>Age Group / Division</label>
+              <input
+                className={inputCls}
+                value={d.divisionOrAgeGroup}
+                onChange={(e) => set({ divisionOrAgeGroup: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Country</label>
+              <input
+                className={inputCls}
+                value={d.country}
+                onChange={(e) => set({ country: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Presenter</label>
+              <input
+                className={inputCls}
+                value={d.presenter}
+                onChange={(e) => set({ presenter: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Greeting Line</label>
+              <input
+                className={inputCls}
+                value={d.greetingLine}
+                onChange={(e) => set({ greetingLine: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Key Bible Verse</label>
+              <input
+                className={inputCls}
+                value={d.bibleVerse}
+                onChange={(e) => set({ bibleVerse: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Offering &amp; Prayer Note</label>
+              <textarea
+                rows={2}
+                className={inputCls}
+                value={d.offeringNote}
+                onChange={(e) => set({ offeringNote: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57]">
+                Mission Story Sections ({d.blocks.length})
+              </h4>
+              <button
+                type="button"
+                onClick={() =>
+                  set({
+                    blocks: [
+                      ...d.blocks,
+                      { id: createId('mb'), heading: 'Story Part', body: '' },
+                    ],
+                  })
+                }
+                className="px-2.5 py-1 rounded-lg bg-[#0754C8] text-white text-xs font-semibold inline-flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Story Part</span>
+              </button>
+            </div>
+            {d.blocks.map((blk) => (
+              <div key={blk.id} className="p-3 rounded-xl border border-[#C5CEDB] bg-[#F8FAFF] space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <input
+                    className={inputCls}
+                    placeholder="Section Heading"
+                    value={blk.heading}
+                    onChange={(e) =>
+                      set({
+                        blocks: d.blocks.map((b) =>
+                          b.id === blk.id ? { ...b, heading: e.target.value } : b
+                        ),
+                      })
+                    }
+                  />
+                  <button
+                    type="button"
+                    onClick={() => set({ blocks: d.blocks.filter((b) => b.id !== blk.id) })}
+                    className="p-1.5 text-rose-600 hover:bg-rose-50 rounded"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <textarea
+                  rows={2}
+                  className={inputCls}
+                  placeholder="Story paragraph..."
+                  value={blk.body}
+                  onChange={(e) =>
+                    set({
+                      blocks: d.blocks.map((b) =>
+                        b.id === blk.id ? { ...b, body: e.target.value } : b
+                      ),
+                    })
+                  }
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (category === 'mentorship_meeting') {
+      const d = data as MentorshipMeetingData;
+      const set = (patch: Partial<MentorshipMeetingData>) => onChange({ ...d, ...patch });
+
+      return (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className={labelCls}>Program Title *</label>
+            <input
+              className={inputCls}
+              value={d.programTitle}
+              onChange={(e) => set({ programTitle: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className={labelCls}>Meeting Subtitle</label>
+            <input
+              className={inputCls}
+              value={d.meetingSubtitle}
+              onChange={(e) => set({ meetingSubtitle: e.target.value })}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className={labelCls}>Theme *</label>
+            <input
+              className={inputCls}
+              value={d.theme}
+              onChange={(e) => set({ theme: e.target.value })}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className={labelCls}>Sub-Theme</label>
+            <input
+              className={inputCls}
+              value={d.subTheme}
+              onChange={(e) => set({ subTheme: e.target.value })}
+            />
+          </div>
+          <DateCalendarField
+            label="Date"
+            value={d.date}
+            onChange={(val) => set({ date: val })}
+          />
+          <div>
+            <label className={labelCls}>Time</label>
+            <input
+              className={inputCls}
+              value={d.time}
+              onChange={(e) => set({ time: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className={labelCls}>Facilitator</label>
+            <input
+              className={inputCls}
+              value={d.facilitator}
+              onChange={(e) => set({ facilitator: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className={labelCls}>Platform</label>
+            <input
+              className={inputCls}
+              value={d.platform}
+              onChange={(e) => set({ platform: e.target.value })}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <PhotoUploadField
+              label="Facilitator Photograph"
+              value={d.facilitatorPhoto}
+              onChange={(url) => set({ facilitatorPhoto: url })}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className={labelCls}>Invitation Message</label>
+            <textarea
+              rows={3}
+              className={inputCls}
+              value={d.messageBody}
+              onChange={(e) => set({ messageBody: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className={labelCls}>Reach-Out Pill Note</label>
+            <input
+              className={inputCls}
+              value={d.reachOutNote}
+              onChange={(e) => set({ reachOutNote: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className={labelCls}>Closing Callout</label>
+            <input
+              className={inputCls}
+              value={d.closingCallout}
+              onChange={(e) => set({ closingCallout: e.target.value })}
+            />
+          </div>
+        </div>
+      );
+    }
+
+    if (category === 'appreciation') {
+      const d = data as AppreciationData;
+      const set = (patch: Partial<AppreciationData>) => onChange({ ...d, ...patch });
+
+      return (
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Appreciation / Vote of Thanks Title *</label>
+              <input
+                className={inputCls}
+                value={d.appreciationTitle}
+                onChange={(e) => set({ appreciationTitle: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Person or Group Being Appreciated *</label>
+              <input
+                className={inputCls}
+                value={d.recipientName}
+                onChange={(e) => set({ recipientName: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Event / Role Ribbon</label>
+              <input
+                className={inputCls}
+                value={d.eventName}
+                onChange={(e) => set({ eventName: e.target.value })}
+              />
+            </div>
+            <DateCalendarField
+              label="Date"
+              value={d.date}
+              onChange={(val) => set({ date: val })}
+            />
+            <div className="sm:col-span-2">
+              <PhotoUploadField
+                label="Honoree / Group Photograph"
+                value={d.recipientPhoto}
+                onChange={(url) => set({ recipientPhoto: url })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Appreciation Message</label>
+              <textarea
+                rows={3}
+                className={inputCls}
+                value={d.appreciationMessage}
+                onChange={(e) => set({ appreciationMessage: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Bible Verse / Sign-off</label>
+              <input
+                className={inputCls}
+                value={d.bibleVerse}
+                onChange={(e) => set({ bibleVerse: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57]">
+                Key Achievements / Highlights
+              </h4>
+              <button
+                type="button"
+                onClick={() => set({ achievements: [...d.achievements, ''] })}
+                className="px-2.5 py-1 rounded-lg bg-[#0754C8] text-white text-xs font-semibold inline-flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Highlight</span>
+              </button>
+            </div>
+            {d.achievements.map((ach, idx) => (
+              <div key={idx} className="flex items-center gap-2">
+                <input
+                  className={inputCls}
+                  value={ach}
+                  placeholder="Achievement or milestone"
+                  onChange={(e) =>
+                    set({
+                      achievements: d.achievements.map((a, i) =>
+                        i === idx ? e.target.value : a
+                      ),
+                    })
+                  }
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    set({ achievements: d.achievements.filter((_, i) => i !== idx) })
+                  }
+                  className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (category === 'week_of_prayer') {
+      const d = data as WeekOfPrayerData;
+      const set = (patch: Partial<WeekOfPrayerData>) => onChange({ ...d, ...patch });
+      const parseNum = (v: string): number | '' => (v === '' ? '' : Math.max(0, Number(v)));
+
+      return (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>Event Title *</label>
+              <input
+                className={inputCls}
+                value={d.eventTitle}
+                onChange={(e) => set({ eventTitle: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Day Badge (e.g., DAY 4, DAY 7)</label>
+              <input
+                className={inputCls}
+                value={d.dayLabel ?? ''}
+                onChange={(e) => set({ dayLabel: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Theme</label>
+              <input
+                className={inputCls}
+                value={d.theme}
+                onChange={(e) => set({ theme: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Key Text</label>
+              <input
+                className={inputCls}
+                value={d.keyText ?? ''}
+                onChange={(e) => set({ keyText: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Theme Song</label>
+              <input
+                className={inputCls}
+                value={d.themeSong ?? ''}
+                onChange={(e) => set({ themeSong: e.target.value })}
+              />
+            </div>
+            <DateCalendarField
+              label="Start Date"
+              value={d.startDate}
+              onChange={(val) => set({ startDate: val })}
+            />
+            <DateCalendarField
+              label="Time / End Date"
+              value={d.endDate}
+              onChange={(val) => set({ endDate: val })}
+            />
+            <div>
+              <label className={labelCls}>Leaders on Duty</label>
+              <input
+                className={inputCls}
+                value={d.leadersOnDuty ?? ''}
+                onChange={(e) => set({ leadersOnDuty: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Guest Solo Artists</label>
+              <input
+                className={inputCls}
+                value={d.soloArtists ?? ''}
+                onChange={(e) => set({ soloArtists: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Guest Speakers (comma-separated)</label>
+              <input
+                className={inputCls}
+                value={d.guestSpeakers.join(', ')}
+                onChange={(e) =>
+                  set({
+                    guestSpeakers: e.target.value
+                      .split(',')
+                      .map((s) => s.trim())
+                      .filter(Boolean),
+                  })
+                }
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <PhotoUploadField
+                label="Guest Speaker Photograph"
+                value={d.speakerPhoto}
+                onChange={(url) => set({ speakerPhoto: url })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Broadcast Platform (TikTok Live)</label>
+              <input
+                className={inputCls}
+                value={d.platform}
+                onChange={(e) => set({ platform: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57]">
+                Daily Programme ({d.dailyProgramme.length})
+              </h4>
+              <button
+                type="button"
+                onClick={() =>
+                  set({
+                    dailyProgramme: [
+                      ...d.dailyProgramme,
+                      { id: createId('wop'), dayLabel: 'Day', topic: '', speaker: '', time: '5:00 AM' },
+                    ],
+                  })
+                }
+                className="px-2.5 py-1 rounded-lg bg-[#0754C8] text-white text-xs font-semibold inline-flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Day</span>
+              </button>
+            </div>
+            {d.dailyProgramme.map((item) => (
+              <div
+                key={item.id}
+                className="grid grid-cols-1 sm:grid-cols-12 gap-2 p-2.5 rounded-xl border border-[#C5CEDB] bg-[#F8FAFF]"
+              >
+                <input
+                  className={`${inputCls} sm:col-span-3`}
+                  placeholder="Day"
+                  value={item.dayLabel}
+                  onChange={(e) =>
+                    set({
+                      dailyProgramme: d.dailyProgramme.map((x) =>
+                        x.id === item.id ? { ...x, dayLabel: e.target.value } : x
+                      ),
+                    })
+                  }
+                />
+                <input
+                  className={`${inputCls} sm:col-span-4`}
+                  placeholder="Topic"
+                  value={item.topic}
+                  onChange={(e) =>
+                    set({
+                      dailyProgramme: d.dailyProgramme.map((x) =>
+                        x.id === item.id ? { ...x, topic: e.target.value } : x
+                      ),
+                    })
+                  }
+                />
+                <input
+                  className={`${inputCls} sm:col-span-3`}
+                  placeholder="Speaker"
+                  value={item.speaker}
+                  onChange={(e) =>
+                    set({
+                      dailyProgramme: d.dailyProgramme.map((x) =>
+                        x.id === item.id ? { ...x, speaker: e.target.value } : x
+                      ),
+                    })
+                  }
+                />
+                <div className="sm:col-span-2 flex items-center gap-1">
+                  <input
+                    className={inputCls}
+                    placeholder="Time"
+                    value={item.time ?? ''}
+                    onChange={(e) =>
+                      set({
+                        dailyProgramme: d.dailyProgramme.map((x) =>
+                          x.id === item.id ? { ...x, time: e.target.value } : x
+                        ),
+                      })
+                    }
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      set({
+                        dailyProgramme: d.dailyProgramme.filter((x) => x.id !== item.id),
+                      })
+                    }
+                    className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57] mb-2">
+              Verified Outreach &amp; Engagement (Optional)
+            </h4>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              {[
+                { key: 'attendance', label: 'Attendance' },
+                { key: 'views', label: 'Views' },
+                { key: 'newFollowers', label: 'New Followers' },
+                { key: 'comments', label: 'Comments' },
+                { key: 'likes', label: 'Likes' },
+                { key: 'diamonds', label: 'Diamonds' },
+              ].map((field) => (
+                <div key={field.key}>
+                  <label className={labelCls}>{field.label}</label>
+                  <input
+                    type="number"
+                    min={0}
+                    className={inputCls}
+                    value={d[field.key as keyof WeekOfPrayerData] as number | ''}
+                    onChange={(e) => set({ [field.key]: parseNum(e.target.value) })}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className={labelCls}>Appreciation / Closing Message</label>
+            <textarea
+              rows={2}
+              className={inputCls}
+              value={d.appreciationMessage}
+              onChange={(e) => set({ appreciationMessage: e.target.value })}
+            />
+          </div>
+        </div>
+      );
+    }
+
+    if (category === 'performance_report') {
+      const d = data as PerformanceReportData;
+      const set = (patch: Partial<PerformanceReportData>) => onChange({ ...d, ...patch });
+      const parseNum = (v: string): number | '' => (v === '' ? '' : Math.max(0, Number(v)));
+      const computed = computePerformanceMetrics(d);
+
+      return (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Report Title *</label>
+              <input
+                className={inputCls}
+                value={d.reportTitle}
+                onChange={(e) => set({ reportTitle: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Period / Campaign</label>
+              <input
+                className={inputCls}
+                value={d.periodLabel}
+                onChange={(e) => set({ periodLabel: e.target.value })}
+              />
+            </div>
+            <DateCalendarField
+              label="Event Dates"
+              value={d.eventDates}
+              onChange={(val) => set({ eventDates: val })}
+            />
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Guest Speakers (comma-separated)</label>
+              <input
+                className={inputCls}
+                value={d.guestSpeakers.join(', ')}
+                onChange={(e) =>
+                  set({
+                    guestSpeakers: e.target.value
+                      .split(',')
+                      .map((s) => s.trim())
+                      .filter(Boolean),
+                  })
+                }
+              />
+            </div>
+
+            <div>
+              <label className={labelCls}>Total Views</label>
+              <input
+                type="number"
+                min={0}
+                className={inputCls}
+                value={d.totalViews}
+                onChange={(e) => set({ totalViews: parseNum(e.target.value) })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>New Followers</label>
+              <input
+                type="number"
+                min={0}
+                className={inputCls}
+                value={d.newFollowers}
+                onChange={(e) => set({ newFollowers: parseNum(e.target.value) })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Comments</label>
+              <input
+                type="number"
+                min={0}
+                className={inputCls}
+                value={d.comments}
+                onChange={(e) => set({ comments: parseNum(e.target.value) })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Likes</label>
+              <input
+                type="number"
+                min={0}
+                className={inputCls}
+                value={d.likes}
+                onChange={(e) => set({ likes: parseNum(e.target.value) })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Diamonds</label>
+              <input
+                type="number"
+                min={0}
+                className={inputCls}
+                value={d.diamonds}
+                onChange={(e) => set({ diamonds: parseNum(e.target.value) })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Number of Sessions</label>
+              <input
+                type="number"
+                min={0}
+                className={inputCls}
+                value={d.numberOfSessions}
+                onChange={(e) => set({ numberOfSessions: parseNum(e.target.value) })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Report Summary Notes</label>
+              <textarea
+                rows={2}
+                className={inputCls}
+                value={d.highlightsNote}
+                onChange={(e) => set({ highlightsNote: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-[#EAF3FF] border border-[#C5CEDB] space-y-2">
+            <p className="text-xs font-bold text-[#071B57]">
+              Automatically Calculated Totals &amp; Averages
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+              <div className="bg-white p-2 rounded-lg border border-[#C5CEDB]/70">
+                <p className="text-[10px] text-slate-500">Total Interactions</p>
+                <p className="text-sm font-extrabold text-[#0754C8]">
+                  {computed.totalEngagement.toLocaleString()}
+                </p>
+              </div>
+              <div className="bg-white p-2 rounded-lg border border-[#C5CEDB]/70">
+                <p className="text-[10px] text-slate-500">Avg Views / Session</p>
+                <p className="text-sm font-extrabold text-[#0754C8]">
+                  {computed.avgViewsPerSession !== null
+                    ? computed.avgViewsPerSession.toLocaleString()
+                    : '—'}
+                </p>
+              </div>
+              <div className="bg-white p-2 rounded-lg border border-[#C5CEDB]/70">
+                <p className="text-[10px] text-slate-500">Avg Likes / Session</p>
+                <p className="text-sm font-extrabold text-[#0754C8]">
+                  {computed.avgLikesPerSession !== null
+                    ? computed.avgLikesPerSession.toLocaleString()
+                    : '—'}
+                </p>
+              </div>
+              <div className="bg-white p-2 rounded-lg border border-[#C5CEDB]/70">
+                <p className="text-[10px] text-slate-500">Engagement Rate</p>
+                <p className="text-sm font-extrabold text-[#0754C8]">
+                  {computed.engagementRatePercent !== null
+                    ? `${computed.engagementRatePercent}%`
+                    : '—'}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const d = data as CustomPosterData;
+    const set = (patch: Partial<CustomPosterData>) => onChange({ ...d, ...patch });
+
+    return (
+      <div className="space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="sm:col-span-2">
+            <label className={labelCls}>Main Headline *</label>
+            <input
+              className={inputCls}
+              value={d.headline}
+              onChange={(e) => set({ headline: e.target.value })}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className={labelCls}>Subheadline</label>
+            <input
+              className={inputCls}
+              value={d.subheadline}
+              onChange={(e) => set({ subheadline: e.target.value })}
+            />
+          </div>
+          <DateCalendarField
+            label="Date"
+            value={d.date}
+            onChange={(val) => set({ date: val })}
+          />
+          <div>
+            <label className={labelCls}>Time</label>
+            <input
+              className={inputCls}
+              value={d.time}
+              onChange={(e) => set({ time: e.target.value })}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className={labelCls}>Venue or TikTok Live Platform</label>
+            <input
+              className={inputCls}
+              value={d.venueOrPlatform}
+              onChange={(e) => set({ venueOrPlatform: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className={labelCls}>Featured Speaker (Optional)</label>
+            <input
+              className={inputCls}
+              value={d.featuredSpeaker}
+              onChange={(e) => set({ featuredSpeaker: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className={labelCls}>Bible Verse</label>
+            <input
+              className={inputCls}
+              value={d.bibleVerse}
+              onChange={(e) => set({ bibleVerse: e.target.value })}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <PhotoUploadField
+              label="Featured Photograph (Optional)"
+              value={d.speakerPhoto}
+              onChange={(url) => set({ speakerPhoto: url })}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className={labelCls}>Details / Invitation Body</label>
+            <textarea
+              rows={3}
+              className={inputCls}
+              value={d.bodyText}
+              onChange={(e) => set({ bodyText: e.target.value })}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className={labelCls}>Footer Note</label>
+            <input
+              className={inputCls}
+              value={d.footerNote}
+              onChange={(e) => set({ footerNote: e.target.value })}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57]">
+              Event Highlights
+            </h4>
+            <button
+              type="button"
+              onClick={() => set({ highlights: [...d.highlights, ''] })}
+              className="px-2.5 py-1 rounded-lg bg-[#0754C8] text-white text-xs font-semibold inline-flex items-center gap-1"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add</span>
+            </button>
+          </div>
+          {d.highlights.map((hl, idx) => (
+            <div key={idx} className="flex items-center gap-2">
+              <input
+                className={inputCls}
+                value={hl}
+                onChange={(e) =>
+                  set({
+                    highlights: d.highlights.map((x, i) => (i === idx ? e.target.value : x)),
+                  })
+                }
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  set({ highlights: d.highlights.filter((_, i) => i !== idx) })
+                }
+                className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div>
+      {renderCategoryBody()}
+      {framing && onFramingChange && (
+        <div className="mt-4">
+          <ImageFrameStyleControls
+            framing={framing}
+            onChange={onFramingChange}
+            title="Image Size, Enlarge & Section Styles"
+          />
+        </div>
+      )}
+      <AdditionalGuestsSection
+        guests={additionalGuests}
+        guestsLayout={guestsLayout}
+        guestsPlacement={guestsPlacement}
+        guestsOffsetX={extras.guestsOffsetX}
+        guestsOffsetY={extras.guestsOffsetY}
+        onChange={updateAdditionalGuests}
+        onLayoutChange={updateGuestsLayout}
+        onPlacementChange={updateGuestsPlacement}
+        onResetOffset={() => patchData({ guestsOffsetX: 0, guestsOffsetY: 0 })}
+      />
+      <CustomSectionsSection sections={customSections} onChange={updateCustomSections} />
+      <CustomFieldsSection fields={customFields} onChange={updateCustomFields} />
+    </div>
+  );
+};

@@ -1,0 +1,195 @@
+import { describe, expect, it } from 'vitest';
+import { DIMENSION_PRESETS } from '../data/constants';
+import { SAMPLE_CATEGORY_DATA } from '../data/sampleData';
+import { INITIAL_TEMPLATES } from '../data/templates';
+import { getPermissions } from '../services/authService';
+import type { AppUser, PerformanceReportData, PosterDesign, SabbathProgrammeData } from '../types';
+import { computePerformanceMetrics, runAutoLayoutEngine } from './layoutEngine';
+import { computeAdaptivePhotoSize } from '../components/studio/PosterContentBlocks';
+
+describe('Automatic Layout Engine', () => {
+  it('handles normal divine service content without overflow warnings', () => {
+    const result = runAutoLayoutEngine(
+      'divine_service',
+      SAMPLE_CATEGORY_DATA.divine_service,
+      DIMENSION_PRESETS.instagram_portrait,
+      'tpl-divine-blue-silver'
+    );
+    expect(result.densityScore).toBeGreaterThan(0);
+    expect(result.computedFontScale).toBeGreaterThanOrEqual(0.78);
+    expect(result.computedFontScale).toBeLessThanOrEqual(1);
+  });
+
+  it('detects long names and adjusts headerScale without truncating data', () => {
+    const longSpeakerData: SabbathProgrammeData = {
+      ...SAMPLE_CATEGORY_DATA.sabbath_programme,
+      mainSpeaker:
+        'Pastor Dr. Bartholomew Ebenezer-Christopher Montgomery III of Central Mission',
+    };
+    const result = runAutoLayoutEngine(
+      'sabbath_programme',
+      longSpeakerData,
+      DIMENSION_PRESETS.square_post,
+      'tpl-sabbath-royal-gold'
+    );
+    expect(result.headerScale).toBeLessThan(1);
+    expect(result.warnings.some((w) => w.code === 'LONG_NAME')).toBe(true);
+  });
+
+  it('flags overflow risk and multipage suggestions for ultra-dense schedules', () => {
+    const denseProgramme: SabbathProgrammeData = {
+      ...SAMPLE_CATEGORY_DATA.sabbath_programme,
+      sections: Array.from({ length: 14 }, (_, i) => ({
+        id: `sec_${i}`,
+        sectionTitle: `Extended Programme Segment Number ${i + 1}`,
+        programmeItem:
+          'Combined Sanctuary Choir Anthem, Scripture Exposition, and Congregational Testimonies',
+        personResponsible: 'Assigned Ministry Coordinator & Elders',
+        description: 'Full liturgical notes and platform coordination details included.',
+        startTime: '09:00 AM',
+        endTime: '09:30 AM',
+      })),
+    };
+    const result = runAutoLayoutEngine(
+      'sabbath_programme',
+      denseProgramme,
+      DIMENSION_PRESETS.square_post,
+      'tpl-sabbath-royal-gold'
+    );
+    expect(result.compactMode).toBe(true);
+    expect(result.warnings.some((w) => w.code === 'TEXT_OVERFLOW_RISK')).toBe(true);
+    expect(result.warnings.some((w) => w.code === 'MULTIPAGE_SUGGESTED')).toBe(true);
+    expect(result.suggestedTemplateIds.length).toBeGreaterThan(0);
+  });
+});
+
+describe('Performance Report Calculations', () => {
+  it('computes accurate totals and averages without inventing missing values', () => {
+    const partialData: PerformanceReportData = {
+      reportTitle: 'Test Report',
+      periodLabel: 'Week 1',
+      eventDates: 'Dec 1 - Dec 7',
+      guestSpeakers: ['Pastor David'],
+      totalViews: 1000,
+      newFollowers: 50,
+      comments: 40,
+      likes: 210,
+      diamonds: '',
+      numberOfSessions: 5,
+      highlightsNote: '',
+    };
+    const metrics = computePerformanceMetrics(partialData);
+    expect(metrics.totalEngagement).toBe(300); // 50 + 40 + 210 + 0
+    expect(metrics.avgViewsPerSession).toBe(200);
+    expect(metrics.avgLikesPerSession).toBe(42);
+    expect(metrics.avgCommentsPerSession).toBe(8);
+    expect(metrics.engagementRatePercent).toBe(30);
+  });
+
+  it('returns null averages when sessions are omitted', () => {
+    const emptySessions: PerformanceReportData = {
+      ...SAMPLE_CATEGORY_DATA.performance_report,
+      numberOfSessions: '',
+      totalViews: '',
+    };
+    const metrics = computePerformanceMetrics(emptySessions);
+    expect(metrics.avgViewsPerSession).toBeNull();
+    expect(metrics.engagementRatePercent).toBeNull();
+  });
+});
+
+describe('Templates & RBAC Security', () => {
+  it('provides 40+ multi-color professional & social-media templates across 21 distinct layout variants', () => {
+    expect(INITIAL_TEMPLATES.length).toBeGreaterThanOrEqual(41);
+    const ids = new Set(INITIAL_TEMPLATES.map((t) => t.id));
+    expect(ids.size).toBe(INITIAL_TEMPLATES.length);
+    const variants = new Set(INITIAL_TEMPLATES.map((t) => t.layoutVariant));
+    expect(variants.size).toBeGreaterThanOrEqual(21);
+  });
+
+  it('supports Mission Reading, Mentorship Meeting, custom fields, and additional guests in auto-layout', () => {
+    const missionRes = runAutoLayoutEngine(
+      'mission_reading',
+      {
+        ...SAMPLE_CATEGORY_DATA.mission_reading,
+        customFields: [
+          { id: 'c1', label: 'Offerings', value: 'Thirteenth Sabbath', placement: 'footer-pill' },
+        ],
+        additionalGuests: [
+          { id: 'g1', name: 'Pr. Simon Munyao', roleOrChurch: 'Kigali English Church' },
+        ],
+      } as typeof SAMPLE_CATEGORY_DATA.mission_reading & { additionalGuests: Array<{ id: string; name: string; roleOrChurch?: string }> },
+      DIMENSION_PRESETS.tiktok_live,
+      'tpl-mission-reading'
+    );
+    expect(missionRes.densityScore).toBeGreaterThan(0);
+
+    const mentorRes = runAutoLayoutEngine(
+      'mentorship_meeting',
+      SAMPLE_CATEGORY_DATA.mentorship_meeting,
+      DIMENSION_PRESETS.whatsapp_status,
+      'tpl-mentorship-meeting'
+    );
+    expect(mentorRes.computedFontScale).toBeGreaterThanOrEqual(0.78);
+  });
+
+  it('enforces strict role permissions for ADMIN, MEDIA_TEAM, and VIEWER', () => {
+    const admin: AppUser = {
+      uid: 'u1',
+      email: 'a@sdf.org',
+      displayName: 'Admin',
+      role: 'ADMIN',
+      active: true,
+      createdAt: '',
+    };
+    const media: AppUser = { ...admin, uid: 'u2', role: 'MEDIA_TEAM' };
+    const viewer: AppUser = { ...admin, uid: 'u3', role: 'VIEWER' };
+
+    const ownDesign = { createdBy: 'u2' } as PosterDesign;
+    const otherDesign = { createdBy: 'u1' } as PosterDesign;
+
+    const pAdmin = getPermissions(admin);
+    const pMedia = getPermissions(media);
+    const pViewer = getPermissions(viewer);
+
+    expect(pAdmin.canManageUsers).toBe(true);
+    expect(pAdmin.canEditDesign(ownDesign)).toBe(true);
+
+    expect(pMedia.canCreatePoster).toBe(true);
+    expect(pMedia.canManageUsers).toBe(false);
+    expect(pMedia.canEditDesign(ownDesign)).toBe(true);
+    expect(pMedia.canEditDesign(otherDesign)).toBe(false);
+
+    expect(pViewer.canCreatePoster).toBe(false);
+    expect(pViewer.canEditDesign(ownDesign)).toBe(false);
+    expect(pViewer.canManageMedia).toBe(false);
+  });
+
+  it('adaptively enlarges image circle when canvas has generous space and respects frameScale', () => {
+    const lowDensity = {
+      computedFontScale: 1,
+      computedSpacingScale: 1,
+      compactMode: false,
+      headerScale: 1,
+      densityScore: 22,
+      warnings: [],
+      suggestedTemplateIds: [],
+    };
+    const highDensity = { ...lowDensity, densityScore: 84 };
+
+    const bigCircle = computeAdaptivePhotoSize(
+      320,
+      { zoom: 1, offsetX: 0, offsetY: 0, shape: 'circle', frameScale: 1.2, adaptiveSize: true },
+      lowDensity,
+      DIMENSION_PRESETS.tiktok_live
+    );
+    const compactCircle = computeAdaptivePhotoSize(
+      320,
+      { zoom: 1, offsetX: 0, offsetY: 0, shape: 'circle', frameScale: 1, adaptiveSize: true },
+      highDensity,
+      DIMENSION_PRESETS.tiktok_live
+    );
+    expect(bigCircle).toBeGreaterThan(380);
+    expect(compactCircle).toBeLessThan(320);
+  });
+});

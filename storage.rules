@@ -1,0 +1,35 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userRole() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isActiveUser() {
+      return isSignedIn()
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.active == true;
+    }
+
+    function isAdmin() {
+      return isActiveUser() && userRole() == 'ADMIN';
+    }
+
+    function isMediaOrAdmin() {
+      return isAdmin() || (isActiveUser() && userRole() == 'MEDIA_TEAM');
+    }
+
+    match /sdf-media/{category}/{fileName} {
+      allow read: if isActiveUser();
+      allow write: if (
+        category == 'church_logo' ? isAdmin() : isMediaOrAdmin()
+      )
+      && request.resource.size < 10 * 1024 * 1024
+      && request.resource.contentType.matches('image/.*');
+      allow delete: if isAdmin() || isMediaOrAdmin();
+    }
+  }
+}

@@ -1,0 +1,968 @@
+import type * as React from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  Download,
+  FileText,
+  Link as LinkIcon,
+  Printer,
+  Redo2,
+  Save,
+  Share2,
+  Sliders,
+  Sparkles,
+  Undo2,
+} from 'lucide-react';
+import { usePortal } from '../../context/PortalContext';
+import { DIMENSION_PRESETS, POSTER_CATEGORIES } from '../../data/constants';
+import { getInitialFormData } from '../../data/sampleData';
+import { runAutoLayoutEngine } from '../../engine/layoutEngine';
+import {
+  downloadPosterJpg,
+  downloadPosterPdf,
+  downloadPosterPng,
+  sharePosterNative,
+} from '../../services/exportService';
+import type {
+  AnyPosterFormData,
+  PosterCategory,
+  PosterDesign,
+  PosterTemplate,
+} from '../../types';
+import { removeImageBackgroundClean } from '../../utils/backgroundRemoval';
+import { preloadImageUrl } from '../../utils/fastImagePreview';
+import { CategoryForms } from './CategoryForms';
+import { EditorControls } from './EditorControls';
+import { PosterRenderer } from './PosterRenderer';
+
+interface StudioSnapshot {
+  category: PosterCategory;
+  templateId: string;
+  title: string;
+  dimensions: PosterDesign['dimensions'];
+  formData: AnyPosterFormData;
+  editorConfig: PosterDesign['editorConfig'];
+}
+
+export const PosterStudio: React.FC = () => {
+  const {
+    activeStudioDesign,
+    templates,
+    churchSettings,
+    permissions,
+    startNewPoster,
+    saveDesign,
+    duplicateDesign,
+    uploadMedia,
+    notify,
+  } = usePortal();
+
+  const [tab, setTab] = useState<'content' | 'design'>('content');
+  const [exporting, setExporting] = useState<'png' | 'jpg' | 'pdf' | null>(null);
+  const [removingSpeakerBg, setRemovingSpeakerBg] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [autosaveStatus, setAutosaveStatus] = useState<string>('');
+
+  // Ensure a design is loaded in studio
+  useEffect(() => {
+    if (!activeStudioDesign) {
+      startNewPoster('divine_service');
+    }
+  }, [activeStudioDesign, startNewPoster]);
+
+  const [draft, setDraft] = useState<PosterDesign | null>(activeStudioDesign);
+  const [undoStack, setUndoStack] = useState<StudioSnapshot[]>([]);
+  const [redoStack, setRedoStack] = useState<StudioSnapshot[]>([]);
+  const [downloadSizeMode, setDownloadSizeMode] = useState<
+    'canvas' | 'tiktok_live' | 'instagram_portrait' | 'square_post' | 'landscape_hd' | 'ultra_4k' | 'custom'
+  >('canvas');
+  const [customExportWidth, setCustomExportWidth] = useState(1080);
+  const [customExportHeight, setCustomExportHeight] = useState(1920);
+
+  useEffect(() => {
+    if (activeStudioDesign) {
+      setDraft(structuredClone(activeStudioDesign));
+      setUndoStack([]);
+      setRedoStack([]);
+      setAutosaveStatus('');
+    }
+  }, [activeStudioDesign]);
+
+  // Responsive preview scaling + Auto-resize page height measurement
+  const previewWrapRef = useRef<HTMLDivElement>(null);
+  const livePosterInnerRef = useRef<HTMLDivElement>(null);
+  const exportNodeRef = useRef<HTMLDivElement>(null);
+  const [previewWidth, setPreviewWidth] = useState(520);
+  const [measuredPosterHeight, setMeasuredPosterHeight] = useState<number | null>(null);
+
+  useEffect(() => {
+    const el = previewWrapRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setPreviewWidth(Math.max(260, entry.contentRect.width - 24));
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = livePosterInnerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const h = el.offsetHeight || Math.ceil(entry.contentRect.height);
+        if (h > 0) setMeasuredPosterHeight(h);
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [draft?.id, draft?.templateId, draft?.dimensions.width, draft?.dimensions.height]);
+
+  const currentTemplate = useMemo(
+    () => templates.find((t) => t.id === draft?.templateId) ?? templates[0],
+    [draft?.templateId, templates]
+  );
+
+  const autoLayout = useMemo(() => {
+    if (!draft) {
+      return {
+        computedFontScale: 1,
+        computedSpacingScale: 1,
+        compactMode: false,
+        headerScale: 1,
+        densityScore: 0,
+        warnings: [],
+        suggestedTemplateIds: [],
+      };
+    }
+    return runAutoLayoutEngine(
+      draft.category,
+      draft.formData,
+      draft.dimensions,
+      draft.templateId
+    );
+  }, [draft]);
+
+  // Subtle autosave to localStorage for in-progress safety
+  useEffect(() => {
+    if (!draft) return;
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem('sdf_studio_autosave_draft', JSON.stringify(draft));
+        setAutosaveStatus(`Autosaved ${new Date().toLocaleTimeString()}`);
+      } catch {
+        // ignore quota
+      }
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [draft]);
+
+  if (!draft) return null;
+
+  const pushSnapshotAndUpdate = (updater: (prev: PosterDesign) => PosterDesign) => {
+    setDraft((prev) => {
+      if (!prev) return prev;
+      const snap: StudioSnapshot = {
+        category: prev.category,
+        templateId: prev.templateId,
+        title: prev.title,
+        dimensions: structuredClone(prev.dimensions),
+        formData: structuredClone(prev.formData),
+        editorConfig: structuredClone(prev.editorConfig),
+      };
+      setUndoStack((u) => [...u.slice(-24), snap]);
+      setRedoStack([]);
+      return updater(prev);
+    });
+  };
+
+  const handleUndo = () => {
+    if (undoStack.length === 0 || !draft) return;
+    const last = undoStack[undoStack.length - 1];
+    const currentSnap: StudioSnapshot = {
+      category: draft.category,
+      templateId: draft.templateId,
+      title: draft.title,
+      dimensions: structuredClone(draft.dimensions),
+      formData: structuredClone(draft.formData),
+      editorConfig: structuredClone(draft.editorConfig),
+    };
+    setRedoStack((r) => [...r, currentSnap]);
+    setUndoStack((u) => u.slice(0, -1));
+    setDraft({ ...draft, ...last });
+  };
+
+  const handleRedo = () => {
+    if (redoStack.length === 0 || !draft) return;
+    const next = redoStack[redoStack.length - 1];
+    const currentSnap: StudioSnapshot = {
+      category: draft.category,
+      templateId: draft.templateId,
+      title: draft.title,
+      dimensions: structuredClone(draft.dimensions),
+      formData: structuredClone(draft.formData),
+      editorConfig: structuredClone(draft.editorConfig),
+    };
+    setUndoStack((u) => [...u, currentSnap]);
+    setRedoStack((r) => r.slice(0, -1));
+    setDraft({ ...draft, ...next });
+  };
+
+  const handleCategorySwitch = (nextCat: PosterCategory) => {
+    const matchingTpl =
+      templates.find((t) => t.category === nextCat && t.isApproved) ?? templates[0];
+    pushSnapshotAndUpdate((prev) => ({
+      ...prev,
+      category: nextCat,
+      templateId: matchingTpl.id,
+      dimensions: structuredClone(DIMENSION_PRESETS[matchingTpl.recommendedDimensions]),
+      formData: getInitialFormData(nextCat),
+      editorConfig: structuredClone(matchingTpl.defaultConfig),
+      title: `${POSTER_CATEGORIES.find((c) => c.id === nextCat)?.label ?? 'Poster'} – ${new Date().toLocaleDateString()}`,
+    }));
+  };
+
+  const handleTemplateSwitch = (tpl: PosterTemplate) => {
+    pushSnapshotAndUpdate((prev) => ({
+      ...prev,
+      templateId: tpl.id,
+      dimensions:
+        prev.editorConfig.autoResizePage !== false
+          ? structuredClone(DIMENSION_PRESETS[tpl.recommendedDimensions])
+          : prev.dimensions,
+      editorConfig: structuredClone(tpl.defaultConfig),
+    }));
+  };
+
+  const handleDropPhotoFile = async (file: File) => {
+    const instantUrl = URL.createObjectURL(file);
+    const applyPhotoUrl = (nextUrl: string, recordUndo: boolean) => {
+      const updater = (prev: PosterDesign): PosterDesign => {
+        const nextForm = structuredClone(prev.formData) as unknown as Record<string, unknown>;
+        if ('speakerPhoto' in nextForm) {
+          nextForm.speakerPhoto = nextUrl;
+        } else if ('facilitatorPhoto' in nextForm) {
+          nextForm.facilitatorPhoto = nextUrl;
+        } else if ('recipientPhoto' in nextForm) {
+          nextForm.recipientPhoto = nextUrl;
+        } else {
+          return {
+            ...prev,
+            editorConfig: {
+              ...prev.editorConfig,
+              backgroundStyle: 'custom-image',
+              customBackgroundUrl: nextUrl,
+            },
+          };
+        }
+        return {
+          ...prev,
+          formData: nextForm as unknown as AnyPosterFormData,
+        };
+      };
+      if (recordUndo) {
+        pushSnapshotAndUpdate(updater);
+      } else {
+        setDraft((prev) => (prev ? updater(prev) : prev));
+      }
+    };
+
+    applyPhotoUrl(instantUrl, true);
+    try {
+      const item = await uploadMedia(file, 'speaker_photo');
+      await preloadImageUrl(item.url);
+      applyPhotoUrl(item.url, false);
+      notify({
+        type: 'success',
+        title: 'Photo dropped into poster',
+        description: 'Drag directly on the photo inside the preview to position until it fits.',
+      });
+    } catch (err) {
+      notify({
+        type: 'error',
+        title: 'Image drop failed',
+        description: err instanceof Error ? err.message : 'Unable to read image.',
+      });
+    } finally {
+      URL.revokeObjectURL(instantUrl);
+    }
+  };
+
+  const handleAutoRemoveSpeakerBg = async () => {
+    if (!draft || removingSpeakerBg) return;
+    const rawForm = draft.formData as unknown as Record<string, unknown>;
+    const photoKey =
+      typeof rawForm.speakerPhoto === 'string' && rawForm.speakerPhoto
+        ? 'speakerPhoto'
+        : typeof rawForm.facilitatorPhoto === 'string' && rawForm.facilitatorPhoto
+        ? 'facilitatorPhoto'
+        : typeof rawForm.recipientPhoto === 'string' && rawForm.recipientPhoto
+        ? 'recipientPhoto'
+        : null;
+    if (!photoKey) return;
+    const src = rawForm[photoKey] as string;
+    setRemovingSpeakerBg(true);
+    try {
+      const cleaned = await removeImageBackgroundClean(src, 'balanced');
+      pushSnapshotAndUpdate((prev) => {
+        const nextForm = structuredClone(prev.formData) as unknown as Record<string, unknown>;
+        nextForm[photoKey] = cleaned;
+        return { ...prev, formData: nextForm as unknown as AnyPosterFormData };
+      });
+      notify({
+        type: 'success',
+        title: 'Background automatically removed',
+        description: 'Clean cutout applied. Drag photo freely to fit inside the frame without cropping.',
+      });
+    } catch (err) {
+      notify({
+        type: 'error',
+        title: 'Background removal failed',
+        description: err instanceof Error ? err.message : 'Unable to process portrait.',
+      });
+    } finally {
+      setRemovingSpeakerBg(false);
+    }
+  };
+
+  const handleSave = async (status: 'draft' | 'final' | 'approved') => {
+    if (!permissions.canCreatePoster) {
+      notify({
+        type: 'warning',
+        title: 'Permission restricted',
+        description: 'Viewers cannot save edits. Ask an Admin for Media Team access.',
+      });
+      return;
+    }
+    setSaving(true);
+    try {
+      const slug =
+        draft.publicShareSlug ||
+        `${draft.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32)}-${draft.id.slice(-5)}`;
+      const saved = await saveDesign({
+        ...draft,
+        status,
+        publicShareSlug: slug,
+      });
+      setDraft(saved);
+      notify({
+        type: 'success',
+        title: status === 'final' ? 'Final poster saved' : 'Draft saved',
+        description: saved.title,
+      });
+    } catch (err) {
+      notify({
+        type: 'error',
+        title: 'Save failed',
+        description: err instanceof Error ? err.message : 'Unable to save design.',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const effectiveHeight =
+    draft.editorConfig.autoResizePage !== false && measuredPosterHeight
+      ? measuredPosterHeight
+      : draft.dimensions.height;
+
+  const effectiveDimensions = {
+    ...draft.dimensions,
+    height: effectiveHeight,
+  };
+
+  const resolvedDownloadDimensions = (() => {
+    switch (downloadSizeMode) {
+      case 'tiktok_live':
+        return DIMENSION_PRESETS.tiktok_live;
+      case 'instagram_portrait':
+        return DIMENSION_PRESETS.instagram_portrait;
+      case 'square_post':
+        return DIMENSION_PRESETS.square_post;
+      case 'landscape_hd':
+        return DIMENSION_PRESETS.landscape_hd;
+      case 'ultra_4k':
+        return {
+          presetId: 'custom' as const,
+          label: 'Ultra HD 4K (2160×3840)',
+          width: 2160,
+          height: 3840,
+        };
+      case 'custom':
+        return {
+          presetId: 'custom' as const,
+          label: `Custom (${customExportWidth}×${customExportHeight})`,
+          width: Math.max(300, customExportWidth),
+          height: Math.max(300, customExportHeight),
+        };
+      default:
+        return effectiveDimensions;
+    }
+  })();
+
+  const describeExportError = (err: unknown): string => {
+    if (err instanceof Error && err.message) return err.message;
+    if (err && typeof err === 'object' && 'type' in err) {
+      return `Export blocked by media asset (${String((err as { type?: unknown }).type)}).`;
+    }
+    return 'Please try again.';
+  };
+
+  const handleExportPng = async () => {
+    if (!exportNodeRef.current) return;
+    setExporting('png');
+    try {
+      await downloadPosterPng(exportNodeRef.current, resolvedDownloadDimensions, draft.title);
+      notify({
+        type: 'success',
+        title: `PNG exported (${resolvedDownloadDimensions.width}×${resolvedDownloadDimensions.height})`,
+      });
+    } catch (err) {
+      notify({
+        type: 'error',
+        title: 'PNG export failed',
+        description: describeExportError(err),
+      });
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const handleExportJpg = async () => {
+    if (!exportNodeRef.current) return;
+    setExporting('jpg');
+    try {
+      await downloadPosterJpg(exportNodeRef.current, resolvedDownloadDimensions, draft.title);
+      notify({
+        type: 'success',
+        title: `JPG exported (${resolvedDownloadDimensions.width}×${resolvedDownloadDimensions.height})`,
+      });
+    } catch (err) {
+      notify({
+        type: 'error',
+        title: 'JPG export failed',
+        description: describeExportError(err),
+      });
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const handleExportPdf = async () => {
+    if (!exportNodeRef.current) return;
+    setExporting('pdf');
+    try {
+      await downloadPosterPdf(exportNodeRef.current, resolvedDownloadDimensions, draft.title);
+      notify({
+        type: 'success',
+        title: `PDF exported (${resolvedDownloadDimensions.width}×${resolvedDownloadDimensions.height})`,
+      });
+    } catch (err) {
+      notify({
+        type: 'error',
+        title: 'PDF export failed',
+        description: describeExportError(err),
+      });
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const handleShare = async () => {
+    if (!exportNodeRef.current) return;
+    const result = await sharePosterNative(
+      exportNodeRef.current,
+      effectiveDimensions,
+      draft.title
+    );
+    if (result === 'unsupported') {
+      handleCopyPublicLink();
+    }
+  };
+
+  const handleCopyPublicLink = async () => {
+    if (!churchSettings.allowPublicShareLinks) {
+      notify({
+        type: 'warning',
+        title: 'Public links disabled',
+        description: 'An Administrator can enable public share links in Settings & Branding.',
+      });
+      return;
+    }
+    const saved = await saveDesign({
+      ...draft,
+      publicShareEnabled: true,
+      publicShareSlug:
+        draft.publicShareSlug ||
+        `${draft.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 28)}-${draft.id.slice(-5)}`,
+    });
+    setDraft(saved);
+    const shareUrl = `${window.location.origin}${window.location.pathname}?share=${saved.publicShareSlug}`;
+    await navigator.clipboard.writeText(shareUrl);
+    notify({
+      type: 'success',
+      title: 'Public share link copied',
+      description: shareUrl,
+    });
+  };
+
+  const scale = Math.min(1, previewWidth / effectiveDimensions.width);
+  const scaledHeight = Math.round(effectiveDimensions.height * scale);
+
+  return (
+    <div className="space-y-4">
+      {/* Top Studio Action Bar */}
+      <div className="bg-white rounded-2xl border border-[#C5CEDB] p-3.5 sm:p-4 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
+          <input
+            type="text"
+            value={draft.title}
+            onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+            className="px-3 py-2 rounded-xl border border-[#C5CEDB] bg-[#F8FAFF] text-sm font-bold text-[#06133D] flex-1 min-w-[200px] focus:outline-none focus:ring-2 focus:ring-[#0754C8]"
+            aria-label="Design title"
+          />
+          <select
+            value={draft.category}
+            onChange={(e) => handleCategorySwitch(e.target.value as PosterCategory)}
+            className="px-3 py-2 rounded-xl border border-[#C5CEDB] bg-white text-xs font-bold text-[#0754C8]"
+            aria-label="Poster category"
+          >
+            {POSTER_CATEGORIES.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.label}
+              </option>
+            ))}
+          </select>
+          {autosaveStatus && (
+            <span className="text-[11px] text-slate-500 inline-flex items-center gap-1">
+              <Check className="w-3.5 h-3.5 text-emerald-600" />
+              {autosaveStatus}
+            </span>
+          )}
+        </div>
+
+        {/* Undo / Redo / Save / Export Actions */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleUndo}
+            disabled={undoStack.length === 0}
+            className="p-2 rounded-xl border border-[#C5CEDB] bg-white hover:bg-[#EAF3FF] text-[#071B57] disabled:opacity-40"
+            title="Undo"
+          >
+            <Undo2 className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={handleRedo}
+            disabled={redoStack.length === 0}
+            className="p-2 rounded-xl border border-[#C5CEDB] bg-white hover:bg-[#EAF3FF] text-[#071B57] disabled:opacity-40"
+            title="Redo"
+          >
+            <Redo2 className="w-4 h-4" />
+          </button>
+
+          {permissions.canCreatePoster && (
+            <>
+              <button
+                type="button"
+                onClick={() => duplicateDesign(draft)}
+                className="px-3 py-2 rounded-xl border border-[#C5CEDB] bg-white hover:bg-[#EAF3FF] text-xs font-semibold text-[#071B57] inline-flex items-center gap-1.5"
+                title="Duplicate poster"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Duplicate</span>
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => handleSave('draft')}
+                className="px-3 py-2 rounded-xl border border-[#C5CEDB] bg-[#EAF3FF] hover:bg-[#DCEAFF] text-xs font-bold text-[#0754C8] inline-flex items-center gap-1.5"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>Save Draft</span>
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => handleSave(permissions.canApproveDesign ? 'approved' : 'final')}
+                className="px-3.5 py-2 rounded-xl bg-[#0754C8] hover:bg-[#071B57] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#F4C542]" />
+                <span>{permissions.canApproveDesign ? 'Save & Approve' : 'Save Final'}</span>
+              </button>
+            </>
+          )}
+
+          <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[#C5CEDB] bg-[#F8FAFF]">
+            <label className="text-[11px] font-bold text-[#071B57]">Download Size:</label>
+            <select
+              value={downloadSizeMode}
+              onChange={(e) =>
+                setDownloadSizeMode(e.target.value as typeof downloadSizeMode)
+              }
+              aria-label="Download export size"
+              className="text-xs font-bold text-[#0754C8] bg-white border border-[#C5CEDB] rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-[#0754C8]"
+            >
+              <option value="canvas">1080×1920 Display Size</option>
+              <option value="tiktok_live">1080×1920 (9:16 Status/Live)</option>
+              <option value="instagram_portrait">1080×1350 (4:5 Feed)</option>
+              <option value="square_post">1080×1080 (1:1 Square)</option>
+              <option value="landscape_hd">1920×1080 (16:9 Screen)</option>
+              <option value="ultra_4k">2160×3840 (Ultra 4K)</option>
+              <option value="custom">Custom Dimensions...</option>
+            </select>
+            {downloadSizeMode === 'custom' && (
+              <div className="flex items-center gap-1">
+                <input
+                  type="number"
+                  min={300}
+                  max={4000}
+                  value={customExportWidth}
+                  onChange={(e) => setCustomExportWidth(Number(e.target.value) || 1080)}
+                  aria-label="Custom download width"
+                  className="w-16 px-1.5 py-0.5 text-xs font-bold border border-[#C5CEDB] rounded-md bg-white text-[#06133D]"
+                />
+                <span className="text-xs font-bold text-slate-400">×</span>
+                <input
+                  type="number"
+                  min={300}
+                  max={5000}
+                  value={customExportHeight}
+                  onChange={(e) => setCustomExportHeight(Number(e.target.value) || 1920)}
+                  aria-label="Custom download height"
+                  className="w-16 px-1.5 py-0.5 text-xs font-bold border border-[#C5CEDB] rounded-md bg-white text-[#06133D]"
+                />
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            disabled={exporting !== null}
+            onClick={handleExportPng}
+            className="px-3.5 py-2 rounded-xl bg-[#071B57] hover:bg-[#06133D] text-white text-xs font-bold inline-flex items-center gap-1.5"
+          >
+            <Download className="w-3.5 h-3.5 text-[#F4C542]" />
+            <span>{exporting === 'png' ? 'Rendering...' : 'PNG Image'}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={exporting !== null}
+            onClick={handleExportJpg}
+            className="px-3.5 py-2 rounded-xl bg-[#F4C542] hover:bg-[#eab82f] text-[#06133D] text-xs font-bold inline-flex items-center gap-1.5"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>{exporting === 'jpg' ? 'Rendering...' : 'JPG Image'}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={exporting !== null}
+            onClick={handleExportPdf}
+            className="px-2.5 py-2 rounded-xl border border-[#C5CEDB] bg-white hover:bg-[#EAF3FF] text-[#071B57] text-xs font-semibold inline-flex items-center gap-1"
+            title="Optional PDF export"
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>{exporting === 'pdf' ? '...' : 'PDF'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="p-2 rounded-xl border border-[#C5CEDB] bg-white hover:bg-[#EAF3FF] text-[#071B57]"
+            title="Print poster"
+          >
+            <Printer className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={handleShare}
+            className="p-2 rounded-xl border border-[#C5CEDB] bg-white hover:bg-[#EAF3FF] text-[#071B57]"
+            title="Share poster"
+          >
+            <Share2 className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={handleCopyPublicLink}
+            className="p-2 rounded-xl border border-[#C5CEDB] bg-white hover:bg-[#EAF3FF] text-[#071B57]"
+            title="Copy public view link"
+          >
+            <LinkIcon className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Split-Screen Studio: Left Form/Editor | Right Live Preview */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* LEFT SIDE: Dynamic Form + Advanced Editor Controls */}
+        <div className="lg:col-span-5 bg-white rounded-2xl border border-[#C5CEDB] shadow-xs overflow-hidden">
+          <div className="grid grid-cols-2 border-b border-[#C5CEDB] bg-[#F8FAFF]">
+            <button
+              type="button"
+              onClick={() => setTab('content')}
+              className={`py-3 text-xs font-bold flex items-center justify-center gap-2 border-b-2 transition ${
+                tab === 'content'
+                  ? 'border-[#0754C8] text-[#0754C8] bg-white'
+                  : 'border-transparent text-slate-500 hover:text-[#06133D]'
+              }`}
+            >
+              <FileText className="w-4 h-4" />
+              <span>Poster Content Form</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('design')}
+              className={`py-3 text-xs font-bold flex items-center justify-center gap-2 border-b-2 transition ${
+                tab === 'design'
+                  ? 'border-[#0754C8] text-[#0754C8] bg-white'
+                  : 'border-transparent text-slate-500 hover:text-[#06133D]'
+              }`}
+            >
+              <Sliders className="w-4 h-4" />
+              <span>Design &amp; Layout Editor</span>
+            </button>
+          </div>
+
+          <div className="p-4 sm:p-5 max-h-[75vh] overflow-y-auto">
+            {tab === 'content' ? (
+              <CategoryForms
+                category={draft.category}
+                data={draft.formData}
+                onChange={(nextData) =>
+                  pushSnapshotAndUpdate((prev) => ({ ...prev, formData: nextData }))
+                }
+                framing={draft.editorConfig.speakerFraming}
+                onFramingChange={(nextFraming) =>
+                  pushSnapshotAndUpdate((prev) => ({
+                    ...prev,
+                    editorConfig: {
+                      ...prev.editorConfig,
+                      speakerFraming: nextFraming,
+                    },
+                  }))
+                }
+              />
+            ) : (
+              <EditorControls
+                templateId={draft.templateId}
+                onTemplateChange={handleTemplateSwitch}
+                dimensions={draft.dimensions}
+                onDimensionsChange={(dim) =>
+                  pushSnapshotAndUpdate((prev) => ({ ...prev, dimensions: dim }))
+                }
+                config={draft.editorConfig}
+                onConfigChange={(cfg) =>
+                  pushSnapshotAndUpdate((prev) => ({ ...prev, editorConfig: cfg }))
+                }
+                onResetToTemplate={() =>
+                  pushSnapshotAndUpdate((prev) => ({
+                    ...prev,
+                    editorConfig: structuredClone(currentTemplate.defaultConfig),
+                    dimensions: structuredClone(
+                      DIMENSION_PRESETS[currentTemplate.recommendedDimensions]
+                    ),
+                  }))
+                }
+              />
+            )}
+          </div>
+        </div>
+
+        {/* RIGHT SIDE: Live Preview + Auto Layout Engine Diagnostics */}
+        <div className="lg:col-span-7 space-y-4 lg:sticky lg:top-20">
+          {/* Auto-Layout Engine Diagnostics Bar */}
+          <div className="bg-white rounded-2xl border border-[#C5CEDB] p-4 shadow-xs space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#EAF3FF] text-[#0754C8] text-[11px] font-bold">
+                  Auto-Layout Engine Active
+                </span>
+                <span className="text-xs text-slate-600">
+                  Density: <strong>{autoLayout.densityScore}%</strong> • Font Scale:{' '}
+                  <strong>{Math.round(autoLayout.computedFontScale * 100)}%</strong>
+                </span>
+              </div>
+              <span className="text-xs font-semibold text-[#071B57]">
+                {effectiveDimensions.label} ({effectiveDimensions.width}×{effectiveDimensions.height}px)
+              </span>
+            </div>
+
+            {autoLayout.warnings.length > 0 && (
+              <div className="space-y-1.5">
+                {autoLayout.warnings.map((w, i) => (
+                  <div
+                    key={i}
+                    className={`p-2.5 rounded-xl border text-xs flex items-start gap-2 ${
+                      w.severity === 'warning'
+                        ? 'bg-amber-50 border-[#F4C542] text-amber-950'
+                        : 'bg-[#EAF3FF]/70 border-[#C5CEDB] text-[#071B57]'
+                    }`}
+                  >
+                    <AlertTriangle
+                      className={`w-4 h-4 shrink-0 mt-0.5 ${
+                        w.severity === 'warning' ? 'text-amber-600' : 'text-[#0754C8]'
+                      }`}
+                    />
+                    <div>
+                      <p className="font-bold">{w.message}</p>
+                      <p className="opacity-85 mt-0.5">{w.suggestion}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Scaled Live Canvas (Supports Drop-Image & Drag-to-Fit Photo) */}
+          <div
+            ref={previewWrapRef}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              const file = e.dataTransfer.files?.[0];
+              if (file && file.type.startsWith('image/')) {
+                e.preventDefault();
+                handleDropPhotoFile(file);
+              }
+            }}
+            className="bg-[#DCE6F7] rounded-2xl border border-[#C5CEDB] p-3 sm:p-5 flex justify-center items-start overflow-hidden shadow-inner"
+          >
+            <div
+              style={{
+                width: Math.round(effectiveDimensions.width * scale),
+                height: scaledHeight,
+              }}
+              className="relative shadow-2xl rounded-lg overflow-hidden bg-white"
+            >
+              <div
+                ref={livePosterInnerRef}
+                style={{
+                  width: draft.dimensions.width,
+                  transform: `scale(${scale})`,
+                  transformOrigin: 'top left',
+                }}
+              >
+                <PosterRenderer
+                  category={draft.category}
+                  layoutVariant={currentTemplate.layoutVariant}
+                  dimensions={draft.dimensions}
+                  formData={draft.formData}
+                  editorConfig={draft.editorConfig}
+                  autoLayout={autoLayout}
+                  officialLogoUrl={churchSettings.officialLogoUrl}
+                  churchName={churchSettings.churchName}
+                  onFramingChange={(nextFraming) =>
+                    setDraft((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            editorConfig: {
+                              ...prev.editorConfig,
+                              speakerFraming: nextFraming,
+                            },
+                          }
+                        : prev
+                    )
+                  }
+                  onImageDrop={handleDropPhotoFile}
+                  onAutoRemoveBg={handleAutoRemoveSpeakerBg}
+                  removingBg={removingSpeakerBg}
+                  onLogoOffsetChange={(logoOffsetX, logoOffsetY) =>
+                    setDraft((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            editorConfig: {
+                              ...prev.editorConfig,
+                              logoOffsetX,
+                              logoOffsetY,
+                            },
+                          }
+                        : prev
+                    )
+                  }
+                  onCustomFieldOffsetChange={(fieldId, offsetX, offsetY) =>
+                    setDraft((prev) => {
+                      if (!prev) return prev;
+                      const extras = prev.formData as unknown as {
+                        customFields?: Array<{ id: string; offsetX?: number; offsetY?: number }>;
+                      };
+                      const nextFields = (extras.customFields ?? []).map((cf) =>
+                        cf.id === fieldId ? { ...cf, offsetX, offsetY } : cf
+                      );
+                      return {
+                        ...prev,
+                        formData: {
+                          ...prev.formData,
+                          customFields: nextFields,
+                        } as AnyPosterFormData,
+                      };
+                    })
+                  }
+                  onCustomSectionOffsetChange={(secId, offsetX, offsetY) =>
+                    setDraft((prev) => {
+                      if (!prev) return prev;
+                      const extras = prev.formData as unknown as {
+                        customSections?: Array<{ id: string; offsetX?: number; offsetY?: number }>;
+                      };
+                      const nextSections = (extras.customSections ?? []).map((sec) =>
+                        sec.id === secId ? { ...sec, offsetX, offsetY } : sec
+                      );
+                      return {
+                        ...prev,
+                        formData: {
+                          ...prev.formData,
+                          customSections: nextSections,
+                        } as AnyPosterFormData,
+                      };
+                    })
+                  }
+                  onGuestsOffsetChange={(guestsOffsetX, guestsOffsetY) =>
+                    setDraft((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            formData: {
+                              ...prev.formData,
+                              guestsOffsetX,
+                              guestsOffsetY,
+                            } as AnyPosterFormData,
+                          }
+                        : prev
+                    )
+                  }
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Off-screen / Print-ready Full Resolution DOM Node for Exact PNG/PDF Export */}
+      <div
+        id="sdf-poster-print-root"
+        aria-hidden="true"
+        className="fixed -left-[99999px] top-0 pointer-events-none"
+      >
+        <div ref={exportNodeRef}>
+          <PosterRenderer
+            category={draft.category}
+            layoutVariant={currentTemplate.layoutVariant}
+            dimensions={effectiveDimensions}
+            formData={draft.formData}
+            editorConfig={draft.editorConfig}
+            autoLayout={autoLayout}
+            officialLogoUrl={churchSettings.officialLogoUrl}
+            churchName={churchSettings.churchName}
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
