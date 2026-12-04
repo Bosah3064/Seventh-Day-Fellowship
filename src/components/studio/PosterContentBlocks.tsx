@@ -922,6 +922,20 @@ export const PosterLogoSlot: React.FC<{
   );
 };
 
+export function dedupeEyebrowLabel(
+  superTitle: string | undefined,
+  churchName: string | undefined,
+  fallbackLabel: string
+): string {
+  const norm = (s?: string) => (s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const st = norm(superTitle);
+  const cn = norm(churchName || 'Seventh Day Fellowship');
+  if (!st || st === cn || st.includes('seventh day fellowship')) {
+    return fallbackLabel;
+  }
+  return (superTitle || '').trim();
+}
+
 export const PosterBrandFooter: React.FC<{
   churchName: string;
   platform?: string;
@@ -941,65 +955,62 @@ export const PosterBrandFooter: React.FC<{
   compact = false,
   palette,
 }) => {
-  const hostName = (churchName || 'SEVENTH DAY FELLOWSHIP').toUpperCase();
-  const handle =
-    platform && platform.includes('@')
-      ? platform
-      : '@SeventhDayFellowship';
+  const hostName = (churchName || 'SEVENTH DAY FELLOWSHIP').trim();
+  const handleMatch = platform?.match(/@[\w.]+/);
+  const handle = handleMatch ? handleMatch[0] : '@SeventhDayFellowship';
+  const showTagline =
+    footerNote &&
+    footerNote.trim().toLowerCase() !== hostName.toLowerCase() &&
+    footerNote.trim() !== dateOrTime?.trim();
 
   const bgGradient = palette
-    ? `linear-gradient(90deg, ${palette.primaryDeep} 0%, ${palette.primaryMid} 50%, ${palette.primaryDeep} 100%)`
+    ? palette.light
+      ? `linear-gradient(90deg, ${palette.primaryDeep} 0%, ${palette.primaryMid} 100%)`
+      : 'linear-gradient(90deg, rgba(4,12,42,0.88) 0%, rgba(7,27,87,0.82) 50%, rgba(4,12,42,0.88) 100%)'
     : lightSurface
     ? 'linear-gradient(90deg, #071B57 0%, #0754C8 100%)'
-    : 'linear-gradient(90deg, #040C2A 0%, #071B57 50%, #040C2A 100%)';
+    : 'linear-gradient(90deg, rgba(4,12,42,0.88) 0%, rgba(7,27,87,0.82) 50%, rgba(4,12,42,0.88) 100%)';
 
   const borderCol = palette
     ? palette.light
       ? palette.primaryBright
-      : `${palette.borderTint}AA`
+      : 'rgba(244, 197, 66, 0.35)'
     : lightSurface
     ? '#0754C8'
-    : 'rgba(197, 206, 219, 0.65)';
+    : 'rgba(244, 197, 66, 0.32)';
 
   return (
     <div
       style={{ background: bgGradient, borderColor: borderCol }}
-      className="rounded-2xl border-2 text-white shadow-xl overflow-hidden"
+      className="rounded-2xl border backdrop-blur-md text-white shadow-lg overflow-hidden"
     >
-      {footerNote && !compact && (
-        <div className="px-6 py-2 bg-white/10 border-b border-white/15 text-center">
-          <p className="text-base font-bold text-[#EAF3FF] leading-snug">{footerNote}</p>
-        </div>
-      )}
-      <div className="px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-col text-left">
+      <div
+        className={`${
+          compact ? 'px-5 py-2.5' : 'px-6 py-3'
+        } flex flex-wrap items-center justify-between gap-2.5`}
+      >
+        <div className="flex items-center gap-2.5 text-left min-w-0">
           <span
-            style={{ fontFamily: '"Cinzel", Georgia, serif', color: accentColor }}
-            className="text-xl font-extrabold uppercase tracking-[0.14em]"
-          >
-            {hostName}
-          </span>
+            className="w-2 h-2 rounded-full shrink-0"
+            style={{ backgroundColor: accentColor, boxShadow: `0 0 8px ${accentColor}` }}
+          />
           <span
             style={{ fontFamily: '"Montserrat", "Plus Jakarta Sans", sans-serif' }}
-            className="text-sm font-bold text-[#DCE7F9] uppercase tracking-wider mt-0.5"
+            className="text-xs sm:text-[13px] font-bold text-[#DCE7F9] tracking-wide truncate"
           >
-            {dateOrTime || 'Worship • Grow • Serve • All Are Welcome'}
+            {showTagline ? footerNote : 'Worship • Grow • Serve • All Are Welcome'}
           </span>
         </div>
 
-        <div className="inline-flex items-center gap-3 px-4 py-2 rounded-2xl bg-[#050914] border-2 border-[#F4C542] shadow-lg">
-          <BrandTikTokIcon size={22} badge />
-          <div className="text-left leading-tight">
-            <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#25F4EE] shadow-[0_0_6px_#25F4EE]" />
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#25F4EE]">
-                Live on TikTok
-              </p>
-            </div>
-            <p className="text-sm font-extrabold text-[#F4C542] tracking-wide">
-              {hostName} • {handle}
-            </p>
-          </div>
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#040919]/90 border border-[#F4C542]/70 shadow-sm shrink-0">
+          <BrandTikTokIcon size={16} badge />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#25F4EE] shadow-[0_0_6px_#25F4EE]" />
+          <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#25F4EE]">
+            Live
+          </span>
+          <span className="text-xs font-extrabold text-[#F4C542] tracking-wide">
+            {handle}
+          </span>
         </div>
       </div>
     </div>
@@ -1015,27 +1026,41 @@ export const PosterEventDateSection: React.FC<{
 }> = ({ date, time, platform, palette, fontSize = 20 }) => {
   if (!date && !time) return null;
   const badge = extractCalendarBadge(date || '');
+  const darkSurface = !palette.light;
 
   return (
     <div
-      className="rounded-2xl bg-white/95 text-[#06133D] border-2 px-4 py-2.5 shadow-md flex items-center justify-between gap-3 text-left"
-      style={{ borderColor: palette.borderTint }}
+      className={`rounded-2xl border px-4 py-2.5 shadow-lg flex items-center justify-between gap-3 text-left ${
+        darkSurface
+          ? 'bg-[#081C54]/82 backdrop-blur-md text-white'
+          : 'bg-white/96 text-[#06133D]'
+      }`}
+      style={{
+        borderColor: darkSurface ? 'rgba(244, 197, 66, 0.36)' : palette.borderTint,
+      }}
     >
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center gap-3.5 min-w-0">
         {badge ? (
           <div
-            className="w-12 h-12 rounded-xl overflow-hidden border-2 flex flex-col items-center justify-center shrink-0 shadow-xs bg-white"
-            style={{ borderColor: palette.primaryMid }}
+            className={`w-12 h-12 rounded-xl overflow-hidden border flex flex-col items-center justify-center shrink-0 shadow-xs ${
+              darkSurface ? 'bg-[#041136]' : 'bg-white'
+            }`}
+            style={{
+              borderColor: darkSurface ? 'rgba(244, 197, 66, 0.55)' : palette.primaryMid,
+            }}
           >
             <span
-              className="w-full text-center text-[10px] font-extrabold uppercase tracking-wider text-white py-0.5 leading-none"
-              style={{ backgroundColor: palette.primaryMid }}
+              className="w-full text-center text-[10px] font-extrabold uppercase tracking-wider py-0.5 leading-none"
+              style={{
+                backgroundColor: darkSurface ? '#F4C542' : palette.primaryMid,
+                color: darkSurface ? '#06133D' : '#FFFFFF',
+              }}
             >
               {badge.month}
             </span>
             <span
               className="text-base font-black leading-tight mt-0.5"
-              style={{ color: palette.primaryDeep }}
+              style={{ color: darkSurface ? '#FFFFFF' : palette.primaryDeep }}
             >
               {badge.day}
             </span>
@@ -1052,8 +1077,11 @@ export const PosterEventDateSection: React.FC<{
         <div className="min-w-0">
           {date && (
             <p
-              style={{ fontSize: Math.max(14, fontSize), color: palette.primaryDeep }}
-              className="font-extrabold uppercase leading-tight truncate"
+              style={{
+                fontSize: Math.max(14, fontSize),
+                color: darkSurface ? '#FFFFFF' : palette.primaryDeep,
+              }}
+              className="font-extrabold uppercase leading-tight tracking-wide truncate"
             >
               {date}
             </p>
@@ -1061,8 +1089,11 @@ export const PosterEventDateSection: React.FC<{
           <div className="flex flex-wrap items-center gap-2 mt-0.5">
             {time && (
               <span
-                style={{ fontSize: Math.max(12, Math.round(fontSize * 0.8)), color: palette.primaryBright }}
-                className="font-bold inline-flex items-center gap-1"
+                style={{
+                  fontSize: Math.max(12, Math.round(fontSize * 0.82)),
+                  color: darkSurface ? '#F4C542' : palette.primaryBright,
+                }}
+                className="font-bold inline-flex items-center gap-1.5"
               >
                 <Clock className="w-3.5 h-3.5 shrink-0" />
                 <span>{time}</span>
@@ -1070,8 +1101,10 @@ export const PosterEventDateSection: React.FC<{
             )}
             {platform && (
               <span
-                style={{ fontSize: Math.max(11, Math.round(fontSize * 0.72)) }}
-                className="font-semibold text-slate-600 truncate"
+                style={{ fontSize: Math.max(11, Math.round(fontSize * 0.74)) }}
+                className={`font-semibold truncate ${
+                  darkSurface ? 'text-[#C5CEDB]' : 'text-slate-600'
+                }`}
               >
                 • {platform}
               </span>
@@ -1081,9 +1114,13 @@ export const PosterEventDateSection: React.FC<{
       </div>
 
       <span
-        className="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider shrink-0 text-[#06133D] bg-[#F4C542]"
+        className={`px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-[0.16em] shrink-0 ${
+          darkSurface
+            ? 'bg-[#F4C542]/18 text-[#F4C542] border border-[#F4C542]/45'
+            : 'bg-[#0754C8] text-white'
+        }`}
       >
-        Event Date
+        Schedule
       </span>
     </div>
   );
@@ -1207,7 +1244,7 @@ export const PosterExecutiveHeader: React.FC<{
           style={{ fontFamily: '"Montserrat", "Plus Jakarta Sans", sans-serif' }}
           className="text-[14px] font-extrabold uppercase tracking-[0.26em] text-[#F4C542]"
         >
-          ✦ {badgeText || superTitle || 'SEVENTH DAY FELLOWSHIP'} ✦
+          ✦ {badgeText || dedupeEyebrowLabel(superTitle, undefined, 'WORSHIP • GROW • SERVE')} ✦
         </span>
         <span className="h-[2px] w-14 bg-gradient-to-l from-transparent to-[#F4C542]" />
       </div>

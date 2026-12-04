@@ -22,6 +22,7 @@ import {
   computeAdaptivePhotoSize,
   computeScaledText,
   CustomSectionsStack,
+  dedupeEyebrowLabel,
   DraggablePosterBlock,
   FramedSpeakerPhoto,
   getBackgroundCss,
@@ -2441,7 +2442,7 @@ export const MorningMannaLayout: React.FC<SpecialtyLayoutProps> = ({
       )}
 
       <PosterExecutiveHeader
-        superTitle={c.superTitle}
+        superTitle={dedupeEyebrowLabel(c.superTitle, churchName, 'DAILY DEVOTIONAL')}
         badgeText="MORNING MANNA • DAILY DEVOTIONAL"
         title={c.title}
         subtitle={c.subtitle}
@@ -2454,27 +2455,36 @@ export const MorningMannaLayout: React.FC<SpecialtyLayoutProps> = ({
 
       {c.bibleQuote && (
         <div
-          className="relative z-10 rounded-3xl border-2 p-5 shadow-lg text-center space-y-1.5 bg-white/96 text-[#06133D]"
-          style={{ borderColor: light ? `${pal.primaryBright}44` : pal.borderTint }}
+          className={`relative z-10 rounded-3xl border px-6 py-4 shadow-lg text-center space-y-1.5 overflow-hidden ${
+            light
+              ? 'bg-white/96 text-[#06133D]'
+              : 'bg-[#081C54]/78 backdrop-blur-md text-white'
+          }`}
+          style={{ borderColor: light ? `${pal.primaryBright}44` : `${accent}55` }}
         >
           {c.bibleRef && (
             <p
-              style={{ fontSize: px(20, 14), color: pal.primaryBright }}
-              className="font-extrabold uppercase tracking-wider"
+              style={{ fontSize: px(16, 12), color: light ? pal.primaryBright : accent }}
+              className="font-extrabold uppercase tracking-[0.22em]"
             >
               {c.bibleRef}
             </p>
           )}
           <p
             style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: px(32, 20) }}
-            className="italic font-bold text-[#06133D] leading-snug"
+            className={`italic font-bold leading-snug ${light ? 'text-[#06133D]' : 'text-white'}`}
           >
-            {c.bibleQuote}
+            &ldquo;{c.bibleQuote.replace(/^["“]|["”]$/g, '')}&rdquo;
           </p>
         </div>
       )}
 
-      <div className="relative z-10 rounded-3xl bg-white/95 border-2 p-5 shadow-lg flex items-center gap-5 text-[#06133D]" style={{ borderColor: pal.borderTint }}>
+      <div
+        className={`relative z-10 rounded-3xl border p-5 shadow-lg flex items-center gap-5 ${
+          light ? 'bg-white/95 text-[#06133D]' : 'bg-[#081C54]/82 backdrop-blur-md text-white'
+        }`}
+        style={{ borderColor: light ? pal.borderTint : `${accent}55` }}
+      >
         <FramedSpeakerPhoto
           src={c.speakerPhoto}
           alt={c.speakerName || 'Guest Speaker'}
@@ -2490,16 +2500,22 @@ export const MorningMannaLayout: React.FC<SpecialtyLayoutProps> = ({
         />
         <div className="text-left">
           <p
-            style={{ fontSize: px(16, 12), color: pal.primaryBright }}
-            className="font-extrabold uppercase tracking-widest"
+            style={{ fontSize: px(14, 11), color: light ? pal.primaryBright : accent }}
+            className="font-extrabold uppercase tracking-[0.2em]"
           >
             Guest Minister
           </p>
-          <p style={{ fontSize: px(32, 20) }} className="font-extrabold text-[#06133D] mt-0.5">
+          <p
+            style={{ fontFamily: fontHeading, fontSize: px(32, 20) }}
+            className={`font-extrabold mt-0.5 ${light ? 'text-[#06133D]' : 'text-white'}`}
+          >
             {c.speakerName}
           </p>
-          <p style={{ fontSize: px(19, 13) }} className="font-semibold text-slate-600 mt-1">
-            {c.superTitle}
+          <p
+            style={{ fontSize: px(17, 13) }}
+            className={`font-semibold mt-1 ${light ? 'text-slate-600' : 'text-[#C5CEDB]'}`}
+          >
+            {dedupeEyebrowLabel(c.superTitle, churchName, 'Morning Manna Speaker')}
           </p>
         </div>
       </div>
@@ -3171,87 +3187,134 @@ export const TikTokLiveNeonLayout: React.FC<SpecialtyLayoutProps> = ({
       }`}
     >
       <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1080 1920" preserveAspectRatio="none">
-        <circle cx="540" cy="460" r="370" fill="none" stroke="#25F4EE" strokeOpacity="0.24" strokeWidth="4" />
-        <circle cx="540" cy="460" r="410" fill="none" stroke="#FE2C55" strokeOpacity="0.2" strokeWidth="3" />
-        <rect x="26" y="26" width="1028" height="1868" rx="36" fill="none" stroke={pal.borderTint} strokeOpacity="0.35" strokeWidth="2.5" />
+        <defs>
+          <radialGradient id="sdfBroadcastAura" cx="50%" cy="29%" r="42%">
+            <stop offset="0%" stopColor={accent} stopOpacity="0.22" />
+            <stop offset="55%" stopColor="#25F4EE" stopOpacity="0.08" />
+            <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="1080" height="1920" fill="url(#sdfBroadcastAura)" />
+        <circle cx="540" cy="520" r="330" fill="none" stroke="#25F4EE" strokeOpacity="0.18" strokeWidth="2.5" strokeDasharray="10 10" />
+        <circle cx="540" cy="520" r="395" fill="none" stroke={accent} strokeOpacity="0.16" strokeWidth="2" />
+        <rect x="28" y="28" width="1024" height="1864" rx="34" fill="none" stroke={pal.borderTint} strokeOpacity="0.28" strokeWidth="2" />
       </svg>
 
       {editorConfig.logoPlacement !== 'bottom-center' && (
-        <div className="relative z-10 flex items-center justify-between gap-3">
+        <div className="relative z-10 flex items-center justify-between gap-3 pb-1 border-b border-white/10">
           <PosterLogoSlot
             logoSrc={logoSrc}
             churchName={churchName}
             config={editorConfig}
-            baseSize={114}
+            baseSize={106}
             onLogoOffsetChange={onLogoOffsetChange}
           />
-          <span
-            className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#FE2C55] text-white font-extrabold uppercase tracking-widest shadow-lg shrink-0"
-            style={{ fontSize: px(16, 12) }}
-          >
-            <span className="w-2.5 h-2.5 rounded-full bg-white" />
-            LIVE BROADCAST
-          </span>
+          <div className="flex flex-col items-end gap-1.5 shrink-0">
+            <span
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FE2C55] text-white font-extrabold uppercase tracking-[0.18em] shadow-lg"
+              style={{ fontSize: px(14, 11) }}
+            >
+              <span className="w-2 h-2 rounded-full bg-white shadow-[0_0_8px_#FFFFFF]" />
+              LIVE BROADCAST
+            </span>
+            <span
+              className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#061642]/80 border border-[#25F4EE]/55 text-[#25F4EE] font-bold tracking-wide"
+              style={{ fontSize: px(13, 10) }}
+            >
+              <BrandTikTokIcon size={13} badge />
+              {c.platform?.match(/@[\w.]+/)?.[0] || '@SeventhDayFellowship'}
+            </span>
+          </div>
         </div>
       )}
 
-      {/* LIVE Broadcast Badge */}
-      <div className="relative z-10 flex items-center justify-center gap-3">
-        <span
-          className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#071B57] border-2 border-[#25F4EE] text-[#25F4EE] font-extrabold shadow"
-          style={{ fontSize: px(18, 13) }}
-        >
-          <BrandTikTokIcon size={18} badge />
-          @SeventhDayFellowship
-        </span>
-      </div>
-
-      {/* Prominent Glowing Portrait */}
-      <div className="relative z-10 flex flex-col items-center gap-3 py-1">
-        <FramedSpeakerPhoto
-          src={c.speakerPhoto}
-          alt={c.speakerName || 'Guest Minister'}
-          framing={editorConfig.speakerFraming}
-          sizePx={computeAdaptivePhotoSize(390, editorConfig.speakerFraming, autoLayout, dimensions)}
-          borderColor={accent}
-          backdropGradient={pal.photoBackdrop}
-          fallbackInitials={c.speakerName}
-          onFramingChange={onFramingChange}
-          onImageDrop={onImageDrop}
-          onAutoRemoveBg={onAutoRemoveBg}
-          removingBg={removingBg}
-        />
-        {c.speakerName && (
+      {/* Prominent Glowing Studio Portrait + Overlapping Nameplate */}
+      <div className="relative z-10 flex flex-col items-center pt-2 pb-1">
+        <div className="relative flex flex-col items-center">
           <div
-            className="px-8 py-2.5 rounded-full border-2 border-[#F4C542] shadow-xl text-white"
-            style={{ background: pal.bannerGradient }}
+            className="p-2 rounded-full"
+            style={{
+              background: `linear-gradient(135deg, ${accent}66 0%, rgba(37,244,238,0.28) 50%, ${accent}66 100%)`,
+              boxShadow: `0 18px 48px rgba(0,0,0,0.45), 0 0 36px ${accent}33`,
+            }}
           >
-            <p style={{ fontSize: px(28, 17) }} className="font-extrabold">
-              {c.speakerName}
-            </p>
+            <FramedSpeakerPhoto
+              src={c.speakerPhoto}
+              alt={c.speakerName || 'Guest Minister'}
+              framing={editorConfig.speakerFraming}
+              sizePx={computeAdaptivePhotoSize(430, editorConfig.speakerFraming, autoLayout, dimensions)}
+              borderColor={accent}
+              backdropGradient={pal.photoBackdrop}
+              fallbackInitials={c.speakerName}
+              onFramingChange={onFramingChange}
+              onImageDrop={onImageDrop}
+              onAutoRemoveBg={onAutoRemoveBg}
+              removingBg={removingBg}
+            />
           </div>
-        )}
+          {c.speakerName && (
+            <div
+              className="-mt-6 relative z-20 px-8 py-2 rounded-full border-2 shadow-2xl text-white flex flex-col items-center"
+              style={{
+                borderColor: accent,
+                background: light
+                  ? pal.bannerGradient
+                  : 'linear-gradient(90deg, #06133D 0%, #0A2E7A 50%, #06133D 100%)',
+              }}
+            >
+              <span
+                style={{ fontSize: px(11, 9), color: accent }}
+                className="font-extrabold uppercase tracking-[0.24em] leading-none mb-0.5"
+              >
+                Featured Minister
+              </span>
+              <p
+                style={{ fontFamily: fontHeading, fontSize: px(28, 17) }}
+                className="font-extrabold leading-tight"
+              >
+                {c.speakerName}
+              </p>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Main Title & Theme */}
-      <div className="relative z-10 text-center space-y-2">
-        <p style={{ fontSize: px(19, 13), color: accent }} className="font-extrabold uppercase tracking-[0.22em]">
-          {c.superTitle}
-        </p>
+      {/* Main Title & Theme (Zero Redundant Church Name Repeat) */}
+      <div className="relative z-10 text-center space-y-2 px-3">
+        <div className="flex items-center justify-center gap-3">
+          <span
+            className="h-[1.5px] w-14 rounded-full"
+            style={{ background: `linear-gradient(90deg, transparent, ${accent})` }}
+          />
+          <p
+            style={{ fontSize: px(16, 12), color: accent }}
+            className="font-extrabold uppercase tracking-[0.26em]"
+          >
+            {dedupeEyebrowLabel(c.superTitle, churchName, 'Morning Devotional')}
+          </p>
+          <span
+            className="h-[1.5px] w-14 rounded-full"
+            style={{ background: `linear-gradient(270deg, transparent, ${accent})` }}
+          />
+        </div>
         <h1
           style={{
             fontFamily: fontHeading,
-            fontSize: Math.round(px(64, 32) * autoLayout.headerScale),
+            fontSize: Math.round(px(72, 34) * autoLayout.headerScale),
             ...getHeadlineStyleProps(editorConfig),
           }}
-          className="font-extrabold leading-tight uppercase"
+          className="font-black leading-[1.03] uppercase tracking-wide drop-shadow-[0_6px_18px_rgba(0,0,0,0.45)]"
         >
           {c.title}
         </h1>
         {c.subtitle && (
           <p
-            style={{ fontSize: px(27, 16), color: light ? '#0754C8' : '#EAF3FF' }}
-            className="font-bold"
+            style={{
+              fontFamily: '"Cormorant Garamond", "Playfair Display", Georgia, serif',
+              fontSize: px(32, 18),
+              color: light ? '#0754C8' : '#FDE68A',
+            }}
+            className="italic font-bold leading-snug"
           >
             {c.subtitle}
           </p>
@@ -3266,19 +3329,32 @@ export const TikTokLiveNeonLayout: React.FC<SpecialtyLayoutProps> = ({
 
       {c.bibleQuote && (
         <div
-          className={`relative z-10 rounded-3xl border-2 px-6 py-4 text-center ${
+          className={`relative z-10 rounded-3xl border px-7 py-5 text-center overflow-hidden ${
             light
-              ? 'bg-white/95 border-[#0754C8]/40 text-[#06133D] shadow'
-              : 'bg-white/10 backdrop-blur-xs border-[#F4C542]/60 text-white'
+              ? 'bg-white/95 border-[#0754C8]/40 text-[#06133D] shadow-md'
+              : 'bg-[#081C54]/76 backdrop-blur-md border-[#F4C542]/42 text-white shadow-xl'
           }`}
         >
+          <span
+            aria-hidden="true"
+            style={{ fontFamily: '"Playfair Display", Georgia, serif', color: accent }}
+            className="pointer-events-none absolute -top-3 left-4 text-7xl font-black opacity-20 leading-none select-none"
+          >
+            &ldquo;
+          </span>
           {c.bibleRef && (
-            <p style={{ fontSize: px(18, 13), color: accent }} className="font-extrabold uppercase tracking-wider mb-1">
+            <span
+              style={{ fontSize: px(15, 11), color: light ? '#0754C8' : accent }}
+              className="inline-block px-3.5 py-0.5 rounded-full bg-white/8 border border-[#F4C542]/35 font-extrabold uppercase tracking-[0.22em] mb-2"
+            >
               {c.bibleRef}
-            </p>
+            </span>
           )}
-          <p style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: px(30, 18) }} className="italic font-semibold">
-            {c.bibleQuote}
+          <p
+            style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: px(31, 18) }}
+            className="italic font-semibold leading-relaxed relative z-10"
+          >
+            &ldquo;{c.bibleQuote.replace(/^["“]|["”]$/g, '')}&rdquo;
           </p>
         </div>
       )}
@@ -4861,8 +4937,8 @@ export const WidescreenBroadcastCoverLayout: React.FC<SpecialtyLayoutProps> = ({
 
       {/* Royal Broadcast Sermon Banner */}
       <PosterExecutiveHeader
-        superTitle={c.superTitle}
-        badgeText={`${c.superTitle} • LIVESTREAM WORSHIP`}
+        superTitle={dedupeEyebrowLabel(c.superTitle, churchName, 'SANCTUARY LIVESTREAM')}
+        badgeText="SANCTUARY LIVESTREAM WORSHIP"
         title={c.title}
         subtitle={c.subtitle}
         palette={pal}
