@@ -15,11 +15,15 @@ export const BrandLogo: React.FC<{
   size?: 'sm' | 'md' | 'lg';
   className?: string;
 }> = ({ logoUrl, churchName = 'Seventh Day Fellowship', size = 'md', className = '' }) => {
+  const resolvedUrl =
+    logoUrl && logoUrl.startsWith('/assets/')
+      ? `${import.meta.env.BASE_URL}${logoUrl.slice(1)}`
+      : logoUrl;
   const sizeClass =
     size === 'sm' ? 'h-8 w-8' : size === 'lg' ? 'h-14 w-14' : 'h-10 w-10';
   return (
     <img
-      src={logoUrl}
+      src={resolvedUrl}
       alt={`${churchName} official logo`}
       className={`${sizeClass} rounded-xl object-contain bg-white p-0.5 ring-1 ring-[#C5CEDB] shrink-0 shadow-xs ${className}`}
     />

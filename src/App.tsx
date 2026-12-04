@@ -1,4 +1,5 @@
 import type * as React from 'react';
+import { useEffect } from 'react';
 import { AuthView } from './components/auth/AuthView';
 import { BrandLogo, ToastContainer } from './components/common/UI';
 import { DashboardView } from './components/dashboard/DashboardView';
@@ -18,6 +19,27 @@ import { PortalProvider, usePortal } from './context/PortalContext';
 const PortalRouter: React.FC = () => {
   const { user, authLoading, dataLoading, activeSection, churchSettings, publicViewSlug } =
     usePortal();
+
+  useEffect(() => {
+    const rawLogo = churchSettings.officialLogoUrl || 'assets/sdf-logo.jpg';
+    const resolvedLogo = rawLogo.startsWith('/assets/')
+      ? `${import.meta.env.BASE_URL}${rawLogo.slice(1)}`
+      : rawLogo;
+
+    (['icon', 'shortcut icon', 'apple-touch-icon'] as const).forEach((rel) => {
+      let link = document.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
+      if (!link) {
+        link = document.createElement('link');
+        link.rel = rel;
+        document.head.appendChild(link);
+      }
+      link.href = resolvedLogo;
+    });
+
+    if (churchSettings.churchName) {
+      document.title = `${churchSettings.churchName} – Design & Media Portal`;
+    }
+  }, [churchSettings.officialLogoUrl, churchSettings.churchName]);
 
   if (publicViewSlug) {
     return <PublicPosterView slug={publicViewSlug} />;
