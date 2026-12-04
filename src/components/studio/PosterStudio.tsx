@@ -242,7 +242,9 @@ export const PosterStudio: React.FC = () => {
 
   const handleCreateSpeakerFlyer = async (payload: SpeakerFlyerPayload) => {
     const targetCat: PosterCategory = payload.targetCategory ?? 'divine_service';
+    const soloTpl = templates.find((t) => t.id === 'tpl-speaker-solo-flier');
     const matchingTpl =
+      (payload.useSoloLayout !== false && soloTpl ? soloTpl : null) ??
       templates.find((t) => t.category === targetCat && t.isApproved) ??
       templates.find((t) => t.category === targetCat) ??
       templates[0];
@@ -288,7 +290,7 @@ export const PosterStudio: React.FC = () => {
     }
     if (payload.time) {
       if ('time' in nextForm) nextForm.time = payload.time;
-      if ('overallTime' in nextForm) nextForm.overallTime = payload.time;
+      if ('startingTime' in nextForm) nextForm.startingTime = payload.time;
       if ('endDate' in nextForm) nextForm.endDate = payload.time;
     }
     if (payload.platform) {
@@ -298,6 +300,7 @@ export const PosterStudio: React.FC = () => {
     }
     if (payload.bibleVerse) {
       if ('scriptureReading' in nextForm) nextForm.scriptureReading = payload.bibleVerse;
+      if ('keyBibleText' in nextForm) nextForm.keyBibleText = payload.bibleVerse;
       if ('bibleReference' in nextForm) nextForm.bibleReference = payload.bibleVerse;
       if ('bibleVerse' in nextForm) nextForm.bibleVerse = payload.bibleVerse;
       if ('keyText' in nextForm) nextForm.keyText = payload.bibleVerse;

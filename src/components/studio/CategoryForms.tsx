@@ -49,6 +49,7 @@ export interface SpeakerFlyerPayload {
   time?: string;
   platform?: string;
   targetCategory?: PosterCategory;
+  useSoloLayout?: boolean;
 }
 
 interface CategoryFormsProps {
@@ -786,6 +787,7 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
 
   const [secDragIdx, setSecDragIdx] = useState<number | null>(null);
   const [flyerTargetCat, setFlyerTargetCat] = useState<PosterCategory>('divine_service');
+  const [useSoloFlierLayout, setUseSoloFlierLayout] = useState(true);
 
   const patchData = (patch: Partial<PosterCustomExtras>) =>
     onChange({ ...latestDataRef.current, ...patch } as AnyPosterFormData);
@@ -1013,6 +1015,7 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
                                   [d.startingTime, d.endingTime].filter(Boolean).join(' – '),
                             platform: d.worshipPlatform,
                             targetCategory: flyerTargetCat,
+                            useSoloLayout: useSoloFlierLayout,
                           })
                         }
                         className="px-2 py-1 rounded-md bg-[#EAF3FF] hover:bg-[#0754C8] hover:text-white text-[#0754C8] text-[10px] font-bold inline-flex items-center gap-1 mr-1 transition"
@@ -2842,12 +2845,22 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
                   </option>
                 ))}
               </select>
+              <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#071B57] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={useSoloFlierLayout}
+                  onChange={(e) => setUseSoloFlierLayout(e.target.checked)}
+                  className="accent-[#0754C8]"
+                />
+                <span>Cutout Alone Flier Style</span>
+              </label>
               <button
                 type="button"
                 onClick={() =>
                   onCreateSpeakerFlyer({
                     ...(primarySpeakerInfo ?? { speakerName: 'Featured Speaker' }),
                     targetCategory: flyerTargetCat,
+                    useSoloLayout: useSoloFlierLayout,
                   })
                 }
                 className="px-3 py-1.5 rounded-lg bg-[#0754C8] hover:bg-[#071B57] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition"
@@ -2879,9 +2892,10 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
                   roleOrChurch: guest.roleOrChurch,
                   topic: String(raw.theme || raw.sermonTitle || raw.headline || raw.dailyTopic || ''),
                   date: String(raw.date || raw.startDate || ''),
-                  time: String(raw.time || raw.overallTime || ''),
+                  time: String(raw.time || raw.overallTime || raw.startingTime || ''),
                   platform: String(raw.platform || raw.worshipPlatform || ''),
                   targetCategory: targetCat,
+                  useSoloLayout: useSoloFlierLayout,
                 });
               }
             : undefined

@@ -494,7 +494,8 @@ export type PosterLayoutVariant =
   | 'bold-typographic-poster'
   | 'widescreen-broadcast-cover'
   | 'thanksgiving-blessings'
-  | 'social-sunday-youth';
+  | 'social-sunday-youth'
+  | 'speaker-solo-flier';
 
 export interface PosterTemplate {
   id: string;

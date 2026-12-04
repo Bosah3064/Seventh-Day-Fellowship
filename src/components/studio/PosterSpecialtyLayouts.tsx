@@ -6510,6 +6510,275 @@ export const SocialSundayYouthLayout: React.FC<SpecialtyLayoutProps> = ({
   );
 };
 
+/* 27. SOLO SPEAKER SPOTLIGHT FLIER (Clean Cutout Portrait + Vertical THEME / SONG Cards + KEY TEXT) */
+export const SpeakerSoloFlierLayout: React.FC<SpecialtyLayoutProps> = ({
+  c,
+  dimensions,
+  editorConfig,
+  autoLayout,
+  logoSrc,
+  churchName,
+  onFramingChange,
+  onImageDrop,
+  onLogoOffsetChange,
+  onAutoRemoveBg,
+  removingBg,
+}) => {
+  const px = (b: number, m = 15) => computeScaledText(b, editorConfig, autoLayout, m);
+  const pal = getThemePalette(editorConfig);
+  const fontHeading = getFontFamilyCss(editorConfig.fontFamily);
+
+  // Extract Hymn / Song title & number cleanly from schedule rows or footer/platform if available
+  const songRow = c.scheduleRows.find((r) =>
+    /hymn|song|praise|special|music/i.test(`${r.title} ${r.subtitle ?? ''}`)
+  );
+  const songText =
+    songRow?.subtitle || songRow?.assignee || c.highlights[0] || '';
+  const songNumberMatch = `${c.footerNote || ''} ${songRow?.title || ''} ${songRow?.subtitle || ''}`.match(
+    /#?\b(\d{1,4})\b/
+  );
+  const songNumber = songNumberMatch ? songNumberMatch[1] : undefined;
+
+  const isSkyOrDefault =
+    editorConfig.backgroundStyle === 'sky-prayer' ||
+    editorConfig.backgroundStyle === 'light-sky';
+  const bgStyle: React.CSSProperties = isSkyOrDefault
+    ? {
+        background:
+          'linear-gradient(155deg, #0077B6 0%, #0284C7 42%, #00A8E8 75%, #0369A1 100%)',
+      }
+    : getBackgroundCss(editorConfig);
+
+  const soloHeading =
+    c.badgeText && c.badgeText.toLowerCase() !== 'theme'
+      ? c.badgeText
+      : c.title || 'DIVINE SERVICE';
+  const themeLabel = c.subtitle || c.introText || c.title || 'WE SHALL OVERCOME';
+
+  return (
+    <div
+      style={{
+        width: dimensions.width,
+        minHeight: editorConfig.autoResizePage === false ? dimensions.height : undefined,
+        height: editorConfig.autoResizePage === false ? dimensions.height : 'auto',
+        ...bgStyle,
+        padding: Math.round(24 * autoLayout.computedSpacingScale),
+      }}
+      className="relative overflow-hidden flex flex-col justify-between gap-2.5 select-none text-white"
+    >
+      {/* Subtle diagonal soft studio light sheen */}
+      <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1080 1920" preserveAspectRatio="none">
+        <defs>
+          <radialGradient id="soloHeroGlow" cx="50%" cy="32%" r="45%">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.22" />
+            <stop offset="60%" stopColor="#38BDF8" stopOpacity="0.08" />
+            <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="1080" height="1920" fill="url(#soloHeroGlow)" />
+      </svg>
+
+      {/* Top Frosted Pill Crest: Logo | Gold Accent Divider | SEVENTH DAY FELLOWSHIP */}
+      {editorConfig.logoPlacement !== 'bottom-center' && (
+        <div className="relative z-10 flex items-center justify-center">
+          <div className="w-full rounded-full bg-[#E2E8F0]/90 border-2 border-[#F4C542] px-4 py-2 shadow-lg flex items-center gap-3">
+            <PosterLogoSlot
+              logoSrc={logoSrc}
+              churchName={churchName}
+              config={{ ...editorConfig, showBrandTitleAfterLogo: false }}
+              baseSize={82}
+              showSubtitleText={false}
+              accentColor="#0284C7"
+              textColor="#0284C7"
+              onLogoOffsetChange={onLogoOffsetChange}
+            />
+            <span className="w-2.5 h-12 rounded-sm bg-[#EAB308] shrink-0" />
+            <span
+              style={{
+                fontFamily: fontHeading,
+                fontSize: px(34, 18),
+                color: '#0284C7',
+              }}
+              className="font-black uppercase tracking-wide leading-tight truncate"
+            >
+              {(churchName || 'SEVENTH DAY FELLOWSHIP').toUpperCase()}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Large Center Unboxed Cutout Speaker Portrait + Overlapping Speaker Pill */}
+      <div className="relative z-10 flex flex-col items-center pt-1">
+        <FramedSpeakerPhoto
+          src={c.speakerPhoto}
+          alt={c.speakerName || 'Guest Speaker'}
+          framing={{
+            ...editorConfig.speakerFraming,
+            shape: editorConfig.speakerFraming.shape || 'banner-cutout',
+            borderStyle: editorConfig.speakerFraming.borderStyle || 'seamless-cutout',
+          }}
+          sizePx={computeAdaptivePhotoSize(470, editorConfig.speakerFraming, autoLayout, dimensions)}
+          borderColor="#F4C542"
+          backdropGradient="radial-gradient(circle at 50% 45%, rgba(255,255,255,0.2) 0%, rgba(2,132,199,0.0) 75%)"
+          fallbackInitials={c.speakerName}
+          onFramingChange={onFramingChange}
+          onImageDrop={onImageDrop}
+          onAutoRemoveBg={onAutoRemoveBg}
+          removingBg={removingBg}
+        />
+
+        {c.speakerName && (
+          <div className="-mt-5 relative z-20 px-8 py-1.5 rounded-full bg-[#FEF9C3] border-[3px] border-[#FACC15] shadow-xl text-center">
+            <p
+              style={{ fontFamily: fontHeading, fontSize: px(30, 17) }}
+              className="font-black uppercase tracking-wide text-[#06133D]"
+            >
+              SPEAKER: {c.speakerName}
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Bold Yellow Italic Category Headline */}
+      <div className="relative z-10 text-center pt-1">
+        <h1
+          style={{
+            fontFamily: fontHeading,
+            fontSize: Math.round(px(74, 34) * autoLayout.headerScale),
+            color: '#FDE047',
+            fontStyle: 'italic',
+          }}
+          className="font-black uppercase leading-[1.02] tracking-wide drop-shadow-[0_4px_14px_rgba(0,0,0,0.35)]"
+        >
+          {soloHeading}
+        </h1>
+      </div>
+
+      {/* Twin Vertical-Tab Frosted Feature Panels: THEME (left) & SONG / SCHEDULE (right) */}
+      <div className="relative z-10 grid grid-cols-12 gap-3 items-stretch">
+        {/* Left THEME Card */}
+        <div
+          className={`${
+            songText ? 'col-span-6' : 'col-span-7'
+          } rounded-xl bg-[#E2E8F0]/90 text-[#06133D] border border-white/60 shadow-lg flex items-stretch overflow-hidden`}
+        >
+          <div className="px-2 py-2.5 bg-[#EAB308] text-[#1E3A8A] flex items-center justify-center shrink-0 border-r-2 border-white/70">
+            <span
+              style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', fontSize: px(15, 11) }}
+              className="font-black uppercase tracking-[0.22em]"
+            >
+              THEME
+            </span>
+          </div>
+          <div className="p-3 flex items-center justify-center flex-1 text-left">
+            <p
+              style={{ fontFamily: fontHeading, fontSize: px(30, 16) }}
+              className="font-black uppercase leading-tight text-[#1D4ED8]"
+            >
+              {themeLabel}
+            </p>
+          </div>
+        </div>
+
+        {/* Right SONG or DATE/TIME Card */}
+        <div
+          className={`${
+            songText ? 'col-span-6' : 'col-span-5'
+          } relative rounded-xl bg-[#E2E8F0]/90 text-[#06133D] border border-white/60 shadow-lg flex items-stretch overflow-visible`}
+        >
+          {songNumber && (
+            <span
+              className="absolute -top-4 right-4 px-5 py-0.5 rounded-full bg-[#FBCFE8] border-2 border-[#FACC15] text-[#06133D] font-black shadow"
+              style={{ fontSize: px(22, 13) }}
+            >
+              {songNumber}
+            </span>
+          )}
+          <div className="px-2 py-2.5 bg-[#D97706] text-[#FEF9C3] flex items-center justify-center shrink-0 rounded-l-xl">
+            <span
+              style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', fontSize: px(15, 11) }}
+              className="font-black uppercase tracking-[0.22em]"
+            >
+              {songText ? 'SONG' : 'SCHEDULE'}
+            </span>
+          </div>
+          <div className="p-3 flex flex-col justify-center flex-1 text-left">
+            {songText ? (
+              <p style={{ fontSize: px(21, 13) }} className="font-extrabold text-[#1E40AF] leading-snug">
+                {songText}
+              </p>
+            ) : (
+              <>
+                <p style={{ fontSize: px(18, 12) }} className="font-extrabold text-[#1E40AF] leading-snug">
+                  {c.date || 'Sabbath Service'}
+                </p>
+                {c.time && (
+                  <p style={{ fontSize: px(15, 11) }} className="font-bold text-slate-700 mt-0.5">
+                    {c.time}
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* KEY TEXT Badge + Gradient Verse Reference Pill + Scripture Copy + Bottom-Right TIKTOK LIVE */}
+      <div className="relative z-10 flex items-end justify-between gap-3 pt-1">
+        <div className="flex-1 text-left space-y-1.5 min-w-0">
+          {c.bibleRef && (
+            <div className="space-y-1.5">
+              <span
+                className="inline-block px-5 py-1 rounded-full bg-[#FBCFE8] border-2 border-[#FACC15] text-[#06133D] font-black uppercase tracking-wider shadow"
+                style={{ fontSize: px(18, 12) }}
+              >
+                KEY TEXT:
+              </span>
+              <div>
+                <span
+                  className="inline-block px-6 py-1 rounded-full border-2 border-[#FACC15] text-[#06133D] font-extrabold shadow"
+                  style={{
+                    fontSize: px(25, 15),
+                    background: 'linear-gradient(90deg, #FDE047 0%, #FB923C 55%, #F97316 100%)',
+                  }}
+                >
+                  {c.bibleRef}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {c.bibleQuote && (
+            <p
+              style={{ fontSize: px(23, 14) }}
+              className="font-extrabold text-white leading-snug drop-shadow-[0_2px_6px_rgba(0,0,0,0.4)]"
+            >
+              {c.bibleQuote}
+            </p>
+          )}
+        </div>
+
+        {/* Crisp Bottom-Right TIKTOK LIVE Corner Mark */}
+        <div className="inline-flex items-center gap-2 shrink-0 pb-1">
+          <span className="w-11 h-11 rounded-full bg-[#050914] border-2 border-white/25 flex items-center justify-center shadow-lg">
+            <BrandTikTokIcon size={26} />
+          </span>
+          <span
+            style={{ fontFamily: fontHeading, fontSize: px(24, 15) }}
+            className="font-black uppercase tracking-wide text-[#EF4444] drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
+          >
+            TIKTOK LIVE
+          </span>
+        </div>
+      </div>
+
+      <div className="relative z-10">
+        <CustomFieldChips c={c} px={px} accent="#FDE047" palette={pal} />
+      </div>
+    </div>
+  );
+};
+
 export function renderSpecialtyLayout(props: SpecialtyLayoutProps & { layoutVariant: string }): React.ReactNode | null {
   switch (props.layoutVariant) {
     case 'sabbath-royal-gold':
@@ -6584,6 +6853,8 @@ export function renderSpecialtyLayout(props: SpecialtyLayoutProps & { layoutVari
       return <ThanksgivingBlessingsLayout {...props} />;
     case 'social-sunday-youth':
       return <SocialSundayYouthLayout {...props} />;
+    case 'speaker-solo-flier':
+      return <SpeakerSoloFlierLayout {...props} />;
     default:
       return null;
   }
