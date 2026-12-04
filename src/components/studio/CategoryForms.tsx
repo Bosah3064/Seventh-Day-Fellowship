@@ -2636,12 +2636,20 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
 
     const d = data as CustomPosterData;
     const set = (patch: Partial<CustomPosterData>) => onChange({ ...d, ...patch });
+    const isThanksgiving = category === 'thanksgiving_support';
+    const isYouthSocial = category === 'youth_social';
 
     return (
       <div className="space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="sm:col-span-2">
-            <label className={labelCls}>Main Headline *</label>
+            <label className={labelCls}>
+              {isThanksgiving
+                ? 'Thanksgiving Title *'
+                : isYouthSocial
+                ? 'Youth Event Headline *'
+                : 'Main Headline *'}
+            </label>
             <input
               className={inputCls}
               value={d.headline}
@@ -2649,7 +2657,13 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
             />
           </div>
           <div className="sm:col-span-2">
-            <label className={labelCls}>Subheadline</label>
+            <label className={labelCls}>
+              {isThanksgiving
+                ? 'Blessing / Ministry Ribbon'
+                : isYouthSocial
+                ? 'Subtitle Banner (e.g., WITH OUR YOUTH)'
+                : 'Subheadline'}
+            </label>
             <input
               className={inputCls}
               value={d.subheadline}
@@ -2678,7 +2692,13 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
             />
           </div>
           <div>
-            <label className={labelCls}>Featured Speaker (Optional)</label>
+            <label className={labelCls}>
+              {isThanksgiving
+                ? 'Drive Coordinator / Photo Caption'
+                : isYouthSocial
+                ? 'Host / Youth Speaker (Optional)'
+                : 'Featured Speaker (Optional)'}
+            </label>
             <input
               className={inputCls}
               value={d.featuredSpeaker}
@@ -2695,13 +2715,25 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
           </div>
           <div className="sm:col-span-2">
             <PhotoUploadField
-              label="Featured Photograph (Optional)"
+              label={
+                isThanksgiving
+                  ? 'Real Support / Community Photo (Upload Here)'
+                  : isYouthSocial
+                  ? 'Real Youth / Fellowship Photo (Upload Here)'
+                  : 'Featured Photograph (Optional)'
+              }
               value={d.speakerPhoto}
               onChange={(url) => set({ speakerPhoto: url })}
             />
           </div>
           <div className="sm:col-span-2">
-            <label className={labelCls}>Details / Invitation Body</label>
+            <label className={labelCls}>
+              {isThanksgiving
+                ? 'Impact Target (e.g., Supporting 5 vulnerable families)'
+                : isYouthSocial
+                ? 'Notice Line (e.g., Presenters & invited guests to be announced)'
+                : 'Details / Invitation Body'}
+            </label>
             <textarea
               rows={3}
               className={inputCls}
@@ -2710,7 +2742,9 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
             />
           </div>
           <div className="sm:col-span-2">
-            <label className={labelCls}>Footer Note</label>
+            <label className={labelCls}>
+              {isThanksgiving ? 'Encouragement Callout' : 'Footer Note'}
+            </label>
             <input
               className={inputCls}
               value={d.footerNote}
@@ -2722,7 +2756,11 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57]">
-              Event Highlights
+              {isThanksgiving
+                ? 'Donation Support Items (e.g., Sugar, Unga, Oil, Soap)'
+                : isYouthSocial
+                ? 'Colorful Topic Pills'
+                : 'Event Highlights'}
             </h4>
             <button
               type="button"

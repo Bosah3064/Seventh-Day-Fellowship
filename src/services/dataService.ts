@@ -49,18 +49,30 @@ export function getActiveBackendMode(): BackendMode {
 }
 
 function normalizeSampleDesigns(designs: PosterDesign[]): PosterDesign[] {
-  return designs.map((d) => {
+  const normalized = designs.map((d) => {
     if (d.isSample && d.editorConfig?.logoColorMode === 'auto-theme') {
       return {
         ...d,
         editorConfig: {
           ...d.editorConfig,
-          logoColorMode: 'original',
+          logoColorMode: 'original' as const,
         },
       };
     }
     return d;
   });
+
+  // Ensure newly added showcase sample designs are discoverable even when older designs are cached
+  const existingIds = new Set(normalized.map((d) => d.id));
+  const showcaseSamples = createSampleSavedDesigns().filter((s) =>
+    [
+      'design_sample_thanksgiving_support',
+      'design_sample_social_sunday',
+      'design_sample_speaker_solo',
+    ].includes(s.id)
+  );
+  const missing = showcaseSamples.filter((s) => !existingIds.has(s.id));
+  return missing.length > 0 ? [...missing, ...normalized] : normalized;
 }
 
 function mergeTemplatesWithDefaults(stored: PosterTemplate[]): PosterTemplate[] {

@@ -2423,7 +2423,8 @@ export const MorningMannaLayout: React.FC<SpecialtyLayoutProps> = ({
     >
       <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1080 1920" preserveAspectRatio="none">
         <circle cx="880" cy="220" r="240" fill={accent} fillOpacity={light ? '0.07' : '0.09'} />
-        <rect x="26" y="26" width="1028" height="1868" rx="30" fill="none" stroke={pal.borderTint} strokeOpacity="0.45" strokeWidth="2.5" />
+        <rect x="22" y="22" width="1036" height="1876" rx="30" fill="none" stroke={accent} strokeOpacity="0.65" strokeWidth="4" />
+        <rect x="36" y="36" width="1008" height="1848" rx="22" fill="none" stroke={pal.borderTint} strokeOpacity="0.45" strokeWidth="2" />
       </svg>
 
       {editorConfig.logoPlacement !== 'bottom-center' && (
@@ -2455,12 +2456,12 @@ export const MorningMannaLayout: React.FC<SpecialtyLayoutProps> = ({
 
       {c.bibleQuote && (
         <div
-          className={`relative z-10 rounded-3xl border px-6 py-4 shadow-lg text-center space-y-1.5 overflow-hidden ${
+          className={`relative z-10 rounded-3xl border-2 px-6 py-5 shadow-lg text-center space-y-1.5 overflow-hidden ${
             light
               ? 'bg-white/96 text-[#06133D]'
-              : 'bg-[#081C54]/78 backdrop-blur-md text-white'
+              : 'bg-[#081C54]/82 backdrop-blur-md text-white'
           }`}
-          style={{ borderColor: light ? `${pal.primaryBright}44` : `${accent}55` }}
+          style={{ borderColor: light ? pal.primaryBright : accent }}
         >
           {c.bibleRef && (
             <p
@@ -2480,10 +2481,10 @@ export const MorningMannaLayout: React.FC<SpecialtyLayoutProps> = ({
       )}
 
       <div
-        className={`relative z-10 rounded-3xl border p-5 shadow-lg flex items-center gap-5 ${
-          light ? 'bg-white/95 text-[#06133D]' : 'bg-[#081C54]/82 backdrop-blur-md text-white'
+        className={`relative z-10 rounded-3xl border-2 p-5 shadow-lg flex items-center gap-5 ${
+          light ? 'bg-white/95 text-[#06133D]' : 'bg-[#081C54]/85 backdrop-blur-md text-white'
         }`}
-        style={{ borderColor: light ? pal.borderTint : `${accent}55` }}
+        style={{ borderColor: light ? pal.borderTint : accent }}
       >
         <FramedSpeakerPhoto
           src={c.speakerPhoto}
@@ -3187,134 +3188,88 @@ export const TikTokLiveNeonLayout: React.FC<SpecialtyLayoutProps> = ({
       }`}
     >
       <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1080 1920" preserveAspectRatio="none">
-        <defs>
-          <radialGradient id="sdfBroadcastAura" cx="50%" cy="29%" r="42%">
-            <stop offset="0%" stopColor={accent} stopOpacity="0.22" />
-            <stop offset="55%" stopColor="#25F4EE" stopOpacity="0.08" />
-            <stop offset="100%" stopColor="#000000" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <rect width="1080" height="1920" fill="url(#sdfBroadcastAura)" />
-        <circle cx="540" cy="520" r="330" fill="none" stroke="#25F4EE" strokeOpacity="0.18" strokeWidth="2.5" strokeDasharray="10 10" />
-        <circle cx="540" cy="520" r="395" fill="none" stroke={accent} strokeOpacity="0.16" strokeWidth="2" />
-        <rect x="28" y="28" width="1024" height="1864" rx="34" fill="none" stroke={pal.borderTint} strokeOpacity="0.28" strokeWidth="2" />
+        <circle cx="540" cy="460" r="370" fill="none" stroke="#25F4EE" strokeOpacity="0.28" strokeWidth="4" />
+        <circle cx="540" cy="460" r="410" fill="none" stroke="#FE2C55" strokeOpacity="0.22" strokeWidth="3" />
+        <rect x="24" y="24" width="1032" height="1872" rx="34" fill="none" stroke={accent} strokeOpacity="0.62" strokeWidth="4" />
+        <rect x="38" y="38" width="1004" height="1844" rx="26" fill="none" stroke="#25F4EE" strokeOpacity="0.32" strokeWidth="2" />
       </svg>
 
       {editorConfig.logoPlacement !== 'bottom-center' && (
-        <div className="relative z-10 flex items-center justify-between gap-3 pb-1 border-b border-white/10">
+        <div className="relative z-10 flex items-center justify-between gap-3">
           <PosterLogoSlot
             logoSrc={logoSrc}
             churchName={churchName}
             config={editorConfig}
-            baseSize={106}
+            baseSize={114}
             onLogoOffsetChange={onLogoOffsetChange}
           />
-          <div className="flex flex-col items-end gap-1.5 shrink-0">
-            <span
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FE2C55] text-white font-extrabold uppercase tracking-[0.18em] shadow-lg"
-              style={{ fontSize: px(14, 11) }}
-            >
-              <span className="w-2 h-2 rounded-full bg-white shadow-[0_0_8px_#FFFFFF]" />
-              LIVE BROADCAST
-            </span>
-            <span
-              className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#061642]/80 border border-[#25F4EE]/55 text-[#25F4EE] font-bold tracking-wide"
-              style={{ fontSize: px(13, 10) }}
-            >
-              <BrandTikTokIcon size={13} badge />
-              {c.platform?.match(/@[\w.]+/)?.[0] || '@SeventhDayFellowship'}
-            </span>
-          </div>
+          <span
+            className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#FE2C55] text-white font-extrabold uppercase tracking-widest shadow-lg shrink-0"
+            style={{ fontSize: px(16, 12) }}
+          >
+            <span className="w-2.5 h-2.5 rounded-full bg-white" />
+            LIVE BROADCAST
+          </span>
         </div>
       )}
 
-      {/* Prominent Glowing Studio Portrait + Overlapping Nameplate */}
-      <div className="relative z-10 flex flex-col items-center pt-2 pb-1">
-        <div className="relative flex flex-col items-center">
-          <div
-            className="p-2 rounded-full"
-            style={{
-              background: `linear-gradient(135deg, ${accent}66 0%, rgba(37,244,238,0.28) 50%, ${accent}66 100%)`,
-              boxShadow: `0 18px 48px rgba(0,0,0,0.45), 0 0 36px ${accent}33`,
-            }}
-          >
-            <FramedSpeakerPhoto
-              src={c.speakerPhoto}
-              alt={c.speakerName || 'Guest Minister'}
-              framing={editorConfig.speakerFraming}
-              sizePx={computeAdaptivePhotoSize(430, editorConfig.speakerFraming, autoLayout, dimensions)}
-              borderColor={accent}
-              backdropGradient={pal.photoBackdrop}
-              fallbackInitials={c.speakerName}
-              onFramingChange={onFramingChange}
-              onImageDrop={onImageDrop}
-              onAutoRemoveBg={onAutoRemoveBg}
-              removingBg={removingBg}
-            />
-          </div>
-          {c.speakerName && (
-            <div
-              className="-mt-6 relative z-20 px-8 py-2 rounded-full border-2 shadow-2xl text-white flex flex-col items-center"
-              style={{
-                borderColor: accent,
-                background: light
-                  ? pal.bannerGradient
-                  : 'linear-gradient(90deg, #06133D 0%, #0A2E7A 50%, #06133D 100%)',
-              }}
-            >
-              <span
-                style={{ fontSize: px(11, 9), color: accent }}
-                className="font-extrabold uppercase tracking-[0.24em] leading-none mb-0.5"
-              >
-                Featured Minister
-              </span>
-              <p
-                style={{ fontFamily: fontHeading, fontSize: px(28, 17) }}
-                className="font-extrabold leading-tight"
-              >
-                {c.speakerName}
-              </p>
-            </div>
-          )}
-        </div>
+      {/* LIVE Broadcast Badge */}
+      <div className="relative z-10 flex items-center justify-center gap-3">
+        <span
+          className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#071B57] border-2 border-[#25F4EE] text-[#25F4EE] font-extrabold shadow"
+          style={{ fontSize: px(18, 13) }}
+        >
+          <BrandTikTokIcon size={18} badge />
+          @SeventhDayFellowship
+        </span>
       </div>
 
-      {/* Main Title & Theme (Zero Redundant Church Name Repeat) */}
-      <div className="relative z-10 text-center space-y-2 px-3">
-        <div className="flex items-center justify-center gap-3">
-          <span
-            className="h-[1.5px] w-14 rounded-full"
-            style={{ background: `linear-gradient(90deg, transparent, ${accent})` }}
-          />
-          <p
-            style={{ fontSize: px(16, 12), color: accent }}
-            className="font-extrabold uppercase tracking-[0.26em]"
+      {/* Prominent Glowing Portrait */}
+      <div className="relative z-10 flex flex-col items-center gap-3 py-1">
+        <FramedSpeakerPhoto
+          src={c.speakerPhoto}
+          alt={c.speakerName || 'Guest Minister'}
+          framing={editorConfig.speakerFraming}
+          sizePx={computeAdaptivePhotoSize(390, editorConfig.speakerFraming, autoLayout, dimensions)}
+          borderColor={accent}
+          backdropGradient={pal.photoBackdrop}
+          fallbackInitials={c.speakerName}
+          onFramingChange={onFramingChange}
+          onImageDrop={onImageDrop}
+          onAutoRemoveBg={onAutoRemoveBg}
+          removingBg={removingBg}
+        />
+        {c.speakerName && (
+          <div
+            className="px-8 py-2.5 rounded-full border-2 border-[#F4C542] shadow-xl text-white"
+            style={{ background: pal.bannerGradient }}
           >
-            {dedupeEyebrowLabel(c.superTitle, churchName, 'Morning Devotional')}
-          </p>
-          <span
-            className="h-[1.5px] w-14 rounded-full"
-            style={{ background: `linear-gradient(270deg, transparent, ${accent})` }}
-          />
-        </div>
+            <p style={{ fontSize: px(28, 17) }} className="font-extrabold">
+              {c.speakerName}
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Main Title & Theme */}
+      <div className="relative z-10 text-center space-y-2">
+        <p style={{ fontSize: px(19, 13), color: accent }} className="font-extrabold uppercase tracking-[0.22em]">
+          {c.superTitle}
+        </p>
         <h1
           style={{
             fontFamily: fontHeading,
-            fontSize: Math.round(px(72, 34) * autoLayout.headerScale),
+            fontSize: Math.round(px(64, 32) * autoLayout.headerScale),
             ...getHeadlineStyleProps(editorConfig),
           }}
-          className="font-black leading-[1.03] uppercase tracking-wide drop-shadow-[0_6px_18px_rgba(0,0,0,0.45)]"
+          className="font-extrabold leading-tight uppercase"
         >
           {c.title}
         </h1>
         {c.subtitle && (
           <p
-            style={{
-              fontFamily: '"Cormorant Garamond", "Playfair Display", Georgia, serif',
-              fontSize: px(32, 18),
-              color: light ? '#0754C8' : '#FDE68A',
-            }}
-            className="italic font-bold leading-snug"
+            style={{ fontSize: px(27, 16), color: light ? '#0754C8' : '#EAF3FF' }}
+            className="font-bold"
           >
             {c.subtitle}
           </p>
@@ -3329,32 +3284,19 @@ export const TikTokLiveNeonLayout: React.FC<SpecialtyLayoutProps> = ({
 
       {c.bibleQuote && (
         <div
-          className={`relative z-10 rounded-3xl border px-7 py-5 text-center overflow-hidden ${
+          className={`relative z-10 rounded-3xl border-2 px-6 py-4 text-center ${
             light
-              ? 'bg-white/95 border-[#0754C8]/40 text-[#06133D] shadow-md'
-              : 'bg-[#081C54]/76 backdrop-blur-md border-[#F4C542]/42 text-white shadow-xl'
+              ? 'bg-white/95 border-[#0754C8]/40 text-[#06133D] shadow'
+              : 'bg-white/10 backdrop-blur-xs border-[#F4C542]/70 text-white shadow-lg'
           }`}
         >
-          <span
-            aria-hidden="true"
-            style={{ fontFamily: '"Playfair Display", Georgia, serif', color: accent }}
-            className="pointer-events-none absolute -top-3 left-4 text-7xl font-black opacity-20 leading-none select-none"
-          >
-            &ldquo;
-          </span>
           {c.bibleRef && (
-            <span
-              style={{ fontSize: px(15, 11), color: light ? '#0754C8' : accent }}
-              className="inline-block px-3.5 py-0.5 rounded-full bg-white/8 border border-[#F4C542]/35 font-extrabold uppercase tracking-[0.22em] mb-2"
-            >
+            <p style={{ fontSize: px(18, 13), color: accent }} className="font-extrabold uppercase tracking-wider mb-1">
               {c.bibleRef}
-            </span>
+            </p>
           )}
-          <p
-            style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: px(31, 18) }}
-            className="italic font-semibold leading-relaxed relative z-10"
-          >
-            &ldquo;{c.bibleQuote.replace(/^["“]|["”]$/g, '')}&rdquo;
+          <p style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: px(30, 18) }} className="italic font-semibold">
+            {c.bibleQuote}
           </p>
         </div>
       )}
@@ -3607,6 +3549,8 @@ export const YouthVespersSplitLayout: React.FC<SpecialtyLayoutProps> = ({
       <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1080 1350" preserveAspectRatio="none">
         <polygon points="0,0 1080,0 1080,310 0,490" fill={pal.primaryDeep} fillOpacity={pal.light ? '0.14' : '0.68'} />
         <polygon points="0,490 1080,310 1080,340 0,520" fill="#F4C542" />
+        <rect x="22" y="22" width="1036" height="1306" rx="30" fill="none" stroke={accent} strokeOpacity="0.65" strokeWidth="4" />
+        <rect x="36" y="36" width="1008" height="1278" rx="22" fill="none" stroke={pal.borderTint} strokeOpacity="0.4" strokeWidth="2" />
       </svg>
 
       {editorConfig.logoPlacement !== 'bottom-center' && (
@@ -4405,11 +4349,13 @@ export const GlassmorphicSanctuaryLayout: React.FC<SpecialtyLayoutProps> = ({
         editorConfig.autoResizePage === false ? 'justify-between' : 'justify-start'
       } gap-2.5 select-none`}
     >
-      {/* Ambient Mesh Orbs */}
+      {/* Ambient Mesh Orbs & Crisp Outer Frame Border */}
       <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1080 1920" preserveAspectRatio="none">
         <circle cx="180" cy="280" r="280" fill={accent} fillOpacity="0.14" />
         <circle cx="920" cy="760" r="320" fill={pal.primaryBright} fillOpacity="0.22" />
         <circle cx="320" cy="1460" r="280" fill={accent} fillOpacity="0.12" />
+        <rect x="22" y="22" width="1036" height="1876" rx="32" fill="none" stroke={accent} strokeOpacity="0.65" strokeWidth="4" />
+        <rect x="36" y="36" width="1008" height="1848" rx="24" fill="none" stroke={pal.borderTint} strokeOpacity="0.45" strokeWidth="2" />
       </svg>
 
       {editorConfig.logoPlacement !== 'bottom-center' && (
@@ -5698,11 +5644,13 @@ export const PrayerAltarRaysLayout: React.FC<SpecialtyLayoutProps> = ({
         editorConfig.autoResizePage === false ? 'justify-between' : 'justify-start'
       } gap-2.5 select-none`}
     >
-      {/* Radiant Sunburst Light Beams */}
+      {/* Radiant Sunburst Light Beams & Double Sanctuary Border */}
       <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1080 1920" preserveAspectRatio="none">
         <circle cx="540" cy="240" r="460" fill="#F4C542" fillOpacity="0.1" />
         <polygon points="540,60 40,1200 220,1200" fill="#F4C542" fillOpacity="0.06" />
         <polygon points="540,60 860,1200 1040,1200" fill="#F4C542" fillOpacity="0.06" />
+        <rect x="22" y="22" width="1036" height="1876" rx="32" fill="none" stroke={accent} strokeOpacity="0.65" strokeWidth="4" />
+        <rect x="36" y="36" width="1008" height="1848" rx="24" fill="none" stroke={pal.borderTint} strokeOpacity="0.42" strokeWidth="2" />
       </svg>
 
       {editorConfig.logoPlacement !== 'bottom-center' && (

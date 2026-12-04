@@ -731,9 +731,7 @@ export const PosterLogoSlot: React.FC<{
   const pal = getThemePalette(config);
   const colorMode = config.logoColorMode ?? 'original';
   const transparentBg = Boolean(config.logoTransparentBg);
-  const useVectorEmblem = Boolean(
-    config.logoUseVector || (colorMode !== 'original' && !config.customLogoOverrideUrl)
-  );
+  const useVectorEmblem = Boolean(config.logoUseVector);
   const effectiveTint =
     colorMode === 'custom'
       ? config.logoTintColor || pal.primaryBright

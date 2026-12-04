@@ -651,6 +651,37 @@ export const EditorControls: React.FC<EditorControlsProps> = ({
           helperText="Leave empty to use the official Seventh Day Fellowship logo. Tip: drag logo directly on preview!"
         />
 
+        {/* Logo Source Selection: Official / Uploaded Image vs System Vector Crest */}
+        <div className="p-2.5 rounded-xl border border-[#C5CEDB] bg-white space-y-2">
+          <span className="block text-[11px] font-bold text-[#071B57]">
+            Choose Logo Source
+          </span>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => update({ logoUseVector: false })}
+              className={`py-1.5 px-2 rounded-lg border text-[11px] font-bold transition ${
+                !config.logoUseVector
+                  ? 'bg-[#0754C8] text-white border-[#0754C8]'
+                  : 'bg-[#F8FAFF] text-slate-600 border-[#C5CEDB] hover:bg-[#EAF3FF]'
+              }`}
+            >
+              Church / Uploaded Logo Image
+            </button>
+            <button
+              type="button"
+              onClick={() => update({ logoUseVector: true, logoTransparentBg: true })}
+              className={`py-1.5 px-2 rounded-lg border text-[11px] font-bold transition ${
+                config.logoUseVector
+                  ? 'bg-[#0754C8] text-white border-[#0754C8]'
+                  : 'bg-[#F8FAFF] text-slate-600 border-[#C5CEDB] hover:bg-[#EAF3FF]'
+              }`}
+            >
+              System Vector Crest
+            </button>
+          </div>
+        </div>
+
         {/* Dynamic Logo Color Changer & Standalone Export */}
         <div className="p-2.5 rounded-xl border border-[#C5CEDB] bg-white space-y-2.5">
           <div className="flex items-center justify-between gap-2">
@@ -684,13 +715,11 @@ export const EditorControls: React.FC<EditorControlsProps> = ({
                     update({
                       logoColorMode: 'original',
                       logoTransparentBg: false,
-                      logoUseVector: false,
                     });
                   } else {
                     update({
                       logoColorMode: m.id,
                       logoTransparentBg: true,
-                      logoUseVector: !config.customLogoOverrideUrl,
                     });
                   }
                 }}
@@ -724,7 +753,6 @@ export const EditorControls: React.FC<EditorControlsProps> = ({
                       logoColorMode: 'custom',
                       logoTintColor: sw.hex,
                       logoTransparentBg: true,
-                      logoUseVector: !config.customLogoOverrideUrl,
                     })
                   }
                   className={`w-5 h-5 rounded-full border transition ${
@@ -744,7 +772,6 @@ export const EditorControls: React.FC<EditorControlsProps> = ({
                     logoColorMode: 'custom',
                     logoTintColor: e.target.value,
                     logoTransparentBg: true,
-                    logoUseVector: !config.customLogoOverrideUrl,
                   })
                 }
                 title="Pick any logo color"
@@ -752,35 +779,15 @@ export const EditorControls: React.FC<EditorControlsProps> = ({
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#071B57] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={Boolean(config.logoTransparentBg)}
-                  onChange={(e) => update({ logoTransparentBg: e.target.checked })}
-                  className="accent-[#0754C8]"
-                />
-                <span>Transparent BG</span>
-              </label>
-
-              <label
-                className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#071B57] cursor-pointer"
-                title="Renders a crisp transparent vector SDF crest so any color applies cleanly without a white box"
-              >
-                <input
-                  type="checkbox"
-                  checked={Boolean(config.logoUseVector)}
-                  onChange={(e) =>
-                    update({
-                      logoUseVector: e.target.checked,
-                      ...(e.target.checked ? { logoTransparentBg: true } : {}),
-                    })
-                  }
-                  className="accent-[#0754C8]"
-                />
-                <span>Vector Emblem</span>
-              </label>
-            </div>
+            <label className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#071B57] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(config.logoTransparentBg)}
+                onChange={(e) => update({ logoTransparentBg: e.target.checked })}
+                className="accent-[#0754C8]"
+              />
+              <span>Transparent BG</span>
+            </label>
           </div>
         </div>
 

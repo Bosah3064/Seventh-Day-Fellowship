@@ -23,6 +23,8 @@ export type PosterCategory =
   | 'appreciation'
   | 'week_of_prayer'
   | 'performance_report'
+  | 'thanksgiving_support'
+  | 'youth_social'
   | 'custom';
 
 export type TemplateCategory =
@@ -372,6 +374,8 @@ export type CategoryFormDataMap = {
   appreciation: AppreciationData;
   week_of_prayer: WeekOfPrayerData;
   performance_report: PerformanceReportData;
+  thanksgiving_support: CustomPosterData;
+  youth_social: CustomPosterData;
   custom: CustomPosterData;
 };
 
