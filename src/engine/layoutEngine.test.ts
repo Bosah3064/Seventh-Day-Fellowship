@@ -120,7 +120,7 @@ describe('Templates & RBAC Security', () => {
       items: [
         {
           id: 'song',
-          label: 'Special Song',
+          label: 'Special Item',
           songTitle: 'A New Song',
           participant: 'Music Team',
         },
@@ -134,6 +134,8 @@ describe('Templates & RBAC Security', () => {
       subtitle: 'A New Song',
       assignee: 'Music Team',
     });
+    expect(content.platform).toBe(data.worshipPlatform);
+    expect(content.footerNote).toBe(data.hymnalNumber);
   });
 
   it('renders Thanksgiving support items as editable photo cards', () => {

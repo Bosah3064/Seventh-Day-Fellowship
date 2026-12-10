@@ -1,11 +1,11 @@
 /**
- * Downscales oversized camera/DSLR images cleanly to poster-ready dimensions (max 1400px)
+ * Downscales oversized camera/DSLR images cleanly to poster-ready dimensions (max 2560px)
  * so uploads complete in milliseconds, exports stay sharp, and browser memory stays low.
  * Preserves alpha transparency for PNG/WebP/SVG images.
  */
 export async function optimizeImageForPoster(
   file: File,
-  maxDimension = 1400
+  maxDimension = 2560
 ): Promise<File> {
   if (!file.type.startsWith('image/') || file.type === 'image/svg+xml' || file.type === 'image/gif') {
     return file;

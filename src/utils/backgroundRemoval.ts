@@ -7,6 +7,32 @@ export interface BgRemovalProgress {
 
 const IMGLY_PUBLIC_PATH =
   'https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/';
+const MAX_OUTPUT_DIMENSION = 8192;
+const MAX_OUTPUT_PIXELS = 20_000_000;
+
+export function getBackgroundRemovalOutputSize(
+  sourceWidth: number,
+  sourceHeight: number
+): { width: number; height: number } {
+  if (
+    !Number.isFinite(sourceWidth) ||
+    !Number.isFinite(sourceHeight) ||
+    sourceWidth <= 0 ||
+    sourceHeight <= 0
+  ) {
+    throw new RangeError('Image dimensions must be positive finite numbers.');
+  }
+
+  const scale = Math.min(
+    1,
+    MAX_OUTPUT_DIMENSION / Math.max(sourceWidth, sourceHeight),
+    Math.sqrt(MAX_OUTPUT_PIXELS / (sourceWidth * sourceHeight))
+  );
+  return {
+    width: Math.max(1, Math.floor(sourceWidth * scale)),
+    height: Math.max(1, Math.floor(sourceHeight * scale)),
+  };
+}
 
 async function loadDrawableImage(src: string): Promise<HTMLImageElement> {
   const tryLoad = (url: string, withCors: boolean) =>
@@ -74,17 +100,14 @@ async function prepareNormalizedPngBlob(
 
 async function applyMaskToSourceImage(
   image: HTMLImageElement,
-  maskBlob: Blob,
-  maxDimension = 2048
+  maskBlob: Blob
 ): Promise<string> {
   const maskUrl = URL.createObjectURL(maskBlob);
   try {
     const mask = await loadDrawableImage(maskUrl);
     const sourceWidth = image.naturalWidth || image.width;
     const sourceHeight = image.naturalHeight || image.height;
-    const scale = Math.min(1, maxDimension / Math.max(sourceWidth, sourceHeight));
-    const width = Math.max(1, Math.round(sourceWidth * scale));
-    const height = Math.max(1, Math.round(sourceHeight * scale));
+    const { width, height } = getBackgroundRemovalOutputSize(sourceWidth, sourceHeight);
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
@@ -93,6 +116,8 @@ async function applyMaskToSourceImage(
 
     ctx.drawImage(image, 0, 0, width, height);
     ctx.globalCompositeOperation = 'destination-in';
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(mask, 0, 0, width, height);
 
     const output = await new Promise<Blob>((resolve, reject) => {
@@ -142,7 +167,7 @@ async function removeBackgroundSmartLocal(
   imageSrc: string,
   strength: BgRemovalStrength = 'balanced'
 ): Promise<string> {
-  const { canvas, ctx } = await prepareNormalizedPngBlob(imageSrc, 960);
+  const { canvas, ctx, image } = await prepareNormalizedPngBlob(imageSrc, 960);
   const w = canvas.width;
   const h = canvas.height;
   const imgData = ctx.getImageData(0, 0, w, h);
@@ -179,7 +204,7 @@ async function removeBackgroundSmartLocal(
   }
 
   if (palette.length === 0) {
-    return canvas.toDataURL('image/png');
+    throw new Error('Could not identify the background. The original image was left unchanged.');
   }
 
   const nearestPaletteDist = (r: number, g: number, b: number) => {
@@ -310,7 +335,7 @@ async function removeBackgroundSmartLocal(
 
       if (bgNeighbors > 0) {
         const p = idx * 4;
-        const { dist: d, color: bgCol } = nearestPaletteDist(data[p], data[p + 1], data[p + 2]);
+        const { dist: d } = nearestPaletteDist(data[p], data[p + 1], data[p + 2]);
         if (d < hardTol + softBand) {
           const factor = Math.max(
             0.16,
@@ -318,12 +343,6 @@ async function removeBackgroundSmartLocal(
           );
           const edgeAtten = Math.max(0.22, 1 - bgNeighbors * 0.08);
           alphaOut[idx] = Math.round(data[p + 3] * factor * edgeAtten);
-
-          const spill = 1 - factor;
-          const denom = 1 - spill * 0.45 || 1;
-          data[p] = Math.max(0, Math.min(255, Math.round((data[p] - bgCol[0] * spill * 0.45) / denom)));
-          data[p + 1] = Math.max(0, Math.min(255, Math.round((data[p + 1] - bgCol[1] * spill * 0.45) / denom)));
-          data[p + 2] = Math.max(0, Math.min(255, Math.round((data[p + 2] - bgCol[2] * spill * 0.45) / denom)));
         } else if (bgNeighbors >= 2) {
           alphaOut[idx] = Math.round(data[p + 3] * (1 - bgNeighbors * 0.06));
         }
@@ -336,7 +355,13 @@ async function removeBackgroundSmartLocal(
   }
 
   ctx.putImageData(imgData, 0, 0);
-  return canvas.toDataURL('image/png');
+  const maskBlob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('Image mask conversion failed'))),
+      'image/png'
+    );
+  });
+  return applyMaskToSourceImage(image, maskBlob);
 }
 
 /**

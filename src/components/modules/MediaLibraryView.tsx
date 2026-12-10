@@ -15,6 +15,14 @@ import type { MediaCategory, MediaItem } from '../../types';
 import { removeImageBackgroundClean } from '../../utils/backgroundRemoval';
 import { ConfirmModal, EmptyState, SampleBadge } from '../common/UI';
 
+async function createBackgroundRemovedFile(dataUrl: string, name: string): Promise<File> {
+  const response = await fetch(dataUrl);
+  if (!response.ok) throw new Error('Unable to prepare the background-removed image.');
+  const blob = await response.blob();
+  const baseName = name.replace(/\.[^/.]+$/, '').trim() || 'poster-image';
+  return new File([blob], `${baseName}-background-removed.png`, { type: 'image/png' });
+}
+
 const MEDIA_CATEGORIES: Array<{ id: MediaCategory; label: string }> = [
   { id: 'church_logo', label: 'Official Church Logos' },
   { id: 'speaker_photo', label: 'Speaker Photographs' },
@@ -25,7 +33,7 @@ const MEDIA_CATEGORIES: Array<{ id: MediaCategory; label: string }> = [
 ];
 
 export const MediaLibraryView: React.FC = () => {
-  const { media, permissions, uploadMedia, renameMedia, updateMedia, removeMedia, notify } =
+  const { media, permissions, uploadMedia, renameMedia, removeMedia, notify } =
     usePortal();
   const [filter, setFilter] = useState<MediaCategory | 'all'>('all');
   const [search, setSearch] = useState('');
@@ -64,11 +72,26 @@ export const MediaLibraryView: React.FC = () => {
           : undefined;
         const item = await uploadMedia(file, uploadCat, givenName);
         if (autoRemoveBg) {
+          const sourceUrl = URL.createObjectURL(file);
           try {
-            const cutOut = await removeImageBackgroundClean(item.url, 'balanced');
-            await updateMedia({ ...item, url: cutOut, mimeType: 'image/png', isSample: false });
-          } catch {
-            // keep uploaded original if BG removal unavailable
+            const cutOut = await removeImageBackgroundClean(sourceUrl, 'balanced');
+            const cutOutFile = await createBackgroundRemovedFile(cutOut, item.name);
+            await uploadMedia(
+              cutOutFile,
+              uploadCat,
+              `${item.name} (Background Removed)`
+            );
+          } catch (err) {
+            notify({
+              type: 'warning',
+              title: 'Original image saved',
+              description:
+                err instanceof Error
+                  ? `The background-removed copy could not be created. ${err.message}`
+                  : 'The background-removed copy could not be created.',
+            });
+          } finally {
+            URL.revokeObjectURL(sourceUrl);
           }
         }
       }
@@ -89,11 +112,12 @@ export const MediaLibraryView: React.FC = () => {
     setCleaningId(item.id);
     try {
       const cleaned = await removeImageBackgroundClean(item.url, 'balanced');
-      await updateMedia({ ...item, url: cleaned, mimeType: 'image/png', isSample: false });
+      const cleanFile = await createBackgroundRemovedFile(cleaned, item.name);
+      await uploadMedia(cleanFile, item.category, `${item.name} (Background Removed)`);
       notify({
         type: 'success',
-        title: 'Background removed',
-        description: `Clean transparent cutout saved for "${item.name}".`,
+        title: 'Background-removed copy saved',
+        description: `The original "${item.name}" is unchanged.`,
       });
     } catch (err) {
       notify({
@@ -115,7 +139,7 @@ export const MediaLibraryView: React.FC = () => {
               Church Image Gallery &amp; Media Library
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Add images, name or rename any image, remove backgrounds automatically, and reuse them across all posters.
+              Add and reuse images. Background removal creates a separate cutout copy and keeps the original unchanged.
             </p>
           </div>
 
@@ -146,7 +170,7 @@ export const MediaLibraryView: React.FC = () => {
                   onChange={(e) => setAutoRemoveBg(e.target.checked)}
                   className="accent-[#0754C8]"
                 />
-                <span>Auto Remove BG</span>
+                <span>Also save cutout copy</span>
               </label>
               <input
                 ref={inputRef}
@@ -307,7 +331,7 @@ export const MediaLibraryView: React.FC = () => {
                         disabled={cleaningId === item.id}
                         onClick={() => handleCardRemoveBg(item)}
                         className="flex-1 py-1.5 rounded-lg bg-[#071B57] hover:bg-[#06133D] text-[#F4C542] text-[10px] font-bold inline-flex items-center justify-center gap-1 disabled:opacity-60"
-                        title="Automatically remove image background"
+                        title="Save a background-removed copy; the original stays unchanged"
                       >
                         <Eraser className="w-3 h-3" />
                         <span>{cleaningId === item.id ? 'Cleaning...' : 'Remove BG'}</span>

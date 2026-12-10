@@ -1,5 +1,5 @@
 import type * as React from 'react';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createId, DIMENSION_PRESETS } from '../data/constants';
 import {
   DEFAULT_CHURCH_SETTINGS,
@@ -107,6 +107,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [designs, setDesigns] = useState<PosterDesign[]>([]);
   const [templates, setTemplates] = useState<PosterTemplate[]>(INITIAL_TEMPLATES);
   const [media, setMedia] = useState<MediaItem[]>(SAMPLE_MEDIA_ITEMS);
+  const mediaRef = useRef(media);
   const [users, setUsers] = useState<AppUser[]>(SAMPLE_USERS);
   const [churchSettings, setChurchSettings] = useState<ChurchSettings>(DEFAULT_CHURCH_SETTINGS);
   const [activities, setActivities] = useState<ActivityLogItem[]>(SAMPLE_ACTIVITIES);
@@ -143,6 +144,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (!mounted) return;
       setDesigns(data.designs);
       setTemplates(data.templates);
+      mediaRef.current = data.media;
       setMedia(data.media);
       setUsers(data.users);
       setChurchSettings(data.settings);
@@ -337,45 +339,49 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         file,
         category,
         user?.displayName ?? 'Media Team',
-        media,
+        mediaRef.current,
         customName
       );
+      mediaRef.current = res.updatedMedia;
       setMedia(res.updatedMedia);
       await recordActivity('Uploaded media asset', res.item.name);
       notify({ type: 'success', title: 'Image added to gallery', description: res.item.name });
       return res.item;
     },
-    [media, notify, recordActivity, user?.displayName]
+    [notify, recordActivity, user?.displayName]
   );
 
   const renameMedia = useCallback(
     async (id: string, nextName: string) => {
-      const target = media.find((m) => m.id === id);
+      const target = mediaRef.current.find((m) => m.id === id);
       const trimmed = nextName.trim();
       if (!target || !trimmed) return;
       const updatedItem = { ...target, name: trimmed, isSample: false };
-      const updated = await updateMediaAsset(updatedItem, media);
+      const updated = await updateMediaAsset(updatedItem, mediaRef.current);
+      mediaRef.current = updated;
       setMedia(updated);
       notify({ type: 'success', title: 'Image renamed', description: trimmed });
     },
-    [media, notify]
+    [notify]
   );
 
   const updateMedia = useCallback(
     async (item: MediaItem) => {
-      const updated = await updateMediaAsset(item, media);
+      const updated = await updateMediaAsset(item, mediaRef.current);
+      mediaRef.current = updated;
       setMedia(updated);
     },
-    [media]
+    []
   );
 
   const removeMedia = useCallback(
     async (id: string) => {
-      const updated = await deleteMediaAsset(id, media);
+      const updated = await deleteMediaAsset(id, mediaRef.current);
+      mediaRef.current = updated;
       setMedia(updated);
       notify({ type: 'info', title: 'Media asset deleted' });
     },
-    [media, notify]
+    [notify]
   );
 
   const saveUser = useCallback(

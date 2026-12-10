@@ -238,7 +238,7 @@ function normalizeCategoryCore(
       subtitle: d.theme,
       date: d.date,
       time: d.time,
-      platform: [d.worshipPlatform, d.hymnalNumber].filter(Boolean).join(' • '),
+      platform: d.worshipPlatform,
       bibleRef: d.keyBibleText,
       bibleQuote: d.mainBibleQuotation,
       speakerName: d.mainSpeaker,

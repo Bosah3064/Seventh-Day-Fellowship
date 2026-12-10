@@ -1275,9 +1275,10 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className={labelCls}>Title *</label>
+              <label className={labelCls}>Poster / Service Title *</label>
               <input
                 className={inputCls}
+                placeholder="e.g., Divine Service"
                 value={d.title}
                 onChange={(e) => set({ title: e.target.value })}
               />
@@ -1286,6 +1287,7 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
               <label className={labelCls}>Church Name</label>
               <input
                 className={inputCls}
+                placeholder="e.g., Seventh Day Fellowship"
                 value={d.churchName}
                 onChange={(e) => set({ churchName: e.target.value })}
               />
@@ -1299,14 +1301,16 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
               <label className={labelCls}>Service Time</label>
               <input
                 className={inputCls}
+                placeholder="e.g., 11:00 AM EAT"
                 value={d.time}
                 onChange={(e) => set({ time: e.target.value })}
               />
             </div>
             <div>
-              <label className={labelCls}>Main Speaker *</label>
+              <label className={labelCls}>Who is preaching or leading? *</label>
               <input
                 className={inputCls}
+                placeholder="Enter the speaker's name"
                 value={d.mainSpeaker}
                 onChange={(e) => set({ mainSpeaker: e.target.value })}
               />
@@ -1324,6 +1328,7 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
               <label className={labelCls}>Key Bible Text</label>
               <input
                 className={inputCls}
+                placeholder="e.g., John 3:16"
                 value={d.keyBibleText}
                 onChange={(e) => set({ keyBibleText: e.target.value })}
               />
@@ -1346,9 +1351,10 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
               />
             </div>
             <div className="sm:col-span-2">
-              <label className={labelCls}>Sermon Theme</label>
+              <label className={labelCls}>Sermon / Service Theme</label>
               <input
                 className={inputCls}
+                placeholder="What is the main message or theme?"
                 value={d.theme}
                 onChange={(e) => set({ theme: e.target.value })}
               />
@@ -1358,22 +1364,28 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
               <textarea
                 rows={2}
                 className={inputCls}
+                placeholder="Enter the Bible passage or quotation to display."
                 value={d.mainBibleQuotation}
                 onChange={(e) => set({ mainBibleQuotation: e.target.value })}
               />
             </div>
             <div>
-              <label className={labelCls}>Hymnal Number</label>
+              <label className={labelCls}>Hymnal Name &amp; Number (Optional)</label>
               <input
                 className={inputCls}
+                placeholder="e.g., SDA Hymnal #523"
                 value={d.hymnalNumber}
                 onChange={(e) => set({ hymnalNumber: e.target.value })}
               />
+              <p className="mt-1 text-[10px] text-slate-500">
+                Add the hymn book and number shown on the poster.
+              </p>
             </div>
             <div>
               <label className={labelCls}>Worship Platform</label>
               <input
                 className={inputCls}
+                placeholder="e.g., Sanctuary or TikTok Live"
                 value={d.worshipPlatform}
                 onChange={(e) => set({ worshipPlatform: e.target.value })}
               />
@@ -1382,16 +1394,21 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57]">
-                Order of Divine Service ({d.items.length})
-              </h4>
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57]">
+                  Order of Divine Service ({d.items.length})
+                </h4>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Enter each service part and its leader. Song / hymn titles are editable separately on every row.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() =>
                   set({
                     items: [
                       ...d.items,
-                      { id: createId('ds'), label: 'Special Item', participant: '' },
+                      { id: createId('ds'), label: 'Special Item', songTitle: '', participant: '' },
                     ],
                   })
                 }
@@ -1403,18 +1420,21 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
             </div>
 
             <div className="space-y-2">
-              {d.items.map((item) => (
+              <div className="hidden sm:grid sm:grid-cols-[1fr_1fr_1fr_auto] gap-2 px-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                <span>Service Part</span>
+                <span>Song / Hymn Title (Optional)</span>
+                <span>Leader / Participant</span>
+                <span />
+              </div>
+              {d.items.map((item, index) => (
                 <div
                   key={item.id}
-                  className={`grid grid-cols-1 gap-2 ${
-                    /\b(song|hymn|music|praise)\b/i.test(item.label)
-                      ? 'sm:grid-cols-[1fr_1fr_1fr_auto]'
-                      : 'sm:grid-cols-[1fr_1fr_auto]'
-                  }`}
+                  className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]"
                 >
                   <input
                     className={inputCls}
-                    placeholder="Programme item"
+                    placeholder="e.g., Opening Hymn or Scripture Reading"
+                    aria-label={`Service part ${index + 1}`}
                     value={item.label}
                     onChange={(e) =>
                       set({
@@ -1424,24 +1444,23 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
                       })
                     }
                   />
-                  {/\b(song|hymn|music|praise)\b/i.test(item.label) && (
-                    <input
-                      className={inputCls}
-                      placeholder="Song title"
-                      aria-label={`Song title for ${item.label}`}
-                      value={item.songTitle ?? ''}
-                      onChange={(e) =>
-                        set({
-                          items: d.items.map((it) =>
-                            it.id === item.id ? { ...it, songTitle: e.target.value } : it
-                          ),
-                        })
-                      }
-                    />
-                  )}
                   <input
                     className={inputCls}
-                    placeholder="Participant / Leader"
+                    placeholder="Enter the song or hymn title"
+                    aria-label={`Song or hymn title for service item ${index + 1}`}
+                    value={item.songTitle ?? ''}
+                    onChange={(e) =>
+                      set({
+                        items: d.items.map((it) =>
+                          it.id === item.id ? { ...it, songTitle: e.target.value } : it
+                        ),
+                      })
+                    }
+                  />
+                  <input
+                    className={inputCls}
+                    placeholder="Name or group leading"
+                    aria-label={`Leader or participant for service item ${index + 1}`}
                     value={item.participant}
                     onChange={(e) =>
                       set({
@@ -1455,6 +1474,8 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
                     type="button"
                     onClick={() => set({ items: d.items.filter((it) => it.id !== item.id) })}
                     className="p-2 rounded-lg text-rose-600 hover:bg-rose-50 shrink-0"
+                    aria-label={`Remove service item ${index + 1}`}
+                    title="Remove service item"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
