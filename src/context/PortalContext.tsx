@@ -154,11 +154,20 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setActivities(data.activities);
       setSupabaseSchemaMissing(data.supabaseSchemaMissing);
       setDataLoading(false);
+    }).catch((error: unknown) => {
+      if (!mounted) return;
+      setDataLoading(false);
+      notify({
+        type: 'error',
+        title: 'Unable to load saved designs',
+        description:
+          error instanceof Error ? error.message : 'The local design archive could not be loaded.',
+      });
     });
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [notify]);
 
   useEffect(() => {
     const unsub = subscribeAuthSession((nextUser) => {

@@ -40,6 +40,9 @@ const STORAGE_KEYS = {
   activities: 'sdf_portal_activities_v3',
 } as const;
 
+const LOCAL_DESIGN_DB = 'sdf_portal_local_designs';
+const LOCAL_DESIGN_STORE = 'designs';
+
 export type BackendMode = 'supabase' | 'firebase' | 'demo';
 
 export function getActiveBackendMode(): BackendMode {
@@ -107,6 +110,105 @@ function writeLocal<T>(key: string, data: T): void {
     localStorage.setItem(key, JSON.stringify(data));
   } catch {
     // Handle storage quota gracefully
+  }
+}
+
+function writeLocalRequired<T>(key: string, data: T): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch {
+    throw new Error('Unable to save this design in browser storage. Free some storage space and try again.');
+  }
+}
+
+function openLocalDesignDatabase(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(LOCAL_DESIGN_DB, 1);
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      if (!database.objectStoreNames.contains(LOCAL_DESIGN_STORE)) {
+        database.createObjectStore(LOCAL_DESIGN_STORE, { keyPath: 'id' });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () =>
+      reject(request.error ?? new Error('Unable to open local design storage.'));
+  });
+}
+
+function readIndexedDesigns(database: IDBDatabase): Promise<PosterDesign[]> {
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(LOCAL_DESIGN_STORE, 'readonly');
+    const request = transaction.objectStore(LOCAL_DESIGN_STORE).getAll();
+    request.onsuccess = () => resolve(request.result as PosterDesign[]);
+    request.onerror = () =>
+      reject(request.error ?? new Error('Unable to read local saved designs.'));
+    transaction.onerror = () =>
+      reject(transaction.error ?? new Error('Unable to read local saved designs.'));
+  });
+}
+
+function replaceIndexedDesigns(
+  database: IDBDatabase,
+  designs: PosterDesign[]
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(LOCAL_DESIGN_STORE, 'readwrite');
+    const store = transaction.objectStore(LOCAL_DESIGN_STORE);
+    store.clear();
+    for (const design of designs) store.put(design);
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () =>
+      reject(transaction.error ?? new Error('Unable to write local saved designs.'));
+    transaction.onabort = () =>
+      reject(transaction.error ?? new Error('Local saved-design write was cancelled.'));
+  });
+}
+
+async function loadLocalDesigns(fallback: PosterDesign[]): Promise<PosterDesign[]> {
+  const legacyDesigns = readLocal<PosterDesign[] | null>(STORAGE_KEYS.designs, null);
+  const localDesigns = legacyDesigns ?? fallback;
+  const database = await openLocalDesignDatabase();
+  if (!database) return localDesigns;
+
+  try {
+    const storedDesigns = await readIndexedDesigns(database);
+    const mergedDesigns = new Map(storedDesigns.map((design) => [design.id, design]));
+    for (const design of localDesigns) {
+      const stored = mergedDesigns.get(design.id);
+      if (!stored || design.updatedAt > stored.updatedAt) {
+        mergedDesigns.set(design.id, design);
+      }
+    }
+    const allDesigns = [...mergedDesigns.values()].sort((a, b) =>
+      b.updatedAt.localeCompare(a.updatedAt)
+    );
+    if (allDesigns.length > 0) await replaceIndexedDesigns(database, allDesigns);
+    return allDesigns;
+  } catch (error) {
+    if (legacyDesigns && legacyDesigns.length > 0) return legacyDesigns;
+    throw new Error(
+      error instanceof Error ? error.message : 'Unable to load saved designs from this browser.'
+    );
+  } finally {
+    database.close();
+  }
+}
+
+async function saveLocalDesigns(designs: PosterDesign[]): Promise<void> {
+  const database = await openLocalDesignDatabase();
+  if (!database) {
+    writeLocalRequired(STORAGE_KEYS.designs, designs);
+    return;
+  }
+
+  try {
+    await replaceIndexedDesigns(database, designs);
+    writeLocal(STORAGE_KEYS.designs, designs);
+  } finally {
+    database.close();
   }
 }
 
@@ -179,7 +281,7 @@ export async function loadPortalData(): Promise<{
       if (schemaMissing) {
         return {
           designs: normalizeSampleDesigns(
-            readLocal<PosterDesign[]>(STORAGE_KEYS.designs, createSampleSavedDesigns())
+            await loadLocalDesigns(createSampleSavedDesigns())
           ),
           templates: mergeTemplatesWithDefaults(
             readLocal<PosterTemplate[]>(STORAGE_KEYS.templates, INITIAL_TEMPLATES)
@@ -195,7 +297,7 @@ export async function loadPortalData(): Promise<{
       const designs = normalizeSampleDesigns(
         designsRes.data && designsRes.data.length > 0
           ? designsRes.data.map((r) => mapDesignFromRow(r as Record<string, unknown>))
-          : readLocal<PosterDesign[]>(STORAGE_KEYS.designs, createSampleSavedDesigns())
+          : await loadLocalDesigns(createSampleSavedDesigns())
       );
 
       const templates = mergeTemplatesWithDefaults(
@@ -305,7 +407,7 @@ export async function loadPortalData(): Promise<{
       return {
         designs: normalizeSampleDesigns(
           designsSnap.empty
-            ? createSampleSavedDesigns()
+            ? await loadLocalDesigns(createSampleSavedDesigns())
             : designsSnap.docs.map((d) => d.data() as PosterDesign)
         ),
         templates: mergeTemplatesWithDefaults(
@@ -334,7 +436,7 @@ export async function loadPortalData(): Promise<{
 
   return {
     designs: normalizeSampleDesigns(
-      readLocal<PosterDesign[]>(STORAGE_KEYS.designs, createSampleSavedDesigns())
+      await loadLocalDesigns(createSampleSavedDesigns())
     ),
     templates: mergeTemplatesWithDefaults(
       readLocal<PosterTemplate[]>(STORAGE_KEYS.templates, INITIAL_TEMPLATES)
@@ -356,15 +458,17 @@ export async function saveDesignRecord(
     ? allDesigns.map((d) => (d.id === design.id ? design : d))
     : [design, ...allDesigns];
 
-  writeLocal(STORAGE_KEYS.designs, updated);
-
   if (isSupabaseConfigured && supabase) {
     const { error } = await supabase.from('designs').upsert(mapDesignToRow(design));
     if (error) {
       throw new Error(`Unable to save poster: ${error.message}`);
     }
+    writeLocal(STORAGE_KEYS.designs, updated);
   } else if (isFirebaseConfigured && db) {
     await setDoc(doc(db, 'designs', design.id), design);
+    writeLocal(STORAGE_KEYS.designs, updated);
+  } else {
+    await saveLocalDesigns(updated);
   }
   return updated;
 }
@@ -374,12 +478,16 @@ export async function deleteDesignRecord(
   allDesigns: PosterDesign[]
 ): Promise<PosterDesign[]> {
   const updated = allDesigns.filter((d) => d.id !== id);
-  writeLocal(STORAGE_KEYS.designs, updated);
 
   if (isSupabaseConfigured && supabase) {
-    await supabase.from('designs').delete().eq('id', id);
+    const { error } = await supabase.from('designs').delete().eq('id', id);
+    if (error) throw new Error(`Unable to delete saved design: ${error.message}`);
+    writeLocal(STORAGE_KEYS.designs, updated);
   } else if (isFirebaseConfigured && db) {
     await deleteDoc(doc(db, 'designs', id));
+    writeLocal(STORAGE_KEYS.designs, updated);
+  } else {
+    await saveLocalDesigns(updated);
   }
   return updated;
 }
