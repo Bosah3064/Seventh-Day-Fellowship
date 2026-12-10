@@ -44,16 +44,13 @@ export const PhotoUploadField: React.FC<PhotoUploadFieldProps> = ({
     }
 
     const seq = ++uploadSeqRef.current;
-    // Show photo immediately on poster via local object URL (no network wait)
     const instantUrl = URL.createObjectURL(file);
     setOriginalBackup(null);
-    onChange(instantUrl);
 
     setUploading(true);
     try {
       const uploadPromise = uploadMedia(file, mediaCategory);
       if (autoRemoveOnUpload) {
-        setOriginalBackup(instantUrl);
         setRemovingBg(true);
         setBgProgress('Removing BG...');
         try {

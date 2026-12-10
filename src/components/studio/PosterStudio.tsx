@@ -64,6 +64,7 @@ export const PosterStudio: React.FC = () => {
   const [tab, setTab] = useState<'content' | 'design'>('content');
   const [exporting, setExporting] = useState<'png' | 'jpg' | 'pdf' | null>(null);
   const [removingSpeakerBg, setRemovingSpeakerBg] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [saving, setSaving] = useState(false);
   const [autosaveStatus, setAutosaveStatus] = useState<string>('');
 
@@ -350,7 +351,7 @@ export const PosterStudio: React.FC = () => {
   };
 
   const handleDropPhotoFile = async (file: File) => {
-    const instantUrl = URL.createObjectURL(file);
+    setUploadingPhoto(true);
     const applyPhotoUrl = (nextUrl: string, recordUndo: boolean) => {
       const updater = (prev: PosterDesign): PosterDesign => {
         const nextForm = structuredClone(prev.formData) as unknown as Record<string, unknown>;
@@ -382,11 +383,10 @@ export const PosterStudio: React.FC = () => {
       }
     };
 
-    applyPhotoUrl(instantUrl, true);
     try {
       const item = await uploadMedia(file, 'speaker_photo');
       await preloadImageUrl(item.url);
-      applyPhotoUrl(item.url, false);
+      applyPhotoUrl(item.url, true);
       notify({
         type: 'success',
         title: 'Photo dropped into poster',
@@ -399,7 +399,7 @@ export const PosterStudio: React.FC = () => {
         description: err instanceof Error ? err.message : 'Unable to read image.',
       });
     } finally {
-      URL.revokeObjectURL(instantUrl);
+      setUploadingPhoto(false);
     }
   };
 
@@ -1133,6 +1133,17 @@ export const PosterStudio: React.FC = () => {
                   }
                 />
               </div>
+              {uploadingPhoto && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="absolute inset-0 z-50 flex items-center justify-center bg-[#06133D]/35 backdrop-blur-[2px]"
+                >
+                  <span className="rounded-full bg-white px-4 py-2 text-sm font-bold text-[#071B57] shadow-lg">
+                    Preparing image for poster...
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </div>

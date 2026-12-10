@@ -6955,7 +6955,7 @@ export const SpeakerSoloFlierLayout: React.FC<SpecialtyLayoutProps> = ({
       </div>
 
       {/* KEY TEXT Badge + Amber Gradient Pill + Scripture + Clean TIKTOK LIVE Dock */}
-      <div className="relative z-10 flex items-end justify-between gap-3 pt-1">
+      <div className="relative z-10 flex items-end justify-between gap-3 px-3 py-2">
         <div className="flex-1 text-left space-y-1.5 min-w-0">
           {c.bibleRef && (
             <div className="flex flex-wrap items-center gap-2">
