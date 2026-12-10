@@ -47,7 +47,7 @@ const SECTION_LABELS: Record<string, string> = {
   footer: 'Footer & Additional Notes',
 };
 
-const COLOR_THEMES: Array<{
+export const COLOR_THEMES: Array<{
   id: BackgroundStyleOption;
   label: string;
   swatch: string;
@@ -66,6 +66,11 @@ const COLOR_THEMES: Array<{
   { id: 'light-sky', label: 'Cerulean Sky + Gold', swatch: '#7ABCF9', accent: '#0754C8', text: '#06133D', light: true },
   { id: 'warm-parchment', label: 'Champagne Gold + Navy', swatch: '#DDBB80', accent: '#071B57', text: '#06133D', light: true },
   { id: 'sunlit-thanksgiving', label: 'Thanksgiving Sunburst', swatch: '#F59E0B', accent: '#15803D', text: '#0D3B2E', light: true },
+  { id: 'violet-dawn', label: 'Aurora Violet + Aqua', swatch: '#4C1D95', accent: '#67E8F9', text: '#FFFFFF', light: false },
+  { id: 'rose-blush', label: 'Rose Blush + Berry', swatch: '#F7E5EB', accent: '#BE185D', text: '#4C1D31', light: true },
+  { id: 'copper-sunset', label: 'Copper Sunset + Cream', swatch: '#9A3412', accent: '#FDE68A', text: '#FFF8F0', light: false },
+  { id: 'ocean-jade', label: 'Ocean Jade + Coral', swatch: '#0F766E', accent: '#FDBA74', text: '#FFFFFF', light: false },
+  { id: 'lavender-cloud', label: 'Lavender Cloud + Plum', swatch: '#E9E1FF', accent: '#7C3AED', text: '#32215E', light: true },
 ];
 
 export const EditorControls: React.FC<EditorControlsProps> = ({

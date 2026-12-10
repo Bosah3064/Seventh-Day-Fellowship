@@ -67,7 +67,9 @@ interface PortalContextValue {
   churchSettings: ChurchSettings;
   activities: ActivityLogItem[];
   activeStudioDesign: PosterDesign | null;
+  activeStudioTemplateIds: string[];
   startNewPoster: (category: PosterCategory, templateId?: string, initialDate?: string) => void;
+  startNewPosterBatch: (templateIds: string[]) => void;
   startFromPreset: (
     title: string,
     category: PosterCategory,
@@ -112,6 +114,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [churchSettings, setChurchSettings] = useState<ChurchSettings>(DEFAULT_CHURCH_SETTINGS);
   const [activities, setActivities] = useState<ActivityLogItem[]>(SAMPLE_ACTIVITIES);
   const [activeStudioDesign, setActiveStudioDesign] = useState<PosterDesign | null>(null);
+  const [activeStudioTemplateIds, setActiveStudioTemplateIds] = useState<string[]>([]);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [publicViewSlug, setPublicViewSlug] = useState<string | null>(() => {
     if (typeof window !== 'undefined') {
@@ -216,10 +219,67 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         updatedAt: now,
         publicShareEnabled: false,
       };
+      setActiveStudioTemplateIds([]);
       setActiveStudioDesign(draft);
       setActiveSection('studio');
     },
     [templates, user]
+  );
+
+  const startNewPosterBatch = useCallback(
+    (templateIds: string[]) => {
+      const selectedTemplates = [...new Set(templateIds)]
+        .map((id) => templates.find((template) => template.id === id))
+        .filter((template): template is PosterTemplate => Boolean(template));
+      const category = selectedTemplates[0]?.category;
+
+      if (!permissions.canCreatePoster) {
+        notify({
+          type: 'warning',
+          title: 'Permission restricted',
+          description: 'You need Media Team access to create a batch of posters.',
+        });
+        return;
+      }
+      if (selectedTemplates.length < 2) {
+        notify({
+          type: 'warning',
+          title: 'Select at least two templates',
+          description: 'Choose two or more templates from one category to create a batch.',
+        });
+        return;
+      }
+      if (selectedTemplates.some((template) => template.category !== category)) {
+        notify({
+          type: 'error',
+          title: 'Templates must share one category',
+          description: 'Select templates from the same category so one form can fill them all.',
+        });
+        return;
+      }
+
+      const firstTemplate = selectedTemplates[0];
+      const now = new Date().toISOString();
+      const draft: PosterDesign = {
+        id: createId('design'),
+        title: `${firstTemplate.name} – Batch – ${new Date().toLocaleDateString()}`,
+        category: firstTemplate.category,
+        templateId: firstTemplate.id,
+        dimensions: structuredClone(DIMENSION_PRESETS[firstTemplate.recommendedDimensions]),
+        formData: getInitialFormData(firstTemplate.category),
+        editorConfig: structuredClone(firstTemplate.defaultConfig),
+        status: 'draft',
+        createdBy: user?.uid ?? 'demo-media',
+        createdByName: user?.displayName ?? 'Media Team',
+        createdAt: now,
+        updatedAt: now,
+        publicShareEnabled: false,
+      };
+      setActiveStudioTemplateIds(selectedTemplates.map((template) => template.id));
+      setActiveStudioDesign(draft);
+      setActiveSection('studio');
+    },
+    [notify, permissions.canCreatePoster, templates, user]
   );
 
   const startFromPreset = useCallback(
@@ -250,6 +310,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         updatedAt: now,
         publicShareEnabled: false,
       };
+      setActiveStudioTemplateIds([]);
       setActiveStudioDesign(draft);
       setActiveSection('studio');
     },
@@ -257,6 +318,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   );
 
   const openDesignInStudio = useCallback((design: PosterDesign) => {
+    setActiveStudioTemplateIds([]);
     setActiveStudioDesign(structuredClone(design));
     setActiveSection('studio');
   }, []);
@@ -454,7 +516,9 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     churchSettings,
     activities,
     activeStudioDesign,
+    activeStudioTemplateIds,
     startNewPoster,
+    startNewPosterBatch,
     startFromPreset,
     openDesignInStudio,
     saveDesign,

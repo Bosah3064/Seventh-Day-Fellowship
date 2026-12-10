@@ -109,6 +109,7 @@ export const TemplateLibraryView: React.FC = () => {
     permissions,
     churchSettings,
     startNewPoster,
+    startNewPosterBatch,
     saveTemplate,
     uploadMedia,
     notify,
@@ -122,6 +123,8 @@ export const TemplateLibraryView: React.FC = () => {
     format: 'png' | 'jpg';
   } | null>(null);
   const [batchBusy, setBatchBusy] = useState(false);
+  const [batchSelectionMode, setBatchSelectionMode] = useState(false);
+  const [selectedBatchTemplateIds, setSelectedBatchTemplateIds] = useState<string[]>([]);
   const [previewTpl, setPreviewTpl] = useState<PosterTemplate | null>(null);
   const exportNodeRef = useRef<HTMLDivElement>(null);
 
@@ -161,6 +164,44 @@ export const TemplateLibraryView: React.FC = () => {
       ).length,
     [visibleTemplates]
   );
+
+  const selectedBatchTemplates = useMemo(
+    () =>
+      selectedBatchTemplateIds
+        .map((id) => visibleTemplates.find((template) => template.id === id))
+        .filter((template): template is PosterTemplate => Boolean(template)),
+    [selectedBatchTemplateIds, visibleTemplates]
+  );
+
+  const toggleBatchTemplate = (template: PosterTemplate) => {
+    if (selectedBatchTemplateIds.includes(template.id)) {
+      setSelectedBatchTemplateIds((ids) => ids.filter((id) => id !== template.id));
+      return;
+    }
+
+    const currentCategory = selectedBatchTemplates[0]?.category;
+    if (currentCategory && currentCategory !== template.category) {
+      notify({
+        type: 'warning',
+        title: 'Choose one category at a time',
+        description: 'One shared form can fill multiple templates from the same category.',
+      });
+      return;
+    }
+    setSelectedBatchTemplateIds((ids) => [...ids, template.id]);
+  };
+
+  const handleStartBatch = () => {
+    if (selectedBatchTemplateIds.length < 2) {
+      notify({
+        type: 'warning',
+        title: 'Select at least two templates',
+        description: 'Choose two or more designs to edit together.',
+      });
+      return;
+    }
+    startNewPosterBatch(selectedBatchTemplateIds);
+  };
 
   const filtered = useMemo(() => {
     return visibleTemplates.filter((t) => {
@@ -336,6 +377,18 @@ export const TemplateLibraryView: React.FC = () => {
 
         <div className="p-4 flex-1 flex flex-col justify-between gap-3">
           <div>
+            {batchSelectionMode && (
+              <label className="mb-2 inline-flex items-center gap-2 rounded-lg border border-[#C5CEDB] bg-[#F8FAFF] px-2.5 py-1.5 text-[11px] font-bold text-[#071B57] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={selectedBatchTemplateIds.includes(tpl.id)}
+                  onChange={() => toggleBatchTemplate(tpl)}
+                  className="h-4 w-4 accent-[#0754C8]"
+                  aria-label={`Select ${tpl.name} for batch editing`}
+                />
+                Add to shared edit
+              </label>
+            )}
             <div className="flex items-start justify-between gap-2">
               <h3 className="text-sm font-bold text-[#06133D]">{tpl.name}</h3>
               <span
@@ -546,11 +599,34 @@ export const TemplateLibraryView: React.FC = () => {
               Seventh Day Fellowship Template Gallery
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              {visibleTemplates.length} templates organized by ministry category — click any category below (e.g. Divine Service) to view all matching templates or download directly as PNG / JPG.
+              {visibleTemplates.length} templates organized by ministry category — select multiple
+              designs from one category to edit their shared details once, review every variation,
+              and download the set together.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            {permissions.canCreatePoster && (
+              <button
+                type="button"
+                onClick={() => {
+                  setBatchSelectionMode((enabled) => !enabled);
+                  setSelectedBatchTemplateIds([]);
+                }}
+                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition ${
+                  batchSelectionMode
+                    ? 'bg-[#F4C542] text-[#06133D]'
+                    : 'bg-[#EAF3FF] hover:bg-[#DCEAFF] text-[#0754C8]'
+                }`}
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>
+                  {batchSelectionMode
+                    ? 'Cancel batch selection'
+                    : 'Select templates to edit together'}
+                </span>
+              </button>
+            )}
             <div className="inline-flex rounded-xl border border-[#C5CEDB] p-0.5 bg-[#EAF3FF]">
               <button
                 type="button"
@@ -690,6 +766,37 @@ export const TemplateLibraryView: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {batchSelectionMode && (
+        <div className="rounded-2xl border border-[#0754C8]/30 bg-gradient-to-r from-[#EAF3FF] to-white p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-extrabold text-[#071B57]">
+              {selectedBatchTemplateIds.length} templates selected
+            </p>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Pick one category, fill its shared form once, then download every poster together as a ZIP.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedBatchTemplateIds([])}
+              disabled={selectedBatchTemplateIds.length === 0}
+              className="px-3 py-2 rounded-xl border border-[#C5CEDB] bg-white text-[#071B57] text-xs font-bold disabled:opacity-50"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              onClick={handleStartBatch}
+              disabled={selectedBatchTemplateIds.length < 2}
+              className="px-3.5 py-2 rounded-xl bg-[#0754C8] hover:bg-[#071B57] text-white text-xs font-extrabold disabled:opacity-50"
+            >
+              Edit selected together
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Active Category Banner */}
       {activeCategoryMeta && (

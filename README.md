@@ -4,8 +4,9 @@ A full-featured church media management and automated poster-generation web appl
 
 ## Key Capabilities
 
-- **Official Brand System**: Uses the official Seventh Day Fellowship logo (`/assets/sdf-logo.jpg`, Worship • Grow • Serve) and expanded multi-color themes (Royal Blue & Silver, Deep Navy & Gold, Sky Prayer, Emerald Revival, Imperial Burgundy, Broadcast Teal, and Ivory).
+- **Official Brand System**: Uses the official Seventh Day Fellowship logo (`/assets/sdf-logo.jpg`, Worship • Grow • Serve) and 16 editable color/background themes, including Royal Blue & Silver, Emerald Revival, Imperial Burgundy, Aurora Violet, Rose Blush, Copper Sunset, Ocean Jade, and Lavender Cloud.
 - **112+ Editable Professional Templates**: Includes a luxury collection across all 13 poster categories, pastor-profile spotlights, youth/social designs, and Thanksgiving food galleries with uploadable real item photos, plus spotlight, bento, and timeline layouts.
+- **Batch Poster Studio**: Select multiple templates from one category, enter shared event details once, review every variation, apply a coordinated color/background theme, and download all full-resolution PNGs in one ZIP.
 - **TikTok Live & WhatsApp Status Ready**: Dedicated `1080×1920` vertical presets for **TikTok Vertical (9:16)** and **WhatsApp Status (9:16)** alongside Portrait `4:5`, Square `1:1`, Landscape `16:9`, and Custom sizes, with `@SeventhDayFellowship` TikTok Live branding.
 - **High-Quality Downloads & Resumable Drafts**: Downloads default to a sharp, aspect-preserving 2× render; drafts remain editable from Saved Designs and can be finalized or exported later. Poster photos receive subtle, non-destructive color and contrast polish.
 - **Editable Divine Service Music**: Hymnal references and song titles are separate editable fields; song titles remain available on every service-item row, independent of its label.

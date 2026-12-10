@@ -414,6 +414,11 @@ export type BackgroundStyleOption =
   | 'light-sky'
   | 'warm-parchment'
   | 'sunlit-thanksgiving'
+  | 'violet-dawn'
+  | 'rose-blush'
+  | 'copper-sunset'
+  | 'ocean-jade'
+  | 'lavender-cloud'
   | 'custom-image';
 
 export type ImageFrameShape =

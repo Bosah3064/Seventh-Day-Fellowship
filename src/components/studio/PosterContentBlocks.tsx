@@ -1859,6 +1859,31 @@ export function getBackgroundCss(config: PosterEditorConfig): React.CSSPropertie
         background:
           'radial-gradient(circle at 50% 18%, rgba(255, 214, 10, 0.34) 0%, transparent 48%), radial-gradient(circle at 86% 78%, rgba(249, 115, 22, 0.16) 0%, transparent 42%), radial-gradient(circle at 14% 82%, rgba(21, 128, 61, 0.16) 0%, transparent 44%), linear-gradient(180deg, #FFFDF4 0%, #FEF6D8 52%, #ECFDF5 100%)',
       };
+    case 'violet-dawn':
+      return {
+        background:
+          'radial-gradient(ellipse at 82% 10%, rgba(103, 232, 249, 0.24) 0%, transparent 40%), radial-gradient(circle at 18% 82%, rgba(167, 139, 250, 0.28) 0%, transparent 44%), linear-gradient(150deg, #6D28D9 0%, #3B1A72 52%, #160D34 100%)',
+      };
+    case 'rose-blush':
+      return {
+        background:
+          'radial-gradient(ellipse at 80% 10%, rgba(190, 24, 93, 0.14) 0%, transparent 42%), radial-gradient(circle at 12% 88%, rgba(251, 207, 220, 0.82) 0%, transparent 48%), linear-gradient(155deg, #FFF8FA 0%, #F7E5EB 52%, #EAC9D5 100%)',
+      };
+    case 'copper-sunset':
+      return {
+        background:
+          'radial-gradient(ellipse at 50% 0%, rgba(253, 230, 138, 0.3) 0%, transparent 42%), radial-gradient(circle at 90% 82%, rgba(234, 88, 12, 0.28) 0%, transparent 46%), linear-gradient(160deg, #C2410C 0%, #7C2D12 55%, #35140B 100%)',
+      };
+    case 'ocean-jade':
+      return {
+        background:
+          'radial-gradient(ellipse at 16% 12%, rgba(253, 186, 116, 0.22) 0%, transparent 42%), radial-gradient(circle at 82% 82%, rgba(45, 212, 191, 0.24) 0%, transparent 46%), linear-gradient(155deg, #0F766E 0%, #115E59 48%, #082F49 100%)',
+      };
+    case 'lavender-cloud':
+      return {
+        background:
+          'radial-gradient(ellipse at 78% 12%, rgba(196, 181, 253, 0.72) 0%, transparent 44%), radial-gradient(circle at 8% 84%, rgba(244, 208, 255, 0.8) 0%, transparent 45%), linear-gradient(155deg, #FBF9FF 0%, #E9E1FF 54%, #D7C8F5 100%)',
+      };
     default:
       return {
         background:
@@ -1873,7 +1898,9 @@ export function isLightBackground(config: PosterEditorConfig): boolean {
     config.backgroundStyle === 'light-sky' ||
     config.backgroundStyle === 'sky-prayer' ||
     config.backgroundStyle === 'warm-parchment' ||
-    config.backgroundStyle === 'sunlit-thanksgiving'
+    config.backgroundStyle === 'sunlit-thanksgiving' ||
+    config.backgroundStyle === 'rose-blush' ||
+    config.backgroundStyle === 'lavender-cloud'
   );
 }
 
@@ -1959,6 +1986,71 @@ export function getThemePalette(config: PosterEditorConfig): PosterThemePalette 
         borderTint: '#FBBF24',
         photoBackdrop: 'radial-gradient(circle at 50% 35%, #FEF3C7 0%, #FDE68A 68%, #F59E0B 100%)',
         bannerGradient: 'linear-gradient(90deg, #0D6E52 0%, #15803D 52%, #0F766E 100%)',
+      };
+    case 'violet-dawn':
+      return {
+        light: false,
+        primaryDeep: '#160D34',
+        primaryMid: '#4C1D95',
+        primaryBright: '#7C3AED',
+        accent,
+        text: config.primaryTextColor || '#FFFFFF',
+        mutedText: '#EDE9FE',
+        borderTint: '#C4B5FD',
+        photoBackdrop: 'radial-gradient(circle at 50% 30%, #8B5CF6 0%, #4C1D95 65%, #160D34 100%)',
+        bannerGradient: 'linear-gradient(90deg, #2E1065 0%, #7C3AED 52%, #2E1065 100%)',
+      };
+    case 'rose-blush':
+      return {
+        light: true,
+        primaryDeep: '#4C1D31',
+        primaryMid: '#9D174D',
+        primaryBright: '#BE185D',
+        accent,
+        text: config.primaryTextColor || '#4C1D31',
+        mutedText: '#694355',
+        borderTint: '#E8B4C7',
+        photoBackdrop: 'radial-gradient(circle at 50% 30%, #FFF1F5 0%, #F7DCE6 72%, #DDA8BE 100%)',
+        bannerGradient: 'linear-gradient(90deg, #701A3D 0%, #BE185D 52%, #701A3D 100%)',
+      };
+    case 'copper-sunset':
+      return {
+        light: false,
+        primaryDeep: '#35140B',
+        primaryMid: '#7C2D12',
+        primaryBright: '#C2410C',
+        accent,
+        text: config.primaryTextColor || '#FFF8F0',
+        mutedText: '#FCE7D5',
+        borderTint: '#FDBA74',
+        photoBackdrop: 'radial-gradient(circle at 50% 30%, #EA580C 0%, #9A3412 65%, #35140B 100%)',
+        bannerGradient: 'linear-gradient(90deg, #7C2D12 0%, #C2410C 52%, #7C2D12 100%)',
+      };
+    case 'ocean-jade':
+      return {
+        light: false,
+        primaryDeep: '#082F49',
+        primaryMid: '#115E59',
+        primaryBright: '#0F766E',
+        accent,
+        text: config.primaryTextColor || '#FFFFFF',
+        mutedText: '#D6F5EE',
+        borderTint: '#99E6D8',
+        photoBackdrop: 'radial-gradient(circle at 50% 30%, #2DD4BF 0%, #0F766E 65%, #082F49 100%)',
+        bannerGradient: 'linear-gradient(90deg, #082F49 0%, #0F766E 52%, #082F49 100%)',
+      };
+    case 'lavender-cloud':
+      return {
+        light: true,
+        primaryDeep: '#32215E',
+        primaryMid: '#5B3D96',
+        primaryBright: '#7C3AED',
+        accent,
+        text: config.primaryTextColor || '#32215E',
+        mutedText: '#51446E',
+        borderTint: '#C9B8F2',
+        photoBackdrop: 'radial-gradient(circle at 50% 30%, #FBF9FF 0%, #E9E1FF 72%, #C9B8F2 100%)',
+        bannerGradient: 'linear-gradient(90deg, #3B216D 0%, #7C3AED 52%, #3B216D 100%)',
       };
     case 'ivory-silver':
     case 'light-sky':

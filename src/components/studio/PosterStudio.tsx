@@ -6,6 +6,7 @@ import {
   Check,
   Copy,
   Download,
+  Eye,
   FileText,
   Link as LinkIcon,
   Printer,
@@ -15,6 +16,7 @@ import {
   Sliders,
   Sparkles,
   Undo2,
+  X,
 } from 'lucide-react';
 import { usePortal } from '../../context/PortalContext';
 import { createId, DIMENSION_PRESETS, POSTER_CATEGORIES } from '../../data/constants';
@@ -23,20 +25,26 @@ import { runAutoLayoutEngine } from '../../engine/layoutEngine';
 import {
   downloadPosterJpg,
   downloadPosterPdf,
+  downloadPosterPngZip,
   downloadPosterPng,
+  renderElementToPngBlob,
   sharePosterNative,
+  type PosterZipImage,
 } from '../../services/exportService';
 import { getHighResolutionDimensions } from '../../services/exportDimensions';
 import type {
   AnyPosterFormData,
+  AutoLayoutResult,
   PosterCategory,
   PosterDesign,
+  PosterDimensions,
+  PosterEditorConfig,
   PosterTemplate,
 } from '../../types';
 import { removeImageBackgroundClean } from '../../utils/backgroundRemoval';
 import { preloadImageUrl } from '../../utils/fastImagePreview';
 import { CategoryForms, type SpeakerFlyerPayload } from './CategoryForms';
-import { EditorControls } from './EditorControls';
+import { COLOR_THEMES, EditorControls } from './EditorControls';
 import { PosterRenderer } from './PosterRenderer';
 
 interface StudioSnapshot {
@@ -48,9 +56,79 @@ interface StudioSnapshot {
   editorConfig: PosterDesign['editorConfig'];
 }
 
+interface BatchExportSnapshot {
+  formData: AnyPosterFormData;
+  templateId: string;
+  editorConfig: PosterEditorConfig;
+  paletteId: string;
+}
+
+const BatchPosterPreview: React.FC<{
+  template: PosterTemplate;
+  dimensions: PosterDimensions;
+  formData: AnyPosterFormData;
+  editorConfig: PosterEditorConfig;
+  autoLayout: AutoLayoutResult;
+  officialLogoUrl: string;
+  churchName: string;
+}> = ({
+  template,
+  dimensions,
+  formData,
+  editorConfig,
+  autoLayout,
+  officialLogoUrl,
+  churchName,
+}) => {
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [measuredHeight, setMeasuredHeight] = useState(dimensions.height);
+
+  useEffect(() => {
+    const element = innerRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => {
+      if (element.offsetHeight > 0) setMeasuredHeight(element.offsetHeight);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [dimensions.height, dimensions.width, template.id]);
+
+  const scale = Math.min(280 / dimensions.width, 360 / measuredHeight);
+  const previewWidth = Math.round(dimensions.width * scale);
+  const previewHeight = Math.round(measuredHeight * scale);
+
+  return (
+    <div
+      className="rounded-xl overflow-hidden shadow-md ring-1 ring-[#071B57]/15 bg-white"
+      style={{ width: previewWidth, height: previewHeight }}
+    >
+      <div
+        ref={innerRef}
+        style={{
+          width: dimensions.width,
+          transform: `scale(${scale})`,
+          transformOrigin: 'top left',
+        }}
+      >
+        <PosterRenderer
+          category={template.category}
+          layoutVariant={template.layoutVariant}
+          dimensions={dimensions}
+          formData={formData}
+          editorConfig={editorConfig}
+          autoLayout={autoLayout}
+          officialLogoUrl={officialLogoUrl}
+          churchName={churchName}
+        />
+      </div>
+    </div>
+  );
+};
+
 export const PosterStudio: React.FC = () => {
   const {
     activeStudioDesign,
+    activeStudioTemplateIds,
     templates,
     churchSettings,
     permissions,
@@ -62,7 +140,13 @@ export const PosterStudio: React.FC = () => {
   } = usePortal();
 
   const [tab, setTab] = useState<'content' | 'design'>('content');
-  const [exporting, setExporting] = useState<'png' | 'jpg' | 'pdf' | null>(null);
+  const [exporting, setExporting] = useState<'png' | 'jpg' | 'pdf' | 'zip' | null>(null);
+  const [batchPaletteId, setBatchPaletteId] = useState<string>('template');
+  const [batchExportTemplateId, setBatchExportTemplateId] = useState<string | null>(null);
+  const [batchExportProgress, setBatchExportProgress] = useState('');
+  const [batchExportSnapshot, setBatchExportSnapshot] =
+    useState<BatchExportSnapshot | null>(null);
+  const [showBatchPreview, setShowBatchPreview] = useState(false);
   const [removingSpeakerBg, setRemovingSpeakerBg] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -107,6 +191,8 @@ export const PosterStudio: React.FC = () => {
   const previewWrapRef = useRef<HTMLDivElement>(null);
   const livePosterInnerRef = useRef<HTMLDivElement>(null);
   const exportNodeRef = useRef<HTMLDivElement>(null);
+  const batchExportNodeRef = useRef<HTMLDivElement>(null);
+  const batchExportReadyRef = useRef<(() => void) | null>(null);
   const [previewWidth, setPreviewWidth] = useState(520);
   const [measuredPosterHeight, setMeasuredPosterHeight] = useState<number | null>(null);
 
@@ -139,6 +225,46 @@ export const PosterStudio: React.FC = () => {
     () => templates.find((t) => t.id === draft?.templateId) ?? templates[0],
     [draft?.templateId, templates]
   );
+
+  const batchTemplates = useMemo(
+    () =>
+      activeStudioTemplateIds
+        .map((id) => templates.find((template) => template.id === id))
+        .filter((template): template is PosterTemplate => Boolean(template)),
+    [activeStudioTemplateIds, templates]
+  );
+  const isBatchMode = batchTemplates.length > 1;
+  const selectedBatchPalette = COLOR_THEMES.find((theme) => theme.id === batchPaletteId);
+  const batchExportTemplate = batchTemplates.find(
+    (template) => template.id === batchExportTemplateId
+  );
+  const batchExportDimensions = batchExportTemplate
+    ? DIMENSION_PRESETS[batchExportTemplate.recommendedDimensions]
+    : null;
+  const batchExportFormData = batchExportSnapshot?.formData ?? draft?.formData;
+  const batchExportAuto = useMemo(
+    () =>
+      draft && batchExportTemplate && batchExportDimensions && batchExportFormData
+        ? runAutoLayoutEngine(
+            batchExportTemplate.category,
+            batchExportFormData,
+            batchExportDimensions,
+            batchExportTemplate.id
+          )
+        : null,
+    [batchExportDimensions, batchExportFormData, batchExportTemplate, draft]
+  );
+
+  useEffect(() => {
+    setBatchPaletteId('template');
+    setBatchExportTemplateId(null);
+  }, [activeStudioTemplateIds]);
+
+  useEffect(() => {
+    if (!batchExportTemplateId || !batchExportNodeRef.current) return;
+    batchExportReadyRef.current?.();
+    batchExportReadyRef.current = null;
+  }, [batchExportTemplateId, draft?.formData]);
 
   const autoLayout = useMemo(() => {
     if (!draft) {
@@ -175,6 +301,38 @@ export const PosterStudio: React.FC = () => {
   }, [draft]);
 
   if (!draft) return null;
+
+  const currentEditorConfig: PosterEditorConfig =
+    isBatchMode && selectedBatchPalette
+      ? {
+          ...draft.editorConfig,
+          backgroundStyle: selectedBatchPalette.id,
+          primaryTextColor: selectedBatchPalette.text,
+          accentColor: selectedBatchPalette.accent,
+          customBackgroundUrl: undefined,
+        }
+      : draft.editorConfig;
+
+  const getBatchEditorConfig = (
+    template: PosterTemplate,
+    snapshot?: BatchExportSnapshot
+  ): PosterEditorConfig => {
+    const paletteId = snapshot?.paletteId ?? batchPaletteId;
+    const theme = COLOR_THEMES.find((item) => item.id === paletteId);
+    const config =
+      template.id === (snapshot?.templateId ?? draft.templateId)
+        ? (snapshot?.editorConfig ?? draft.editorConfig)
+        : template.defaultConfig;
+    return theme
+      ? {
+          ...config,
+          backgroundStyle: theme.id,
+          primaryTextColor: theme.text,
+          accentColor: theme.accent,
+          customBackgroundUrl: undefined,
+        }
+      : config;
+  };
 
   const pushSnapshotAndUpdate = (updater: (prev: PosterDesign) => PosterDesign) => {
     setDraft((prev) => {
@@ -249,6 +407,127 @@ export const PosterStudio: React.FC = () => {
           : prev.dimensions,
       editorConfig: structuredClone(tpl.defaultConfig),
     }));
+  };
+
+  const handleBatchPaletteChange = (paletteId: string) => {
+    setBatchPaletteId(paletteId);
+    const theme = COLOR_THEMES.find((item) => item.id === paletteId);
+    if (theme) {
+      pushSnapshotAndUpdate((prev) => ({
+        ...prev,
+        editorConfig: {
+          ...prev.editorConfig,
+          backgroundStyle: theme.id,
+          primaryTextColor: theme.text,
+          accentColor: theme.accent,
+          customBackgroundUrl: undefined,
+        },
+      }));
+      return;
+    }
+
+    pushSnapshotAndUpdate((prev) => {
+      const templateConfig =
+        templates.find((template) => template.id === prev.templateId)?.defaultConfig;
+      if (!templateConfig) return prev;
+      return {
+        ...prev,
+        editorConfig: {
+          ...prev.editorConfig,
+          backgroundStyle: templateConfig.backgroundStyle,
+          primaryTextColor: templateConfig.primaryTextColor,
+          accentColor: templateConfig.accentColor,
+          customBackgroundUrl: templateConfig.customBackgroundUrl,
+          bgOverlayOpacity: templateConfig.bgOverlayOpacity,
+        },
+      };
+    });
+  };
+
+  const handleEditorConfigChange = (nextConfig: PosterEditorConfig) => {
+    if (isBatchMode) {
+      const matchingTheme = COLOR_THEMES.find(
+        (theme) =>
+          theme.id === nextConfig.backgroundStyle &&
+          theme.text === nextConfig.primaryTextColor &&
+          theme.accent === nextConfig.accentColor
+      );
+      if (matchingTheme) {
+        setBatchPaletteId(matchingTheme.id);
+      } else if (
+        nextConfig.backgroundStyle !== currentEditorConfig.backgroundStyle ||
+        nextConfig.primaryTextColor !== currentEditorConfig.primaryTextColor ||
+        nextConfig.accentColor !== currentEditorConfig.accentColor ||
+        nextConfig.customBackgroundUrl !== currentEditorConfig.customBackgroundUrl
+      ) {
+        setBatchPaletteId('template');
+      }
+    }
+    pushSnapshotAndUpdate((prev) => ({ ...prev, editorConfig: nextConfig }));
+  };
+
+  const handleExportBatch = async () => {
+    if (!isBatchMode || exporting) return;
+    const images: PosterZipImage[] = [];
+    const snapshot: BatchExportSnapshot = {
+      formData: structuredClone(draft.formData),
+      templateId: draft.templateId,
+      editorConfig: structuredClone(draft.editorConfig),
+      paletteId: batchPaletteId,
+    };
+    setBatchExportSnapshot(snapshot);
+    setExporting('zip');
+    try {
+      for (let index = 0; index < batchTemplates.length; index++) {
+        const template = batchTemplates[index];
+        setBatchExportProgress(`Rendering ${index + 1} of ${batchTemplates.length}`);
+        const ready = new Promise<void>((resolve) => {
+          batchExportReadyRef.current = resolve;
+          setBatchExportTemplateId(template.id);
+        });
+        await ready;
+
+        const element = batchExportNodeRef.current;
+        if (!element) throw new Error(`Could not prepare ${template.name} for export.`);
+        const baseDimensions = DIMENSION_PRESETS[template.recommendedDimensions];
+        const editorConfig = getBatchEditorConfig(template, snapshot);
+        const dimensions = {
+          ...baseDimensions,
+          height:
+            editorConfig.autoResizePage !== false
+              ? element.offsetHeight || baseDimensions.height
+              : baseDimensions.height,
+        };
+        const blob = await renderElementToPngBlob(element, dimensions);
+        images.push({
+          filename: `${String(index + 1).padStart(2, '0')}-${template.name}-${
+            dimensions.width
+          }x${dimensions.height}.png`,
+          blob,
+        });
+      }
+
+      setBatchExportProgress('Packaging ZIP');
+      await downloadPosterPngZip(images, draft.title);
+      notify({
+        type: 'success',
+        title: `${images.length} poster options downloaded`,
+        description: 'The ZIP contains a full-resolution PNG for each selected template.',
+      });
+    } catch (err) {
+      notify({
+        type: 'error',
+        title: 'Batch download failed',
+        description:
+          err instanceof Error ? err.message : 'Unable to package the selected posters.',
+      });
+    } finally {
+      batchExportReadyRef.current = null;
+      setBatchExportTemplateId(null);
+      setBatchExportSnapshot(null);
+      setBatchExportProgress('');
+      setExporting(null);
+    }
   };
 
   const handleCreateSpeakerFlyer = async (payload: SpeakerFlyerPayload) => {
@@ -836,6 +1115,77 @@ export const PosterStudio: React.FC = () => {
         </div>
       </div>
 
+      {isBatchMode && (
+        <div className="rounded-2xl border border-[#0754C8]/30 bg-gradient-to-r from-[#EAF3FF] via-white to-[#FFF8E3] p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-extrabold text-[#071B57]">
+              Shared edit · {batchTemplates.length}{' '}
+              {POSTER_CATEGORIES.find((category) => category.id === draft.category)?.shortLabel ??
+                'poster'}{' '}
+              designs
+            </p>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Edit the form once; the same details will be used in every selected template.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="text-[11px] font-bold text-[#071B57]">
+              Preview
+              <select
+                value={draft.templateId}
+                onChange={(event) => {
+                  const template = batchTemplates.find((item) => item.id === event.target.value);
+                  if (template) handleTemplateSwitch(template);
+                }}
+                className="ml-2 rounded-lg border border-[#C5CEDB] bg-white px-2 py-1.5 text-xs"
+              >
+                {batchTemplates.map((template) => (
+                  <option key={template.id} value={template.id}>
+                    {template.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-[11px] font-bold text-[#071B57]">
+              Colors
+              <select
+                value={batchPaletteId}
+                onChange={(event) => handleBatchPaletteChange(event.target.value)}
+                className="ml-2 max-w-56 rounded-lg border border-[#C5CEDB] bg-white px-2 py-1.5 text-xs"
+              >
+                <option value="template">Keep each template’s colors</option>
+                {COLOR_THEMES.map((theme) => (
+                  <option key={theme.id} value={theme.id}>
+                    {theme.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              onClick={() => setShowBatchPreview(true)}
+              className="px-3 py-2 rounded-xl border border-[#C5CEDB] bg-white hover:bg-[#F8FAFF] text-[#071B57] text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              <Eye className="w-3.5 h-3.5 text-[#0754C8]" />
+              View all
+            </button>
+            <button
+              type="button"
+              disabled={exporting !== null}
+              onClick={handleExportBatch}
+              className="px-3.5 py-2 rounded-xl bg-[#071B57] hover:bg-[#06133D] text-white text-xs font-extrabold inline-flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <Download className="w-3.5 h-3.5 text-[#F4C542]" />
+              <span>
+                {exporting === 'zip'
+                  ? batchExportProgress || 'Preparing...'
+                  : 'Download all as ZIP'}
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Split-Screen Studio: Left Form/Editor | Right Live Preview */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT SIDE: Dynamic Form + Advanced Editor Controls */}
@@ -895,10 +1245,8 @@ export const PosterStudio: React.FC = () => {
                 onDimensionsChange={(dim) =>
                   pushSnapshotAndUpdate((prev) => ({ ...prev, dimensions: dim }))
                 }
-                config={draft.editorConfig}
-                onConfigChange={(cfg) =>
-                  pushSnapshotAndUpdate((prev) => ({ ...prev, editorConfig: cfg }))
-                }
+                config={currentEditorConfig}
+                onConfigChange={handleEditorConfigChange}
                 onResetToTemplate={() =>
                   pushSnapshotAndUpdate((prev) => ({
                     ...prev,
@@ -1047,7 +1395,7 @@ export const PosterStudio: React.FC = () => {
                   layoutVariant={currentTemplate.layoutVariant}
                   dimensions={draft.dimensions}
                   formData={draft.formData}
-                  editorConfig={draft.editorConfig}
+                  editorConfig={currentEditorConfig}
                   autoLayout={autoLayout}
                   officialLogoUrl={churchSettings.officialLogoUrl}
                   churchName={churchSettings.churchName}
@@ -1149,6 +1497,96 @@ export const PosterStudio: React.FC = () => {
         </div>
       </div>
 
+      {showBatchPreview && isBatchMode && (
+        <div
+          className="fixed inset-0 z-[70] bg-[#06133D]/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="batch-preview-title"
+        >
+          <div className="w-full max-w-7xl max-h-[94vh] rounded-3xl bg-[#F4F7FC] shadow-2xl overflow-hidden flex flex-col">
+            <div className="px-5 py-4 bg-gradient-to-r from-[#071B57] via-[#0754C8] to-[#071B57] text-white flex items-center justify-between gap-3">
+              <div>
+                <h2 id="batch-preview-title" className="text-base sm:text-lg font-extrabold">
+                  Review all {batchTemplates.length} poster options
+                </h2>
+                <p className="text-xs text-[#DCE8FB] mt-0.5">
+                  Check each design with the shared form and selected color treatment
+                  before downloading.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowBatchPreview(false)}
+                className="p-2 rounded-xl hover:bg-white/15"
+                aria-label="Close all poster previews"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-4 sm:p-6 overflow-y-auto">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                {batchTemplates.map((template) => {
+                  const dimensions = DIMENSION_PRESETS[template.recommendedDimensions];
+                  return (
+                    <article
+                      key={template.id}
+                      className="rounded-2xl border border-[#C5CEDB] bg-white p-3 shadow-sm flex flex-col items-center"
+                    >
+                      <BatchPosterPreview
+                        template={template}
+                        dimensions={dimensions}
+                        formData={draft.formData}
+                        editorConfig={getBatchEditorConfig(template)}
+                        autoLayout={runAutoLayoutEngine(
+                          template.category,
+                          draft.formData,
+                          dimensions,
+                          template.id
+                        )}
+                        officialLogoUrl={churchSettings.officialLogoUrl}
+                        churchName={churchSettings.churchName}
+                      />
+                      <h3 className="mt-3 text-sm text-center font-extrabold text-[#071B57]">
+                        {template.name}
+                      </h3>
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        {dimensions.width} × {dimensions.height}px
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleTemplateSwitch(template);
+                          setShowBatchPreview(false);
+                        }}
+                        className="mt-3 w-full rounded-xl bg-[#EAF3FF] hover:bg-[#DCEAFF] px-3 py-2 text-xs font-bold text-[#0754C8]"
+                      >
+                        Edit this preview
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {exporting === 'zip' && (
+        <div
+          className="fixed inset-0 z-[90] bg-[#06133D]/40 backdrop-blur-[2px] flex items-center justify-center p-4"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="rounded-2xl bg-white px-6 py-5 text-center shadow-2xl">
+            <p className="text-sm font-extrabold text-[#071B57]">Preparing your poster set</p>
+            <p className="mt-1 text-xs text-slate-600">
+              {batchExportProgress || 'Please wait while the selected designs are rendered.'}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Off-screen / Print-ready Full Resolution DOM Node for Exact PNG/PDF Export */}
       <div
         id="sdf-poster-print-root"
@@ -1161,13 +1599,33 @@ export const PosterStudio: React.FC = () => {
             layoutVariant={currentTemplate.layoutVariant}
             dimensions={effectiveDimensions}
             formData={draft.formData}
-            editorConfig={draft.editorConfig}
+            editorConfig={currentEditorConfig}
             autoLayout={autoLayout}
             officialLogoUrl={churchSettings.officialLogoUrl}
             churchName={churchSettings.churchName}
           />
         </div>
       </div>
+
+      {batchExportTemplate && batchExportDimensions && batchExportAuto && (
+        <div
+          aria-hidden="true"
+          className="fixed -left-[99999px] top-0 pointer-events-none"
+        >
+          <div ref={batchExportNodeRef}>
+            <PosterRenderer
+              category={batchExportTemplate.category}
+              layoutVariant={batchExportTemplate.layoutVariant}
+              dimensions={batchExportDimensions}
+              formData={batchExportFormData ?? draft.formData}
+              editorConfig={getBatchEditorConfig(batchExportTemplate, batchExportSnapshot ?? undefined)}
+              autoLayout={batchExportAuto}
+              officialLogoUrl={churchSettings.officialLogoUrl}
+              churchName={churchSettings.churchName}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
