@@ -123,7 +123,6 @@ export const TemplateLibraryView: React.FC = () => {
     format: 'png' | 'jpg';
   } | null>(null);
   const [batchBusy, setBatchBusy] = useState(false);
-  const [batchSelectionMode, setBatchSelectionMode] = useState(false);
   const [selectedBatchTemplateIds, setSelectedBatchTemplateIds] = useState<string[]>([]);
   const [previewTpl, setPreviewTpl] = useState<PosterTemplate | null>(null);
   const exportNodeRef = useRef<HTMLDivElement>(null);
@@ -327,6 +326,7 @@ export const TemplateLibraryView: React.FC = () => {
     const sampleData = getInitialFormData(tpl.category);
     const auto = runAutoLayoutEngine(tpl.category, sampleData, dim, tpl.id);
     const catMeta = POSTER_CATEGORIES.find((c) => c.id === tpl.category);
+    const selectedForBatch = selectedBatchTemplateIds.includes(tpl.id);
 
     return (
       <div
@@ -365,6 +365,33 @@ export const TemplateLibraryView: React.FC = () => {
             <Eye className="w-3 h-3 text-[#0754C8]" />
             Preview
           </span>
+          {permissions.canCreatePoster && (
+            <button
+              type="button"
+              aria-pressed={selectedForBatch}
+              onClick={(event) => {
+                event.stopPropagation();
+                toggleBatchTemplate(tpl);
+              }}
+              className={`absolute bottom-3 right-3 z-10 rounded-full px-3 py-1.5 text-[11px] font-extrabold shadow-md inline-flex items-center gap-1.5 transition ${
+                selectedForBatch
+                  ? 'bg-[#F4C542] text-[#06133D]'
+                  : 'bg-white/95 text-[#071B57] hover:bg-[#F4C542]'
+              }`}
+              title={
+                selectedForBatch
+                  ? 'Remove this template from the shared edit'
+                  : 'Select this template for a shared edit'
+              }
+            >
+              {selectedForBatch ? (
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+              ) : (
+                <PlusCircle className="w-3.5 h-3.5 text-[#0754C8]" />
+              )}
+              <span>{selectedForBatch ? 'Selected' : 'Select'}</span>
+            </button>
+          )}
           <TemplatePreviewFrame
             tpl={tpl}
             dim={dim}
@@ -377,18 +404,6 @@ export const TemplateLibraryView: React.FC = () => {
 
         <div className="p-4 flex-1 flex flex-col justify-between gap-3">
           <div>
-            {batchSelectionMode && (
-              <label className="mb-2 inline-flex items-center gap-2 rounded-lg border border-[#C5CEDB] bg-[#F8FAFF] px-2.5 py-1.5 text-[11px] font-bold text-[#071B57] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={selectedBatchTemplateIds.includes(tpl.id)}
-                  onChange={() => toggleBatchTemplate(tpl)}
-                  className="h-4 w-4 accent-[#0754C8]"
-                  aria-label={`Select ${tpl.name} for batch editing`}
-                />
-                Add to shared edit
-              </label>
-            )}
             <div className="flex items-start justify-between gap-2">
               <h3 className="text-sm font-bold text-[#06133D]">{tpl.name}</h3>
               <span
@@ -599,34 +614,13 @@ export const TemplateLibraryView: React.FC = () => {
               Seventh Day Fellowship Template Gallery
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              {visibleTemplates.length} templates organized by ministry category — select multiple
-              designs from one category to edit their shared details once, review every variation,
-              and download the set together.
+              {visibleTemplates.length} templates organized by ministry category — use Select on
+              template cards to choose designs from one category, edit their shared details once,
+              review every variation, and download the set together.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {permissions.canCreatePoster && (
-              <button
-                type="button"
-                onClick={() => {
-                  setBatchSelectionMode((enabled) => !enabled);
-                  setSelectedBatchTemplateIds([]);
-                }}
-                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition ${
-                  batchSelectionMode
-                    ? 'bg-[#F4C542] text-[#06133D]'
-                    : 'bg-[#EAF3FF] hover:bg-[#DCEAFF] text-[#0754C8]'
-                }`}
-              >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>
-                  {batchSelectionMode
-                    ? 'Cancel batch selection'
-                    : 'Select templates to edit together'}
-                </span>
-              </button>
-            )}
             <div className="inline-flex rounded-xl border border-[#C5CEDB] p-0.5 bg-[#EAF3FF]">
               <button
                 type="button"
@@ -767,14 +761,14 @@ export const TemplateLibraryView: React.FC = () => {
         </div>
       </div>
 
-      {batchSelectionMode && (
+      {selectedBatchTemplateIds.length > 0 && (
         <div className="rounded-2xl border border-[#0754C8]/30 bg-gradient-to-r from-[#EAF3FF] to-white p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm font-extrabold text-[#071B57]">
               {selectedBatchTemplateIds.length} templates selected
             </p>
             <p className="text-xs text-slate-600 mt-0.5">
-              Pick one category, fill its shared form once, then download every poster together as a ZIP.
+              Pick more templates from the same category, fill their shared form once, then preview and download them together.
             </p>
           </div>
           <div className="flex items-center gap-2">
