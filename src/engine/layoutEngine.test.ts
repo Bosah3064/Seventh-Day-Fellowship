@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_EDITOR_CONFIG, DIMENSION_PRESETS, POSTER_CATEGORIES } from '../data/constants';
+import {
+  DEFAULT_EDITOR_CONFIG,
+  DIMENSION_PRESETS,
+  getPosterEditorConfigForFormat,
+  POSTER_CATEGORIES,
+} from '../data/constants';
 import { SAMPLE_CATEGORY_DATA } from '../data/sampleData';
 import { INITIAL_TEMPLATES } from '../data/templates';
 import { getPermissions } from '../services/authService';
@@ -26,7 +31,24 @@ describe('Automatic Layout Engine', () => {
     expect(computeScaledText(12, DEFAULT_EDITOR_CONFIG, autoLayout, 10)).toBeGreaterThanOrEqual(13);
     expect(
       computeSabbathReadableText(16, DEFAULT_EDITOR_CONFIG, autoLayout, 12)
-    ).toBeGreaterThanOrEqual(26);
+    ).toBeGreaterThanOrEqual(20);
+  });
+
+  it('keeps Sabbath social posters on a fixed 9:16 canvas', () => {
+    const config = getPosterEditorConfigForFormat(
+      'sabbath_programme',
+      DIMENSION_PRESETS.tiktok_live,
+      DEFAULT_EDITOR_CONFIG
+    );
+
+    expect(config.autoResizePage).toBe(false);
+    expect(
+      getPosterEditorConfigForFormat(
+        'divine_service',
+        DIMENSION_PRESETS.tiktok_live,
+        DEFAULT_EDITOR_CONFIG
+      ).autoResizePage
+    ).toBe(true);
   });
 
   it('handles normal divine service content without overflow warnings', () => {

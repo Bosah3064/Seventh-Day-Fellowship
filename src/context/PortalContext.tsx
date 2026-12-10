@@ -1,6 +1,10 @@
 import type * as React from 'react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { createId, DIMENSION_PRESETS } from '../data/constants';
+import {
+  createId,
+  DIMENSION_PRESETS,
+  getPosterEditorConfigForFormat,
+} from '../data/constants';
 import {
   DEFAULT_CHURCH_SETTINGS,
   getInitialFormData,
@@ -212,15 +216,18 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if ('eventDates' in mutable) mutable.eventDates = initialDate;
       }
 
+      const dimensions = structuredClone(DIMENSION_PRESETS[chosenTpl.recommendedDimensions]);
       const now = new Date().toISOString();
       const draft: PosterDesign = {
         id: createId('design'),
         title: `${chosenTpl.name} – ${initialDate || new Date().toLocaleDateString()}`,
         category,
         templateId: chosenTpl.id,
-        dimensions: structuredClone(DIMENSION_PRESETS[chosenTpl.recommendedDimensions]),
+        dimensions,
         formData: initialData,
-        editorConfig: structuredClone(chosenTpl.defaultConfig),
+        editorConfig: structuredClone(
+          getPosterEditorConfigForFormat(category, dimensions, chosenTpl.defaultConfig)
+        ),
         status: 'draft',
         createdBy: user?.uid ?? 'demo-media',
         createdByName: user?.displayName ?? 'Media Team',
@@ -268,15 +275,24 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
 
       const firstTemplate = selectedTemplates[0];
+      const dimensions = structuredClone(
+        DIMENSION_PRESETS[firstTemplate.recommendedDimensions]
+      );
       const now = new Date().toISOString();
       const draft: PosterDesign = {
         id: createId('design'),
         title: `${firstTemplate.name} – Batch – ${new Date().toLocaleDateString()}`,
         category: firstTemplate.category,
         templateId: firstTemplate.id,
-        dimensions: structuredClone(DIMENSION_PRESETS[firstTemplate.recommendedDimensions]),
+        dimensions,
         formData: getInitialFormData(firstTemplate.category),
-        editorConfig: structuredClone(firstTemplate.defaultConfig),
+        editorConfig: structuredClone(
+          getPosterEditorConfigForFormat(
+            firstTemplate.category,
+            dimensions,
+            firstTemplate.defaultConfig
+          )
+        ),
         status: 'draft',
         createdBy: user?.uid ?? 'demo-media',
         createdByName: user?.displayName ?? 'Media Team',
@@ -303,15 +319,18 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         templates.find((t) => t.category === category && t.isApproved) ||
         templates[0];
 
+      const dimensions = structuredClone(DIMENSION_PRESETS[chosenTpl.recommendedDimensions]);
       const now = new Date().toISOString();
       const draft: PosterDesign = {
         id: createId('design'),
         title,
         category,
         templateId: chosenTpl.id,
-        dimensions: structuredClone(DIMENSION_PRESETS[chosenTpl.recommendedDimensions]),
+        dimensions,
         formData: structuredClone(data),
-        editorConfig: structuredClone(chosenTpl.defaultConfig),
+        editorConfig: structuredClone(
+          getPosterEditorConfigForFormat(category, dimensions, chosenTpl.defaultConfig)
+        ),
         status: 'draft',
         createdBy: user?.uid ?? 'demo-media',
         createdByName: user?.displayName ?? 'Media Team',
@@ -328,7 +347,13 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const openDesignInStudio = useCallback((design: PosterDesign) => {
     setActiveStudioTemplateIds([]);
-    setActiveStudioDesign(structuredClone(design));
+    const copy = structuredClone(design);
+    copy.editorConfig = getPosterEditorConfigForFormat(
+      copy.category,
+      copy.dimensions,
+      copy.editorConfig
+    );
+    setActiveStudioDesign(copy);
     setActiveSection('studio');
   }, []);
 

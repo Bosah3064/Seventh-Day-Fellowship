@@ -2129,8 +2129,19 @@ export function computeSabbathReadableText(
 ): number {
   const isBodyText = basePx >= 16 && basePx <= 24;
   const isSupportingText = basePx >= 13 && basePx < 16;
-  const readableMinimum = isBodyText ? 26 : isSupportingText ? 20 : minPx;
-  const enlargedBase = basePx <= 24 ? Math.round(basePx * 1.25) : basePx;
+  const compactScreen = config.autoResizePage === false || autoLayout.compactMode;
+  const readableMinimum = isBodyText
+    ? compactScreen
+      ? 20
+      : 26
+    : isSupportingText
+      ? compactScreen
+        ? 18
+        : 20
+      : minPx;
+  const enlargedBase = basePx <= 24
+    ? Math.round(basePx * (compactScreen ? 1.05 : 1.25))
+    : basePx;
 
   return computeScaledText(
     enlargedBase,

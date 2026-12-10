@@ -19,7 +19,12 @@ import {
   X,
 } from 'lucide-react';
 import { usePortal } from '../../context/PortalContext';
-import { createId, DIMENSION_PRESETS, POSTER_CATEGORIES } from '../../data/constants';
+import {
+  createId,
+  DIMENSION_PRESETS,
+  getPosterEditorConfigForFormat,
+  POSTER_CATEGORIES,
+} from '../../data/constants';
 import { getInitialFormData } from '../../data/sampleData';
 import { runAutoLayoutEngine } from '../../engine/layoutEngine';
 import {
@@ -319,10 +324,13 @@ export const PosterStudio: React.FC = () => {
   ): PosterEditorConfig => {
     const paletteId = snapshot?.paletteId ?? batchPaletteId;
     const theme = COLOR_THEMES.find((item) => item.id === paletteId);
-    const config =
+    const config = getPosterEditorConfigForFormat(
+      template.category,
+      DIMENSION_PRESETS[template.recommendedDimensions],
       template.id === (snapshot?.templateId ?? draft.templateId)
         ? (snapshot?.editorConfig ?? draft.editorConfig)
-        : template.defaultConfig;
+        : template.defaultConfig
+    );
     return theme
       ? {
           ...config,
@@ -386,27 +394,39 @@ export const PosterStudio: React.FC = () => {
   const handleCategorySwitch = (nextCat: PosterCategory) => {
     const matchingTpl =
       templates.find((t) => t.category === nextCat && t.isApproved) ?? templates[0];
-    pushSnapshotAndUpdate((prev) => ({
-      ...prev,
-      category: nextCat,
-      templateId: matchingTpl.id,
-      dimensions: structuredClone(DIMENSION_PRESETS[matchingTpl.recommendedDimensions]),
-      formData: getInitialFormData(nextCat),
-      editorConfig: structuredClone(matchingTpl.defaultConfig),
-      title: `${POSTER_CATEGORIES.find((c) => c.id === nextCat)?.label ?? 'Poster'} – ${new Date().toLocaleDateString()}`,
-    }));
+    pushSnapshotAndUpdate((prev) => {
+      const dimensions = structuredClone(
+        DIMENSION_PRESETS[matchingTpl.recommendedDimensions]
+      );
+      return {
+        ...prev,
+        category: nextCat,
+        templateId: matchingTpl.id,
+        dimensions,
+        formData: getInitialFormData(nextCat),
+        editorConfig: structuredClone(
+          getPosterEditorConfigForFormat(nextCat, dimensions, matchingTpl.defaultConfig)
+        ),
+        title: `${POSTER_CATEGORIES.find((c) => c.id === nextCat)?.label ?? 'Poster'} – ${new Date().toLocaleDateString()}`,
+      };
+    });
   };
 
   const handleTemplateSwitch = (tpl: PosterTemplate) => {
-    pushSnapshotAndUpdate((prev) => ({
-      ...prev,
-      templateId: tpl.id,
-      dimensions:
+    pushSnapshotAndUpdate((prev) => {
+      const dimensions =
         prev.editorConfig.autoResizePage !== false
           ? structuredClone(DIMENSION_PRESETS[tpl.recommendedDimensions])
-          : prev.dimensions,
-      editorConfig: structuredClone(tpl.defaultConfig),
-    }));
+          : prev.dimensions;
+      return {
+        ...prev,
+        templateId: tpl.id,
+        dimensions,
+        editorConfig: structuredClone(
+          getPosterEditorConfigForFormat(prev.category, dimensions, tpl.defaultConfig)
+        ),
+      };
+    });
   };
 
   const handleBatchPaletteChange = (paletteId: string) => {
@@ -1243,14 +1263,28 @@ export const PosterStudio: React.FC = () => {
                 onTemplateChange={handleTemplateSwitch}
                 dimensions={draft.dimensions}
                 onDimensionsChange={(dim) =>
-                  pushSnapshotAndUpdate((prev) => ({ ...prev, dimensions: dim }))
+                  pushSnapshotAndUpdate((prev) => ({
+                    ...prev,
+                    dimensions: dim,
+                    editorConfig: getPosterEditorConfigForFormat(
+                      prev.category,
+                      dim,
+                      prev.editorConfig
+                    ),
+                  }))
                 }
                 config={currentEditorConfig}
                 onConfigChange={handleEditorConfigChange}
                 onResetToTemplate={() =>
                   pushSnapshotAndUpdate((prev) => ({
                     ...prev,
-                    editorConfig: structuredClone(currentTemplate.defaultConfig),
+                    editorConfig: structuredClone(
+                      getPosterEditorConfigForFormat(
+                        draft.category,
+                        DIMENSION_PRESETS[currentTemplate.recommendedDimensions],
+                        currentTemplate.defaultConfig
+                      )
+                    ),
                     dimensions: structuredClone(
                       DIMENSION_PRESETS[currentTemplate.recommendedDimensions]
                     ),

@@ -201,6 +201,18 @@ export const DEFAULT_EDITOR_CONFIG: PosterEditorConfig = {
   autoResizePage: true,
 };
 
+export function getPosterEditorConfigForFormat(
+  category: PosterCategory,
+  dimensions: PosterDimensions,
+  config: PosterEditorConfig
+): PosterEditorConfig {
+  const isVerticalSocialCanvas =
+    Math.abs(dimensions.width / dimensions.height - 9 / 16) < 0.01;
+  return category === 'sabbath_programme' && isVerticalSocialCanvas
+    ? { ...config, autoResizePage: false }
+    : config;
+}
+
 export function createId(prefix = 'id'): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 9)}_${Date.now().toString(36)}`;
 }

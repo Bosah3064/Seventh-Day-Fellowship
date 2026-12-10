@@ -153,7 +153,9 @@ export function runAutoLayoutEngine(
       code: 'TEXT_OVERFLOW_RISK',
       message: 'Content volume is nearing the safe readability limit for this frame.',
       suggestion:
-        'Try switching to WhatsApp Status (1080×1920) for extra vertical space, or shorten non-essential notes.',
+        category === 'sabbath_programme'
+          ? 'Keep each programme poster at 1080×1920. Split very long schedules into Part 1 and Part 2 to preserve readable text.'
+          : 'Try switching to WhatsApp Status (1080×1920) for extra vertical space, or shorten non-essential notes.',
     });
     warnings.push({
       severity: 'warning',
