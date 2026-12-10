@@ -142,6 +142,29 @@ const AdditionalGuestsStrip: React.FC<{
   );
 };
 
+const DraggableScheduleSection: React.FC<{
+  row: NormalizedPosterContent['scheduleRows'][number];
+  children: React.ReactNode;
+}> = ({ row, children }) => {
+  const { onScheduleSectionOffsetChange } = usePosterDrag();
+  const sectionId = row.id;
+  return (
+    <DraggablePosterBlock
+      offsetX={row.offsetX ?? 0}
+      offsetY={row.offsetY ?? 0}
+      onOffsetChange={
+        sectionId && onScheduleSectionOffsetChange
+          ? (x, y) => onScheduleSectionOffsetChange(sectionId, x, y)
+          : undefined
+      }
+      label="Drag programme section to reposition on poster"
+      className="relative z-10"
+    >
+      {children}
+    </DraggablePosterBlock>
+  );
+};
+
 const CustomFieldChips: React.FC<{
   c: NormalizedPosterContent;
   px: (b: number, m?: number) => number;
@@ -242,7 +265,12 @@ export const CombinedSabbathLayout: React.FC<SpecialtyLayoutProps> = ({
   onAutoRemoveBg,
   removingBg,
 }) => {
-  const px = (b: number, m = 15) => computeSabbathReadableText(b, editorConfig, autoLayout, m);
+  const compactSocialScreen =
+    editorConfig.autoResizePage === false && autoLayout.densityScore >= 70;
+  const px = (b: number, m = 15) => {
+    const size = computeSabbathReadableText(b, editorConfig, autoLayout, m);
+    return compactSocialScreen ? Math.max(m, Math.round(size * 0.88)) : size;
+  };
   const fontHeading = getFontFamilyCss(editorConfig.fontFamily);
   const pal = getThemePalette(editorConfig);
   const accent = pal.accent;
@@ -251,77 +279,84 @@ export const CombinedSabbathLayout: React.FC<SpecialtyLayoutProps> = ({
   const calBadge = extractCalendarBadge(c.date || '');
 
   const renderCard = (row: (typeof c.scheduleRows)[number], idx: number) => (
-    <div
-      key={idx}
-      className="rounded-3xl overflow-hidden bg-white/96 border-2 shadow-xl flex flex-col"
-      style={{ borderColor: pal.borderTint }}
-    >
+    <DraggableScheduleSection key={row.id ?? idx} row={row}>
       <div
-        className="px-5 py-3 text-white flex items-center justify-between gap-2"
-        style={{ background: pal.bannerGradient }}
+        className="rounded-3xl overflow-hidden bg-white/96 border-2 shadow-xl flex flex-col"
+        style={{ borderColor: pal.borderTint }}
       >
-        <span
-          style={{ fontSize: px(25, 16), color: accent }}
-          className="font-extrabold uppercase tracking-wide"
+        <div
+          className={`${
+            compactSocialScreen ? 'px-3 py-1.5' : 'px-5 py-3'
+          } text-white flex items-center justify-between gap-2`}
+          style={{ background: pal.bannerGradient }}
         >
-          {row.title}
-        </span>
-        {row.time && (
           <span
-            style={{ fontSize: px(18, 13) }}
-            className="px-3 py-0.5 rounded-full bg-white/15 font-extrabold text-white shrink-0"
+            style={{ fontSize: px(25, 16), color: accent }}
+            className="font-extrabold uppercase tracking-wide"
           >
-            {row.time}
+            {row.title}
           </span>
-        )}
-      </div>
-      <div className="p-4 space-y-2 text-left text-[#06133D] flex-1">
-        {row.subtitle && (
-          <p style={{ fontSize: px(21, 14), color: pal.primaryBright }} className="font-extrabold leading-snug">
-            {row.subtitle}
-          </p>
-        )}
-        {row.subItems && row.subItems.length > 0 ? (
-          <ol className="space-y-1.5 pt-0.5">
-            {row.subItems.map((sub, sIdx) => (
-              <li
-                key={sIdx}
-                style={{ fontSize: px(19, 13) }}
-                className="flex items-start gap-2.5 leading-snug font-bold text-[#06133D]"
-              >
-                <span
-                  className="w-6 h-6 rounded-full text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5"
-                  style={{ backgroundColor: pal.primaryBright }}
+          {row.time && (
+            <span
+              style={{ fontSize: px(18, 13) }}
+              className="px-3 py-0.5 rounded-full bg-white/15 font-extrabold text-white shrink-0"
+            >
+              {row.time}
+            </span>
+          )}
+        </div>
+        <div className={`${compactSocialScreen ? 'p-2.5 space-y-1' : 'p-4 space-y-2'} text-left text-[#06133D] flex-1`}>
+          {row.subtitle && (
+            <p style={{ fontSize: px(21, 14), color: pal.primaryBright }} className="font-extrabold leading-snug">
+              {row.subtitle}
+            </p>
+          )}
+          {row.subItems && row.subItems.length > 0 ? (
+            <ol className={`${compactSocialScreen ? 'space-y-0.5' : 'space-y-1.5'} pt-0.5`}>
+              {row.subItems.map((sub, sIdx) => (
+                <li
+                  key={sIdx}
+                  style={{ fontSize: px(19, 13) }}
+                  className={`flex items-start ${
+                    compactSocialScreen ? 'gap-1.5 leading-tight' : 'gap-2.5 leading-snug'
+                  } font-bold text-[#06133D]`}
                 >
-                  {sIdx + 1}
-                </span>
-                <span className="flex-1 break-words">{sub}</span>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p style={{ fontSize: px(20, 14) }} className="font-bold">
-            {row.assignee}
-          </p>
-        )}
-        {row.customFields && row.customFields.some((f) => f.label || f.value) && (
-          <div className="pt-1.5 border-t border-slate-200 flex flex-wrap gap-1.5">
-            {row.customFields
-              .filter((f) => f.label || f.value)
-              .map((cf) => (
-                <span
-                  key={cf.id}
-                  style={{ fontSize: px(15, 11) }}
-                  className="px-2.5 py-0.5 rounded-lg bg-[#EAF3FF] text-[#06133D] font-bold border border-[#C5CEDB]"
-                >
-                  {cf.label ? <strong className="text-[#0754C8]">{cf.label}: </strong> : null}
-                  {cf.value}
-                </span>
+                  <span
+                    className={`${
+                      compactSocialScreen ? 'w-5 h-5' : 'w-6 h-6'
+                    } rounded-full text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5`}
+                    style={{ backgroundColor: pal.primaryBright }}
+                  >
+                    {sIdx + 1}
+                  </span>
+                  <span className="flex-1 break-words">{sub}</span>
+                </li>
               ))}
-          </div>
-        )}
+            </ol>
+          ) : (
+            <p style={{ fontSize: px(20, 14) }} className="font-bold">
+              {row.assignee}
+            </p>
+          )}
+          {row.customFields && row.customFields.some((f) => f.label || f.value) && (
+            <div className="pt-1.5 border-t border-slate-200 flex flex-wrap gap-1.5">
+              {row.customFields
+                .filter((f) => f.label || f.value)
+                .map((cf) => (
+                  <span
+                    key={cf.id}
+                    style={{ fontSize: px(15, 11) }}
+                    className="px-2.5 py-0.5 rounded-lg bg-[#EAF3FF] text-[#06133D] font-bold border border-[#C5CEDB]"
+                  >
+                    {cf.label ? <strong className="text-[#0754C8]">{cf.label}: </strong> : null}
+                    {cf.value}
+                  </span>
+                ))}
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </DraggableScheduleSection>
   );
 
   return (
@@ -331,11 +366,11 @@ export const CombinedSabbathLayout: React.FC<SpecialtyLayoutProps> = ({
         minHeight: editorConfig.autoResizePage === false ? dimensions.height : undefined,
         height: editorConfig.autoResizePage === false ? dimensions.height : 'auto',
         ...getBackgroundCss(editorConfig),
-        padding: Math.round(24 * autoLayout.computedSpacingScale),
+        padding: Math.round((compactSocialScreen ? 14 : 24) * autoLayout.computedSpacingScale),
       }}
       className={`relative overflow-hidden flex flex-col ${
         editorConfig.autoResizePage === false ? 'justify-between' : 'justify-start'
-      } gap-2.5 select-none text-[#06133D]`}
+      } ${compactSocialScreen ? 'gap-1.5' : 'gap-2.5'} select-none text-[#06133D]`}
     >
       <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1080 1920" preserveAspectRatio="none">
         <path d="M0,210 Q540,40 1080,210" fill="none" stroke="#FFFFFF" strokeOpacity="0.85" strokeWidth="12" />
@@ -344,27 +379,31 @@ export const CombinedSabbathLayout: React.FC<SpecialtyLayoutProps> = ({
       </svg>
 
       {/* Top Logo & Header */}
-      <div className="relative z-10 space-y-2.5">
+      <div className={`relative z-10 ${compactSocialScreen ? 'space-y-1.5' : 'space-y-2.5'}`}>
         {editorConfig.logoPlacement !== 'bottom-center' && (
           <div className="flex items-center justify-between gap-4 px-2">
             <PosterLogoSlot
               logoSrc={logoSrc}
               churchName={churchName}
               config={editorConfig}
-              baseSize={122}
+              baseSize={compactSocialScreen ? 96 : 122}
               onLogoOffsetChange={onLogoOffsetChange}
             />
             <div className="flex items-center gap-3 shrink-0">
-              <p style={{ fontSize: px(20, 14), fontFamily: '"Cormorant Garamond", serif' }} className="italic font-extrabold text-[#06133D] bg-white/95 border-2 border-[#F4C542]/70 px-4 py-2 rounded-2xl shadow max-w-[290px] text-right leading-snug">
+              <p style={{ fontSize: px(20, 14), fontFamily: '"Cormorant Garamond", serif' }} className={`italic font-extrabold text-[#06133D] bg-white/95 border-2 border-[#F4C542]/70 ${
+                compactSocialScreen ? 'px-2 py-1' : 'px-4 py-2'
+              } rounded-2xl shadow max-w-[290px] text-right leading-snug`}>
                 {c.subtitle || 'Let us celebrate this Sabbath in worship and faith'}
               </p>
-              <OpenBibleSvg className="w-28 h-14 shrink-0" />
+              <OpenBibleSvg className={`${compactSocialScreen ? 'w-20 h-10' : 'w-28 h-14'} shrink-0`} />
             </div>
           </div>
         )}
 
         <div
-          className="rounded-3xl text-white py-3.5 px-6 text-center border-2 shadow-xl"
+          className={`rounded-3xl text-white ${
+            compactSocialScreen ? 'py-2 px-4' : 'py-3.5 px-6'
+          } text-center border-2 shadow-xl`}
           style={{ background: pal.bannerGradient, borderColor: '#F4C542' }}
         >
           <h1
@@ -379,7 +418,9 @@ export const CombinedSabbathLayout: React.FC<SpecialtyLayoutProps> = ({
           </h1>
         </div>
 
-        <div className="grid grid-cols-3 gap-3 bg-white/95 rounded-2xl border-2 px-5 py-3 shadow-lg text-[#06133D]" style={{ borderColor: pal.borderTint }}>
+        <div className={`grid grid-cols-3 ${
+          compactSocialScreen ? 'gap-2 px-3 py-2' : 'gap-3 px-5 py-3'
+        } bg-white/95 rounded-2xl border-2 shadow-lg text-[#06133D]`} style={{ borderColor: pal.borderTint }}>
           <div className="flex items-center gap-2.5 border-r pr-2" style={{ borderColor: pal.borderTint }}>
             {calBadge ? (
               <div
@@ -435,7 +476,9 @@ export const CombinedSabbathLayout: React.FC<SpecialtyLayoutProps> = ({
 
       {c.speakerPhoto && (
         <div
-          className="relative z-10 rounded-2xl bg-white/95 border-2 px-4 py-3 shadow-lg flex items-center gap-4 text-[#06133D]"
+          className={`relative z-10 rounded-2xl bg-white/95 border-2 ${
+            compactSocialScreen ? 'px-3 py-2 gap-3' : 'px-4 py-3 gap-4'
+          } shadow-lg flex items-center text-[#06133D]`}
           style={{ borderColor: pal.borderTint }}
         >
           <FramedSpeakerPhoto
@@ -468,18 +511,20 @@ export const CombinedSabbathLayout: React.FC<SpecialtyLayoutProps> = ({
       )}
 
       {/* Two-Column Combined Programme Cards */}
-      <div className="relative z-10 grid grid-cols-2 gap-3.5 items-start">
-        <div className="flex flex-col justify-start gap-3">
+      <div className={`relative z-10 grid grid-cols-2 ${
+        compactSocialScreen ? 'gap-2' : 'gap-3.5'
+      } items-start`}>
+        <div className={`flex flex-col justify-start ${compactSocialScreen ? 'gap-2' : 'gap-3'}`}>
           {leftRows.map((r, i) => renderCard(r, i))}
         </div>
-        <div className="flex flex-col justify-start gap-3">
+        <div className={`flex flex-col justify-start ${compactSocialScreen ? 'gap-2' : 'gap-3'}`}>
           {rightRows.map((r, i) => renderCard(r, i))}
         </div>
       </div>
 
       {/* Bottom Ribbons & Logo (when bottom-center) */}
       <CustomFieldChips c={c} px={px} accent={accent} palette={pal} />
-      <div className="relative z-10 space-y-2.5">
+      <div className={`relative z-10 ${compactSocialScreen ? 'space-y-1.5' : 'space-y-2.5'}`}>
         {editorConfig.logoPlacement === 'bottom-center' && (
           <PosterLogoSlot
             logoSrc={logoSrc}
@@ -496,11 +541,15 @@ export const CombinedSabbathLayout: React.FC<SpecialtyLayoutProps> = ({
           variant="gold"
           fontSize={px(28, 17)}
         />
-        <div className="grid grid-cols-2 gap-3.5">
-          <div className="rounded-2xl bg-gradient-to-r from-[#F4C542] to-[#E3AE20] text-[#06133D] py-3 px-5 text-center font-extrabold shadow-md border border-white/70">
+        <div className={`grid grid-cols-2 ${compactSocialScreen ? 'gap-2' : 'gap-3.5'}`}>
+        <div className={`rounded-2xl bg-gradient-to-r from-[#F4C542] to-[#E3AE20] text-[#06133D] ${
+          compactSocialScreen ? 'py-1.5 px-3' : 'py-3 px-5'
+        } text-center font-extrabold shadow-md border border-white/70`}>
             <p style={{ fontSize: px(22, 15) }}>{c.footerNote || 'Tithes & Offering'}</p>
           </div>
-          <div className="rounded-2xl bg-gradient-to-r from-[#F4C542] to-[#E3AE20] text-[#06133D] py-3 px-5 text-center font-extrabold shadow-md border border-white/70">
+          <div className={`rounded-2xl bg-gradient-to-r from-[#F4C542] to-[#E3AE20] text-[#06133D] ${
+            compactSocialScreen ? 'py-1.5 px-3' : 'py-3 px-5'
+          } text-center font-extrabold shadow-md border border-white/70`}>
             <p style={{ fontSize: px(19, 13) }}>{c.bibleQuote}</p>
           </div>
         </div>
@@ -540,11 +589,11 @@ export const SabbathExecutiveSuiteLayout: React.FC<SpecialtyLayoutProps> = ({
   const rightRows = c.scheduleRows.filter((r, i) => (r.column ? r.column === 'right' : i % 2 === 1));
 
   const renderSectionCard = (row: (typeof c.scheduleRows)[number], idx: number) => (
-    <div
-      key={idx}
-      className="rounded-3xl overflow-hidden bg-white/96 border-2 shadow-xl flex flex-col"
-      style={{ borderColor: pal.borderTint }}
-    >
+    <DraggableScheduleSection key={row.id ?? idx} row={row}>
+      <div
+        className="rounded-3xl overflow-hidden bg-white/96 border-2 shadow-xl flex flex-col"
+        style={{ borderColor: pal.borderTint }}
+      >
       <div
         className="px-4 py-2.5 text-white flex items-center justify-between gap-2"
         style={{ background: pal.bannerGradient }}
@@ -605,7 +654,8 @@ export const SabbathExecutiveSuiteLayout: React.FC<SpecialtyLayoutProps> = ({
           </div>
         )}
       </div>
-    </div>
+      </div>
+    </DraggableScheduleSection>
   );
 
   return (
@@ -890,37 +940,39 @@ export const SabbathThreeSessionLayout: React.FC<SpecialtyLayoutProps> = ({
 
         <div className="col-span-7 flex flex-col gap-3">
           {leftRows.map((row, idx) => (
-            <div key={idx} className="rounded-3xl bg-white/96 text-[#06133D] border-2 overflow-hidden shadow-lg" style={{ borderColor: pal.borderTint }}>
-              <div className="px-4 py-2 text-white flex items-center justify-between gap-2" style={{ background: pal.bannerGradient }}>
-                <span style={{ fontSize: px(20, 14), color: accent }} className="font-extrabold uppercase">
-                  {row.title}
-                </span>
-                {row.time && (
-                  <span style={{ fontSize: px(15, 11) }} className="px-2.5 py-0.5 rounded-full bg-white/15 font-extrabold">
-                    {row.time}
+            <DraggableScheduleSection key={row.id ?? idx} row={row}>
+              <div className="rounded-3xl bg-white/96 text-[#06133D] border-2 overflow-hidden shadow-lg" style={{ borderColor: pal.borderTint }}>
+                <div className="px-4 py-2 text-white flex items-center justify-between gap-2" style={{ background: pal.bannerGradient }}>
+                  <span style={{ fontSize: px(20, 14), color: accent }} className="font-extrabold uppercase">
+                    {row.title}
                   </span>
-                )}
+                  {row.time && (
+                    <span style={{ fontSize: px(15, 11) }} className="px-2.5 py-0.5 rounded-full bg-white/15 font-extrabold">
+                      {row.time}
+                    </span>
+                  )}
+                </div>
+                <div className="p-3.5 space-y-1 text-left">
+                  {row.subtitle && (
+                    <p style={{ fontSize: px(17, 13), color: pal.primaryBright }} className="font-extrabold">
+                      {row.subtitle}
+                    </p>
+                  )}
+                  {row.subItems && row.subItems.length > 0 ? (
+                    <ul className="space-y-1">
+                      {row.subItems.map((sub, sIdx) => (
+                        <li key={sIdx} style={{ fontSize: px(16, 12) }} className="font-bold flex items-start gap-2">
+                          <span style={{ color: pal.primaryBright }} className="font-black">•</span>
+                          <span>{sub}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p style={{ fontSize: px(16, 12) }} className="font-bold">{row.assignee}</p>
+                  )}
+                </div>
               </div>
-              <div className="p-3.5 space-y-1 text-left">
-                {row.subtitle && (
-                  <p style={{ fontSize: px(17, 13), color: pal.primaryBright }} className="font-extrabold">
-                    {row.subtitle}
-                  </p>
-                )}
-                {row.subItems && row.subItems.length > 0 ? (
-                  <ul className="space-y-1">
-                    {row.subItems.map((sub, sIdx) => (
-                      <li key={sIdx} style={{ fontSize: px(16, 12) }} className="font-bold flex items-start gap-2">
-                        <span style={{ color: pal.primaryBright }} className="font-black">•</span>
-                        <span>{sub}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p style={{ fontSize: px(16, 12) }} className="font-bold">{row.assignee}</p>
-                )}
-              </div>
-            </div>
+            </DraggableScheduleSection>
           ))}
         </div>
       </div>
@@ -929,39 +981,41 @@ export const SabbathThreeSessionLayout: React.FC<SpecialtyLayoutProps> = ({
       {rightRows.length > 0 && (
         <div className="relative z-10 grid grid-cols-2 gap-3.5 items-stretch">
           {rightRows.map((row, idx) => (
-            <div key={idx} className="rounded-3xl bg-white/96 text-[#06133D] border-2 overflow-hidden shadow-lg flex flex-col" style={{ borderColor: pal.borderTint }}>
-              <div className="px-4 py-2.5 text-white flex items-center justify-between gap-2" style={{ background: pal.bannerGradient }}>
-                <span style={{ fontSize: px(21, 14), color: accent }} className="font-extrabold uppercase">
-                  {row.title}
-                </span>
-                {row.time && (
-                  <span style={{ fontSize: px(15, 11) }} className="px-2.5 py-0.5 rounded-full bg-white/15 font-extrabold">
-                    {row.time}
+            <DraggableScheduleSection key={row.id ?? idx} row={row}>
+              <div className="rounded-3xl bg-white/96 text-[#06133D] border-2 overflow-hidden shadow-lg flex flex-col" style={{ borderColor: pal.borderTint }}>
+                <div className="px-4 py-2.5 text-white flex items-center justify-between gap-2" style={{ background: pal.bannerGradient }}>
+                  <span style={{ fontSize: px(21, 14), color: accent }} className="font-extrabold uppercase">
+                    {row.title}
                   </span>
-                )}
+                  {row.time && (
+                    <span style={{ fontSize: px(15, 11) }} className="px-2.5 py-0.5 rounded-full bg-white/15 font-extrabold">
+                      {row.time}
+                    </span>
+                  )}
+                </div>
+                <div className="p-3.5 space-y-1.5 text-left flex-1">
+                  {row.subtitle && (
+                    <p style={{ fontSize: px(18, 13), color: pal.primaryBright }} className="font-extrabold">
+                      {row.subtitle}
+                    </p>
+                  )}
+                  {row.subItems && row.subItems.length > 0 ? (
+                    <ol className="space-y-1">
+                      {row.subItems.map((sub, sIdx) => (
+                        <li key={sIdx} style={{ fontSize: px(17, 12) }} className="font-bold flex items-start gap-2">
+                          <span className="w-5 h-5 rounded-full text-white text-[11px] font-extrabold flex items-center justify-center shrink-0" style={{ backgroundColor: pal.primaryBright }}>
+                            {sIdx + 1}
+                          </span>
+                          <span>{sub}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p style={{ fontSize: px(17, 12) }} className="font-bold">{row.assignee}</p>
+                  )}
+                </div>
               </div>
-              <div className="p-3.5 space-y-1.5 text-left flex-1">
-                {row.subtitle && (
-                  <p style={{ fontSize: px(18, 13), color: pal.primaryBright }} className="font-extrabold">
-                    {row.subtitle}
-                  </p>
-                )}
-                {row.subItems && row.subItems.length > 0 ? (
-                  <ol className="space-y-1">
-                    {row.subItems.map((sub, sIdx) => (
-                      <li key={sIdx} style={{ fontSize: px(17, 12) }} className="font-bold flex items-start gap-2">
-                        <span className="w-5 h-5 rounded-full text-white text-[11px] font-extrabold flex items-center justify-center shrink-0" style={{ backgroundColor: pal.primaryBright }}>
-                          {sIdx + 1}
-                        </span>
-                        <span>{sub}</span>
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p style={{ fontSize: px(17, 12) }} className="font-bold">{row.assignee}</p>
-                )}
-              </div>
-            </div>
+            </DraggableScheduleSection>
           ))}
         </div>
       )}
@@ -1110,39 +1164,41 @@ export const SabbathCathedralColumnsLayout: React.FC<SpecialtyLayoutProps> = ({
         {[leftRows, rightRows].map((col, colIdx) => (
           <div key={colIdx} className="space-y-3">
             {col.map((row, idx) => (
-              <div key={idx} className="rounded-2xl bg-white/96 text-[#06133D] border-2 overflow-hidden shadow-lg" style={{ borderColor: pal.borderTint }}>
-                <div className="px-4 py-2 text-white flex items-center justify-between gap-2" style={{ background: pal.bannerGradient }}>
-                  <span style={{ fontSize: px(20, 14), color: accent }} className="font-extrabold uppercase">
-                    {row.title}
-                  </span>
-                  {row.time && (
-                    <span style={{ fontSize: px(14, 11) }} className="px-2 py-0.5 rounded-full bg-white/15 font-extrabold">
-                      {row.time}
+              <DraggableScheduleSection key={row.id ?? idx} row={row}>
+                <div className="rounded-2xl bg-white/96 text-[#06133D] border-2 overflow-hidden shadow-lg" style={{ borderColor: pal.borderTint }}>
+                  <div className="px-4 py-2 text-white flex items-center justify-between gap-2" style={{ background: pal.bannerGradient }}>
+                    <span style={{ fontSize: px(20, 14), color: accent }} className="font-extrabold uppercase">
+                      {row.title}
                     </span>
-                  )}
+                    {row.time && (
+                      <span style={{ fontSize: px(14, 11) }} className="px-2 py-0.5 rounded-full bg-white/15 font-extrabold">
+                        {row.time}
+                      </span>
+                    )}
+                  </div>
+                  <div className="p-3.5 space-y-1.5 text-left">
+                    {row.subtitle && (
+                      <p style={{ fontSize: px(17, 13), color: pal.primaryBright }} className="font-extrabold">
+                        {row.subtitle}
+                      </p>
+                    )}
+                    {row.subItems && row.subItems.length > 0 ? (
+                      <ol className="space-y-1">
+                        {row.subItems.map((sub, sIdx) => (
+                          <li key={sIdx} style={{ fontSize: px(16, 12) }} className="font-bold flex items-start gap-2">
+                            <span className="w-5 h-5 rounded-full text-white text-[11px] font-extrabold flex items-center justify-center shrink-0" style={{ backgroundColor: pal.primaryMid }}>
+                              {sIdx + 1}
+                            </span>
+                            <span>{sub}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p style={{ fontSize: px(16, 12) }} className="font-bold">{row.assignee}</p>
+                    )}
+                  </div>
                 </div>
-                <div className="p-3.5 space-y-1.5 text-left">
-                  {row.subtitle && (
-                    <p style={{ fontSize: px(17, 13), color: pal.primaryBright }} className="font-extrabold">
-                      {row.subtitle}
-                    </p>
-                  )}
-                  {row.subItems && row.subItems.length > 0 ? (
-                    <ol className="space-y-1">
-                      {row.subItems.map((sub, sIdx) => (
-                        <li key={sIdx} style={{ fontSize: px(16, 12) }} className="font-bold flex items-start gap-2">
-                          <span className="w-5 h-5 rounded-full text-white text-[11px] font-extrabold flex items-center justify-center shrink-0" style={{ backgroundColor: pal.primaryMid }}>
-                            {sIdx + 1}
-                          </span>
-                          <span>{sub}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : (
-                    <p style={{ fontSize: px(16, 12) }} className="font-bold">{row.assignee}</p>
-                  )}
-                </div>
-              </div>
+              </DraggableScheduleSection>
             ))}
           </div>
         ))}
@@ -1266,39 +1322,41 @@ export const SabbathModernBulletinLayout: React.FC<SpecialtyLayoutProps> = ({
         {[leftRows, rightRows].map((col, cIdx) => (
           <div key={cIdx} className="flex flex-col gap-3">
             {col.map((row, idx) => (
-              <div key={idx} className="rounded-3xl bg-white/97 border-2 overflow-hidden shadow-lg" style={{ borderColor: pal.primaryBright }}>
-                <div className="px-4 py-2.5 text-white flex items-center justify-between gap-2" style={{ background: pal.bannerGradient }}>
-                  <span style={{ fontSize: px(21, 14), color: '#FFFFFF' }} className="font-extrabold uppercase tracking-wide">
-                    {row.title}
-                  </span>
-                  {row.time && (
-                    <span style={{ fontSize: px(14, 11) }} className="px-2.5 py-0.5 rounded-full bg-[#F4C542] text-[#06133D] font-extrabold">
-                      {row.time}
+              <DraggableScheduleSection key={row.id ?? idx} row={row}>
+                <div className="rounded-3xl bg-white/97 border-2 overflow-hidden shadow-lg" style={{ borderColor: pal.primaryBright }}>
+                  <div className="px-4 py-2.5 text-white flex items-center justify-between gap-2" style={{ background: pal.bannerGradient }}>
+                    <span style={{ fontSize: px(21, 14), color: '#FFFFFF' }} className="font-extrabold uppercase tracking-wide">
+                      {row.title}
                     </span>
-                  )}
+                    {row.time && (
+                      <span style={{ fontSize: px(14, 11) }} className="px-2.5 py-0.5 rounded-full bg-[#F4C542] text-[#06133D] font-extrabold">
+                        {row.time}
+                      </span>
+                    )}
+                  </div>
+                  <div className="p-3.5 space-y-1.5 text-left text-[#06133D]">
+                    {row.subtitle && (
+                      <p style={{ fontSize: px(18, 13), color: pal.primaryBright }} className="font-extrabold">
+                        {row.subtitle}
+                      </p>
+                    )}
+                    {row.subItems && row.subItems.length > 0 ? (
+                      <ol className="space-y-1.5">
+                        {row.subItems.map((sub, sIdx) => (
+                          <li key={sIdx} style={{ fontSize: px(17, 12) }} className="font-bold flex items-start gap-2">
+                            <span className="w-5 h-5 rounded-full text-white text-[11px] font-extrabold flex items-center justify-center shrink-0" style={{ backgroundColor: pal.primaryBright }}>
+                              {sIdx + 1}
+                            </span>
+                            <span className="flex-1 break-words">{sub}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p style={{ fontSize: px(17, 13) }} className="font-bold">{row.assignee}</p>
+                    )}
+                  </div>
                 </div>
-                <div className="p-3.5 space-y-1.5 text-left text-[#06133D]">
-                  {row.subtitle && (
-                    <p style={{ fontSize: px(18, 13), color: pal.primaryBright }} className="font-extrabold">
-                      {row.subtitle}
-                    </p>
-                  )}
-                  {row.subItems && row.subItems.length > 0 ? (
-                    <ol className="space-y-1.5">
-                      {row.subItems.map((sub, sIdx) => (
-                        <li key={sIdx} style={{ fontSize: px(17, 12) }} className="font-bold flex items-start gap-2">
-                          <span className="w-5 h-5 rounded-full text-white text-[11px] font-extrabold flex items-center justify-center shrink-0" style={{ backgroundColor: pal.primaryBright }}>
-                            {sIdx + 1}
-                          </span>
-                          <span className="flex-1 break-words">{sub}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : (
-                    <p style={{ fontSize: px(17, 13) }} className="font-bold">{row.assignee}</p>
-                  )}
-                </div>
-              </div>
+              </DraggableScheduleSection>
             ))}
           </div>
         ))}
@@ -5107,47 +5165,49 @@ export const SabbathTimelineLadderLayout: React.FC<SpecialtyLayoutProps> = ({
           style={{ backgroundColor: accent }}
         />
         {timelineItems.map((row, idx) => (
-          <div key={idx} className="relative flex items-stretch gap-3.5">
-            <div className="flex flex-col items-center shrink-0 pt-3">
-              <div
-                className="w-8 h-8 rounded-full border-2 border-white shadow-md flex items-center justify-center text-xs font-extrabold text-[#06133D] bg-[#F4C542] z-10"
-              >
-                {idx + 1}
+          <DraggableScheduleSection key={row.id ?? idx} row={row}>
+            <div className="relative flex items-stretch gap-3.5">
+              <div className="flex flex-col items-center shrink-0 pt-3">
+                <div
+                  className="w-8 h-8 rounded-full border-2 border-white shadow-md flex items-center justify-center text-xs font-extrabold text-[#06133D] bg-[#F4C542] z-10"
+                >
+                  {idx + 1}
+                </div>
               </div>
-            </div>
 
-            <div className="flex-1 rounded-2xl bg-white/96 text-[#06133D] border-2 overflow-hidden shadow-lg" style={{ borderColor: pal.borderTint }}>
-              <div className="px-4 py-2 text-white flex items-center justify-between gap-2" style={{ background: pal.bannerGradient }}>
-                <span style={{ fontSize: px(19, 13), color: '#F4C542' }} className="font-extrabold uppercase tracking-wide">
-                  {row.title}
-                </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 text-xs font-extrabold">
-                  <Clock className="w-3.5 h-3.5 text-[#F4C542]" />
-                  {row.time || `Session ${idx + 1}`}
-                </span>
-              </div>
-              <div className="p-3 text-left space-y-1">
-                {row.subtitle && (
-                  <p style={{ fontSize: px(17, 13), color: pal.primaryBright }} className="font-extrabold">
-                    {row.subtitle}
-                  </p>
-                )}
-                {row.subItems && row.subItems.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5 pt-0.5">
-                    {row.subItems.map((sub, sIdx) => (
-                      <span key={sIdx} style={{ fontSize: px(14, 11) }} className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 font-bold text-[#06133D]">
-                        {sIdx + 1}. {sub}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <p style={{ fontSize: px(16, 12) }} className="font-bold text-slate-700">
-                    {row.assignee}
-                  </p>
-                )}
+              <div className="flex-1 rounded-2xl bg-white/96 text-[#06133D] border-2 overflow-hidden shadow-lg" style={{ borderColor: pal.borderTint }}>
+                <div className="px-4 py-2 text-white flex items-center justify-between gap-2" style={{ background: pal.bannerGradient }}>
+                  <span style={{ fontSize: px(19, 13), color: '#F4C542' }} className="font-extrabold uppercase tracking-wide">
+                    {row.title}
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 text-xs font-extrabold">
+                    <Clock className="w-3.5 h-3.5 text-[#F4C542]" />
+                    {row.time || `Session ${idx + 1}`}
+                  </span>
+                </div>
+                <div className="p-3 text-left space-y-1">
+                  {row.subtitle && (
+                    <p style={{ fontSize: px(17, 13), color: pal.primaryBright }} className="font-extrabold">
+                      {row.subtitle}
+                    </p>
+                  )}
+                  {row.subItems && row.subItems.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {row.subItems.map((sub, sIdx) => (
+                        <span key={sIdx} style={{ fontSize: px(14, 11) }} className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 font-bold text-[#06133D]">
+                          {sIdx + 1}. {sub}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p style={{ fontSize: px(16, 12) }} className="font-bold text-slate-700">
+                      {row.assignee}
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+          </DraggableScheduleSection>
         ))}
       </div>
 
@@ -5266,71 +5326,75 @@ export const SabbathMosaicDashboardLayout: React.FC<SpecialtyLayoutProps> = ({
 
       {/* Featured Highlight Full-Width Bento Card */}
       {heroSection && (
-        <div className="relative z-10 rounded-3xl bg-white/97 text-[#06133D] border-2 overflow-hidden shadow-xl" style={{ borderColor: accent }}>
-          <div className="px-5 py-2.5 text-white flex items-center justify-between" style={{ background: pal.bannerGradient }}>
-            <span style={{ fontSize: px(22, 15), color: '#F4C542' }} className="font-extrabold uppercase">
-              ★ {heroSection.title}
-            </span>
-            {heroSection.time && (
-              <span className="px-3 py-0.5 rounded-full bg-[#F4C542] text-[#06133D] text-xs font-extrabold">
-                {heroSection.time}
+        <DraggableScheduleSection row={heroSection}>
+          <div className="relative z-10 rounded-3xl bg-white/97 text-[#06133D] border-2 overflow-hidden shadow-xl" style={{ borderColor: accent }}>
+            <div className="px-5 py-2.5 text-white flex items-center justify-between" style={{ background: pal.bannerGradient }}>
+              <span style={{ fontSize: px(22, 15), color: '#F4C542' }} className="font-extrabold uppercase">
+                ★ {heroSection.title}
               </span>
-            )}
-          </div>
-          <div className="p-4 grid grid-cols-12 gap-3 items-center text-left">
-            <div className="col-span-5 border-r pr-3" style={{ borderColor: pal.borderTint }}>
-              <p style={{ fontSize: px(19, 13), color: pal.primaryDeep }} className="font-extrabold">
-                {heroSection.subtitle || heroSection.assignee}
-              </p>
-              {heroSection.subtitle && heroSection.assignee && (
-                <p style={{ fontSize: px(15, 11), color: pal.primaryBright }} className="font-bold mt-0.5">
-                  Lead: {heroSection.assignee}
+              {heroSection.time && (
+                <span className="px-3 py-0.5 rounded-full bg-[#F4C542] text-[#06133D] text-xs font-extrabold">
+                  {heroSection.time}
+                </span>
+              )}
+            </div>
+            <div className="p-4 grid grid-cols-12 gap-3 items-center text-left">
+              <div className="col-span-5 border-r pr-3" style={{ borderColor: pal.borderTint }}>
+                <p style={{ fontSize: px(19, 13), color: pal.primaryDeep }} className="font-extrabold">
+                  {heroSection.subtitle || heroSection.assignee}
                 </p>
-              )}
-            </div>
-            <div className="col-span-7 flex flex-wrap gap-1.5">
-              {heroSection.subItems && heroSection.subItems.length > 0 ? (
-                heroSection.subItems.map((s, idx) => (
-                  <span key={idx} style={{ fontSize: px(15, 11) }} className="px-3 py-1 rounded-xl bg-slate-100 border border-slate-200 font-bold">
-                    {idx + 1}. {s}
-                  </span>
-                ))
-              ) : (
-                <p style={{ fontSize: px(16, 12) }} className="font-semibold text-slate-600">{c.bibleQuote}</p>
-              )}
+                {heroSection.subtitle && heroSection.assignee && (
+                  <p style={{ fontSize: px(15, 11), color: pal.primaryBright }} className="font-bold mt-0.5">
+                    Lead: {heroSection.assignee}
+                  </p>
+                )}
+              </div>
+              <div className="col-span-7 flex flex-wrap gap-1.5">
+                {heroSection.subItems && heroSection.subItems.length > 0 ? (
+                  heroSection.subItems.map((s, idx) => (
+                    <span key={idx} style={{ fontSize: px(15, 11) }} className="px-3 py-1 rounded-xl bg-slate-100 border border-slate-200 font-bold">
+                      {idx + 1}. {s}
+                    </span>
+                  ))
+                ) : (
+                  <p style={{ fontSize: px(16, 12) }} className="font-semibold text-slate-600">{c.bibleQuote}</p>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        </DraggableScheduleSection>
       )}
 
       {/* Remaining Mosaic Bento Grid */}
       {restSections.length > 0 && (
         <div className="relative z-10 grid grid-cols-2 gap-3">
           {restSections.map((row, idx) => (
-            <div key={idx} className="rounded-2xl bg-white/96 text-[#06133D] border-2 p-3.5 shadow-lg flex flex-col justify-between gap-1.5 text-left" style={{ borderColor: pal.borderTint }}>
-              <div className="flex items-center justify-between gap-2 border-b pb-1.5" style={{ borderColor: pal.borderTint }}>
-                <span style={{ fontSize: px(18, 13), color: pal.primaryDeep }} className="font-extrabold uppercase truncate">
-                  {row.title}
-                </span>
-                {row.time && (
-                  <span className="px-2 py-0.5 rounded-md text-white text-[11px] font-extrabold shrink-0" style={{ backgroundColor: pal.primaryBright }}>
-                    {row.time}
+            <DraggableScheduleSection key={row.id ?? idx} row={row}>
+              <div className="rounded-2xl bg-white/96 text-[#06133D] border-2 p-3.5 shadow-lg flex flex-col justify-between gap-1.5 text-left" style={{ borderColor: pal.borderTint }}>
+                <div className="flex items-center justify-between gap-2 border-b pb-1.5" style={{ borderColor: pal.borderTint }}>
+                  <span style={{ fontSize: px(18, 13), color: pal.primaryDeep }} className="font-extrabold uppercase truncate">
+                    {row.title}
                   </span>
+                  {row.time && (
+                    <span className="px-2 py-0.5 rounded-md text-white text-[11px] font-extrabold shrink-0" style={{ backgroundColor: pal.primaryBright }}>
+                      {row.time}
+                    </span>
+                  )}
+                </div>
+                {row.subItems && row.subItems.length > 0 ? (
+                  <ul className="space-y-1">
+                    {row.subItems.map((s, sIdx) => (
+                      <li key={sIdx} style={{ fontSize: px(15, 11) }} className="font-bold flex items-start gap-1.5">
+                        <span style={{ color: pal.primaryBright }} className="font-black">▸</span>
+                        <span>{s}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p style={{ fontSize: px(16, 12) }} className="font-bold">{row.subtitle || row.assignee}</p>
                 )}
               </div>
-              {row.subItems && row.subItems.length > 0 ? (
-                <ul className="space-y-1">
-                  {row.subItems.map((s, sIdx) => (
-                    <li key={sIdx} style={{ fontSize: px(15, 11) }} className="font-bold flex items-start gap-1.5">
-                      <span style={{ color: pal.primaryBright }} className="font-black">▸</span>
-                      <span>{s}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p style={{ fontSize: px(16, 12) }} className="font-bold">{row.subtitle || row.assignee}</p>
-              )}
-            </div>
+            </DraggableScheduleSection>
           ))}
         </div>
       )}

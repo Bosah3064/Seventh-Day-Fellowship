@@ -31,6 +31,7 @@ import type {
 export interface PosterDragCallbacks {
   onCustomFieldOffsetChange?: (id: string, x: number, y: number) => void;
   onCustomSectionOffsetChange?: (id: string, x: number, y: number) => void;
+  onScheduleSectionOffsetChange?: (id: string, x: number, y: number) => void;
   onGuestsOffsetChange?: (x: number, y: number) => void;
 }
 
@@ -64,7 +65,14 @@ export const DraggablePosterBlock: React.FC<{
   style,
   children,
 }) => {
-  const dragRef = useRef<{ cx: number; cy: number; ox: number; oy: number } | null>(null);
+  const dragRef = useRef<{
+    cx: number;
+    cy: number;
+    ox: number;
+    oy: number;
+    scaleX: number;
+    scaleY: number;
+  } | null>(null);
   const [dragging, setDragging] = useState(false);
 
   const interactive = Boolean(onOffsetChange);
@@ -78,12 +86,20 @@ export const DraggablePosterBlock: React.FC<{
         e.stopPropagation();
         e.currentTarget.setPointerCapture(e.pointerId);
         setDragging(true);
-        dragRef.current = { cx: e.clientX, cy: e.clientY, ox: offsetX, oy: offsetY };
+        const bounds = e.currentTarget.getBoundingClientRect();
+        dragRef.current = {
+          cx: e.clientX,
+          cy: e.clientY,
+          ox: offsetX,
+          oy: offsetY,
+          scaleX: bounds.width / e.currentTarget.offsetWidth || 1,
+          scaleY: bounds.height / e.currentTarget.offsetHeight || 1,
+        };
       }}
       onPointerMove={(e) => {
         if (!dragging || !dragRef.current || !onOffsetChange) return;
-        const dx = e.clientX - dragRef.current.cx;
-        const dy = e.clientY - dragRef.current.cy;
+        const dx = (e.clientX - dragRef.current.cx) / dragRef.current.scaleX;
+        const dy = (e.clientY - dragRef.current.cy) / dragRef.current.scaleY;
         const clampX = (v: number) => Math.max(-520, Math.min(520, Math.round(v)));
         const clampY = (v: number) => Math.max(-1350, Math.min(1350, Math.round(v)));
         onOffsetChange(clampX(dragRef.current.ox + dx), clampY(dragRef.current.oy + dy));
@@ -162,6 +178,8 @@ export interface NormalizedPosterContent {
     assignee: string;
     time?: string;
     column?: 'left' | 'right';
+    offsetX?: number;
+    offsetY?: number;
     subItems?: string[];
     customFields?: CustomSectionField[];
   }>;
@@ -282,6 +300,7 @@ function normalizeCategoryCore(
       introText: d.programmeIntroduction,
       footerNote: d.additionalNotes,
       scheduleRows: d.sections.map((s) => ({
+        id: s.id,
         title: s.sectionTitle,
         subtitle: [s.programmeItem, s.description].filter(Boolean).join(' — '),
         assignee: s.personResponsible,
@@ -289,6 +308,8 @@ function normalizeCategoryCore(
           ? [s.startTime, s.endTime].filter(Boolean).join(' – ')
           : undefined,
         column: s.column,
+        offsetX: s.offsetX,
+        offsetY: s.offsetY,
         subItems: s.subItems,
         customFields: s.customFields,
       })),

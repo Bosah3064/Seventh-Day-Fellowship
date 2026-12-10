@@ -51,6 +51,33 @@ describe('Automatic Layout Engine', () => {
     ).toBe(true);
   });
 
+  it('preserves Sabbath section identifiers and drag offsets in poster rows', () => {
+    const data: SabbathProgrammeData = {
+      ...SAMPLE_CATEGORY_DATA.sabbath_programme,
+      sections: SAMPLE_CATEGORY_DATA.sabbath_programme.sections.map((section, index) => ({
+        ...section,
+        offsetX: index * 12,
+        offsetY: index * -8,
+      })),
+    };
+    const content = normalizeCategoryContent(
+      'sabbath_programme',
+      data,
+      'Seventh Day Fellowship'
+    );
+
+    expect(content.scheduleRows[0]).toMatchObject({
+      id: data.sections[0].id,
+      offsetX: 0,
+      offsetY: 0,
+    });
+    expect(content.scheduleRows[1]).toMatchObject({
+      id: data.sections[1].id,
+      offsetX: 12,
+      offsetY: -8,
+    });
+  });
+
   it('handles normal divine service content without overflow warnings', () => {
     const result = runAutoLayoutEngine(
       'divine_service',

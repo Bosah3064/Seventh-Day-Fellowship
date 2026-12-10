@@ -45,6 +45,7 @@ interface PosterRendererProps {
   removingBg?: boolean;
   onCustomFieldOffsetChange?: (id: string, x: number, y: number) => void;
   onCustomSectionOffsetChange?: (id: string, x: number, y: number) => void;
+  onScheduleSectionOffsetChange?: (id: string, x: number, y: number) => void;
   onGuestsOffsetChange?: (x: number, y: number) => void;
 }
 
@@ -64,6 +65,7 @@ export const PosterRenderer: React.FC<PosterRendererProps> = ({
   removingBg,
   onCustomFieldOffsetChange,
   onCustomSectionOffsetChange,
+  onScheduleSectionOffsetChange,
   onGuestsOffsetChange,
 }) => {
   const c = normalizeCategoryContent(category, formData, churchName);
@@ -73,6 +75,7 @@ export const PosterRenderer: React.FC<PosterRendererProps> = ({
   const dragCallbacks = {
     onCustomFieldOffsetChange,
     onCustomSectionOffsetChange,
+    onScheduleSectionOffsetChange,
     onGuestsOffsetChange,
   };
 

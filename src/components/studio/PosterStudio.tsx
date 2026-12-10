@@ -44,6 +44,7 @@ import type {
   PosterDesign,
   PosterDimensions,
   PosterEditorConfig,
+  SabbathProgrammeData,
   PosterTemplate,
 } from '../../types';
 import { removeImageBackgroundClean } from '../../utils/backgroundRemoval';
@@ -307,7 +308,9 @@ export const PosterStudio: React.FC = () => {
 
   if (!draft) return null;
 
-  const currentEditorConfig: PosterEditorConfig =
+  const currentEditorConfig: PosterEditorConfig = getPosterEditorConfigForFormat(
+    draft.category,
+    draft.dimensions,
     isBatchMode && selectedBatchPalette
       ? {
           ...draft.editorConfig,
@@ -316,7 +319,8 @@ export const PosterStudio: React.FC = () => {
           accentColor: selectedBatchPalette.accent,
           customBackgroundUrl: undefined,
         }
-      : draft.editorConfig;
+      : draft.editorConfig
+  );
 
   const getBatchEditorConfig = (
     template: PosterTemplate,
@@ -784,7 +788,7 @@ export const PosterStudio: React.FC = () => {
   };
 
   const effectiveHeight =
-    draft.editorConfig.autoResizePage !== false && measuredPosterHeight
+    currentEditorConfig.autoResizePage !== false && measuredPosterHeight
       ? measuredPosterHeight
       : draft.dimensions.height;
 
@@ -1496,6 +1500,23 @@ export const PosterStudio: React.FC = () => {
                           ...prev.formData,
                           customSections: nextSections,
                         } as AnyPosterFormData,
+                      };
+                    })
+                  }
+                  onScheduleSectionOffsetChange={(sectionId, offsetX, offsetY) =>
+                    setDraft((prev) => {
+                      if (!prev || prev.category !== 'sabbath_programme') return prev;
+                      const data = prev.formData as SabbathProgrammeData;
+                      return {
+                        ...prev,
+                        formData: {
+                          ...data,
+                          sections: data.sections.map((section) =>
+                            section.id === sectionId
+                              ? { ...section, offsetX, offsetY }
+                              : section
+                          ),
+                        },
                       };
                     })
                   }

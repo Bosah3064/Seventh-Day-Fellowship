@@ -106,6 +106,8 @@ export interface ProgrammeSectionItem {
   startTime?: string;
   endTime?: string;
   column?: 'left' | 'right';
+  offsetX?: number;
+  offsetY?: number;
   subItems?: string[];
   customFields?: CustomSectionField[];
 }
