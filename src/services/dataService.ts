@@ -359,7 +359,10 @@ export async function saveDesignRecord(
   writeLocal(STORAGE_KEYS.designs, updated);
 
   if (isSupabaseConfigured && supabase) {
-    await supabase.from('designs').upsert(mapDesignToRow(design));
+    const { error } = await supabase.from('designs').upsert(mapDesignToRow(design));
+    if (error) {
+      throw new Error(`Unable to save poster: ${error.message}`);
+    }
   } else if (isFirebaseConfigured && db) {
     await setDoc(doc(db, 'designs', design.id), design);
   }

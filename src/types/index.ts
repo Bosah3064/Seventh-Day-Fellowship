@@ -148,6 +148,7 @@ export interface DivineServiceItem {
   id: string;
   label: string;
   participant: string;
+  songTitle?: string;
   time?: string;
 }
 
@@ -157,6 +158,8 @@ export interface DivineServiceData extends PosterCustomExtras {
   date: string;
   time: string;
   mainSpeaker: string;
+  speakerTitle?: string;
+  speakerBio?: string;
   speakerPhoto?: string;
   keyBibleText: string;
   theme: string;
@@ -346,6 +349,13 @@ export interface PerformanceReportData extends PosterCustomExtras {
   guestsLayout?: 'horizontal' | 'vertical';
 }
 
+export interface DonationSupportItem {
+  id: string;
+  name: string;
+  description: string;
+  photo?: string;
+}
+
 export interface CustomPosterData extends PosterCustomExtras {
   headline: string;
   subheadline: string;
@@ -357,6 +367,7 @@ export interface CustomPosterData extends PosterCustomExtras {
   featuredSpeaker: string;
   speakerPhoto?: string;
   highlights: string[];
+  supportItems?: DonationSupportItem[];
   footerNote: string;
   customFields?: CustomFieldItem[];
   additionalGuests?: GuestSpeakerItem[];
@@ -504,7 +515,10 @@ export type PosterLayoutVariant =
   | 'social-sunday-youth'
   | 'youth-connect-mosaic'
   | 'speaker-solo-flier'
-  | 'tiktok-stage-spotlight';
+  | 'tiktok-stage-spotlight'
+  | 'luxury-spotlight'
+  | 'luxury-bento'
+  | 'luxury-timeline';
 
 export interface PosterTemplate {
   id: string;

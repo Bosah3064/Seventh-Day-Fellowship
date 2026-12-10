@@ -44,7 +44,12 @@ async function loadDrawableImage(src: string): Promise<HTMLImageElement> {
 async function prepareNormalizedPngBlob(
   src: string,
   maxDim = 1024
-): Promise<{ blob: Blob; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D }> {
+): Promise<{
+  blob: Blob;
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  image: HTMLImageElement;
+}> {
   const img = await loadDrawableImage(src);
   const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
   const w = Math.max(1, Math.round((img.naturalWidth || img.width || 600) * scale));
@@ -64,7 +69,42 @@ async function prepareNormalizedPngBlob(
     );
   });
 
-  return { blob, canvas, ctx };
+  return { blob, canvas, ctx, image: img };
+}
+
+async function applyMaskToSourceImage(
+  image: HTMLImageElement,
+  maskBlob: Blob,
+  maxDimension = 2048
+): Promise<string> {
+  const maskUrl = URL.createObjectURL(maskBlob);
+  try {
+    const mask = await loadDrawableImage(maskUrl);
+    const sourceWidth = image.naturalWidth || image.width;
+    const sourceHeight = image.naturalHeight || image.height;
+    const scale = Math.min(1, maxDimension / Math.max(sourceWidth, sourceHeight));
+    const width = Math.max(1, Math.round(sourceWidth * scale));
+    const height = Math.max(1, Math.round(sourceHeight * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D context unavailable');
+
+    ctx.drawImage(image, 0, 0, width, height);
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(mask, 0, 0, width, height);
+
+    const output = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (blob) => (blob ? resolve(blob) : reject(new Error('Image blob conversion failed'))),
+        'image/png'
+      );
+    });
+    return await blobToDataUrl(output);
+  } finally {
+    URL.revokeObjectURL(maskUrl);
+  }
 }
 
 function blobToDataUrl(blob: Blob): Promise<string> {
@@ -227,6 +267,14 @@ async function removeBackgroundSmartLocal(
     }
   }
 
+  let backgroundPixelCount = 0;
+  for (let i = 0; i < total; i++) {
+    if (isBg[i]) backgroundPixelCount++;
+  }
+  if (backgroundPixelCount === 0) {
+    throw new Error('Could not identify the background. Try an image with clearer contrast.');
+  }
+
   // Also clear isolated background pockets matching top-border clusters outside center face core
   const topCluster = palette[0];
   const cxCenter = w * 0.5;
@@ -303,7 +351,7 @@ export async function removeImageBackgroundClean(
 ): Promise<string> {
   try {
     onProgress?.({ stage: 'loading-ai', progress: 5 });
-    const [{ removeBackground }, { blob: normalizedBlob }] = await Promise.all([
+    const [{ removeBackground }, { blob: normalizedBlob, image }] = await Promise.all([
       import('@imgly/background-removal'),
       prepareNormalizedPngBlob(imageSrc, 1024),
     ]);
@@ -329,7 +377,7 @@ export async function removeImageBackgroundClean(
         }
       },
     });
-    return await blobToDataUrl(outBlob);
+    return await applyMaskToSourceImage(image, outBlob);
   } catch (err) {
     console.warn('AI background segmentation fallback triggered:', err);
     onProgress?.({ stage: 'fallback-cleaning', progress: 65 });

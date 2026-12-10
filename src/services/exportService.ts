@@ -2,9 +2,6 @@ import { toJpeg, toPng } from 'html-to-image';
 import { jsPDF } from 'jspdf';
 import type { PosterDimensions } from '../types';
 
-const TRANSPARENT_1PX_PNG =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
-
 function sanitizeFileName(name: string): string {
   return (
     name
@@ -120,10 +117,14 @@ async function waitForImagesLoaded(container: HTMLElement): Promise<void> {
         img.src = inlined;
       }
       if (!img.complete) {
-        await new Promise<void>((res) => {
-          img.onload = () => res();
-          img.onerror = () => res();
+        await new Promise<void>((resolve, reject) => {
+          img.onload = () => resolve();
+          img.onerror = () =>
+            reject(new Error('A poster image failed to load. Re-upload it or choose another image.'));
         });
+      }
+      if (img.naturalWidth === 0 || img.naturalHeight === 0) {
+        throw new Error('A poster image could not be loaded. Re-upload it or choose another image.');
       }
       if (typeof img.decode === 'function') {
         try {
@@ -180,7 +181,6 @@ async function captureElementWithFallback(
       pixelRatio,
       width,
       height,
-      imagePlaceholder: TRANSPARENT_1PX_PNG,
       style: {
         transform: 'none',
         transformOrigin: 'top left',
@@ -206,18 +206,7 @@ async function captureElementWithFallback(
       return await runCapture(false);
     } catch {
       // Retry without cross-origin stylesheet font inlining if external CSS rules reject
-      try {
-        return await runCapture(true);
-      } catch {
-        // Final retry replacing any remaining external non-data images so export succeeds
-        const imgs = Array.from(clone.querySelectorAll('img'));
-        for (const img of imgs) {
-          if (!img.src.startsWith('data:')) {
-            img.src = TRANSPARENT_1PX_PNG;
-          }
-        }
-        return await runCapture(true);
-      }
+      return runCapture(true);
     }
   } finally {
     if (host.parentNode) {
@@ -233,38 +222,54 @@ async function composeResizedImage(
   mimeType: 'image/png' | 'image/jpeg',
   fallbackBg = '#071B57'
 ): Promise<string> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(100, Math.round(targetW));
-      canvas.height = Math.max(100, Math.round(targetH));
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        resolve(rawDataUrl);
-        return;
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(100, Math.round(targetW));
+        canvas.height = Math.max(100, Math.round(targetH));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Unable to prepare the resized poster image.'));
+          return;
+        }
+        ctx.fillStyle = fallbackBg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const scale = Math.min(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight);
+        const drawW = img.naturalWidth * scale;
+        const drawH = img.naturalHeight * scale;
+        const dx = (canvas.width - drawW) / 2;
+        const dy = (canvas.height - drawH) / 2;
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, dx, dy, drawW, drawH);
+        resolve(
+          mimeType === 'image/jpeg'
+            ? canvas.toDataURL('image/jpeg', 0.95)
+            : canvas.toDataURL('image/png')
+        );
+      } catch (error) {
+        reject(error);
       }
-      ctx.fillStyle = fallbackBg;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      const scale = Math.min(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight);
-      const drawW = img.naturalWidth * scale;
-      const drawH = img.naturalHeight * scale;
-      const dx = (canvas.width - drawW) / 2;
-      const dy = (canvas.height - drawH) / 2;
-
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, dx, dy, drawW, drawH);
-      resolve(
-        mimeType === 'image/jpeg'
-          ? canvas.toDataURL('image/jpeg', 0.95)
-          : canvas.toDataURL('image/png')
-      );
     };
-    img.onerror = () => resolve(rawDataUrl);
+    img.onerror = () => reject(new Error('Unable to resize the poster image for export.'));
     img.src = rawDataUrl;
   });
+}
+
+function getTargetPixelRatio(
+  dimensions: PosterDimensions,
+  currentWidth: number,
+  currentHeight: number
+): number {
+  const scale = Math.min(
+    dimensions.width / currentWidth,
+    dimensions.height / currentHeight
+  );
+  return Math.max(1, Math.min(3, scale));
 }
 
 export async function renderElementToPngDataUrl(
@@ -273,7 +278,7 @@ export async function renderElementToPngDataUrl(
 ): Promise<string> {
   const currentWidth = element.offsetWidth || dimensions.width;
   const currentHeight = element.offsetHeight || dimensions.height;
-  const pixelRatio = Math.max(1.5, Math.min(2.5, dimensions.width / currentWidth));
+  const pixelRatio = getTargetPixelRatio(dimensions, currentWidth, currentHeight);
 
   const rawPng = await captureElementWithFallback(
     element,
@@ -284,8 +289,7 @@ export async function renderElementToPngDataUrl(
   );
 
   const aspectDiff =
-    Math.abs(dimensions.width - currentWidth) > 8 ||
-    Math.abs(dimensions.height - currentHeight) > 8;
+    dimensions.width !== currentWidth || dimensions.height !== currentHeight;
   if (!aspectDiff) return rawPng;
 
   const computedBg = window.getComputedStyle(element).backgroundColor;
@@ -302,11 +306,10 @@ export async function renderElementToJpgDataUrl(
 ): Promise<string> {
   const currentWidth = element.offsetWidth || dimensions.width;
   const currentHeight = element.offsetHeight || dimensions.height;
-  const pixelRatio = Math.max(1.5, Math.min(2.5, dimensions.width / currentWidth));
+  const pixelRatio = getTargetPixelRatio(dimensions, currentWidth, currentHeight);
 
   const aspectDiff =
-    Math.abs(dimensions.width - currentWidth) > 8 ||
-    Math.abs(dimensions.height - currentHeight) > 8;
+    dimensions.width !== currentWidth || dimensions.height !== currentHeight;
 
   if (!aspectDiff) {
     return captureElementWithFallback(element, currentWidth, currentHeight, pixelRatio, 'jpeg');

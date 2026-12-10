@@ -1312,11 +1312,30 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
               />
             </div>
             <div>
+              <label className={labelCls}>Pastor / Speaker Title</label>
+              <input
+                className={inputCls}
+                placeholder="Pastor, Evangelist, Elder..."
+                value={d.speakerTitle ?? ''}
+                onChange={(e) => set({ speakerTitle: e.target.value })}
+              />
+            </div>
+            <div>
               <label className={labelCls}>Key Bible Text</label>
               <input
                 className={inputCls}
                 value={d.keyBibleText}
                 onChange={(e) => set({ keyBibleText: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Pastor Bio / Ministry Note</label>
+              <textarea
+                rows={2}
+                className={inputCls}
+                placeholder="Add a short, editable introduction for the pastor or guest speaker."
+                value={d.speakerBio ?? ''}
+                onChange={(e) => set({ speakerBio: e.target.value })}
               />
             </div>
             <div className="sm:col-span-2">
@@ -1385,7 +1404,14 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
 
             <div className="space-y-2">
               {d.items.map((item) => (
-                <div key={item.id} className="flex items-center gap-2">
+                <div
+                  key={item.id}
+                  className={`grid grid-cols-1 gap-2 ${
+                    /\b(song|hymn|music|praise)\b/i.test(item.label)
+                      ? 'sm:grid-cols-[1fr_1fr_1fr_auto]'
+                      : 'sm:grid-cols-[1fr_1fr_auto]'
+                  }`}
+                >
                   <input
                     className={inputCls}
                     placeholder="Programme item"
@@ -1398,6 +1424,21 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
                       })
                     }
                   />
+                  {/\b(song|hymn|music|praise)\b/i.test(item.label) && (
+                    <input
+                      className={inputCls}
+                      placeholder="Song title"
+                      aria-label={`Song title for ${item.label}`}
+                      value={item.songTitle ?? ''}
+                      onChange={(e) =>
+                        set({
+                          items: d.items.map((it) =>
+                            it.id === item.id ? { ...it, songTitle: e.target.value } : it
+                          ),
+                        })
+                      }
+                    />
+                  )}
                   <input
                     className={inputCls}
                     placeholder="Participant / Leader"
@@ -2638,6 +2679,12 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
     const set = (patch: Partial<CustomPosterData>) => onChange({ ...d, ...patch });
     const isThanksgiving = category === 'thanksgiving_support';
     const isYouthSocial = category === 'youth_social';
+    const supportItems = d.supportItems ?? d.highlights.map((name, index) => ({
+      id: `support_legacy_${index}`,
+      name,
+      description: '',
+      photo: '',
+    }));
 
     return (
       <div className="space-y-3">
@@ -2753,47 +2800,151 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
           </div>
         </div>
 
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57]">
-              {isThanksgiving
-                ? 'Donation Support Items (e.g., Sugar, Unga, Oil, Soap)'
-                : isYouthSocial
-                ? 'Colorful Topic Pills'
-                : 'Event Highlights'}
-            </h4>
-            <button
-              type="button"
-              onClick={() => set({ highlights: [...d.highlights, ''] })}
-              className="px-2.5 py-1 rounded-lg bg-[#0754C8] text-white text-xs font-semibold inline-flex items-center gap-1"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add</span>
-            </button>
-          </div>
-          {d.highlights.map((hl, idx) => (
-            <div key={idx} className="flex items-center gap-2">
-              <input
-                className={inputCls}
-                value={hl}
-                onChange={(e) =>
-                  set({
-                    highlights: d.highlights.map((x, i) => (i === idx ? e.target.value : x)),
-                  })
-                }
-              />
+        {isThanksgiving ? (
+          <div className="space-y-3 rounded-2xl border border-[#C5CEDB] bg-white p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57]">
+                  Food & Essential Items Gallery
+                </h4>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Add real photos, names, and notes for each item shown on the poster.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() =>
-                  set({ highlights: d.highlights.filter((_, i) => i !== idx) })
+                  set({
+                    supportItems: [
+                      ...supportItems,
+                      { id: createId('support'), name: '', description: '', photo: '' },
+                    ],
+                    highlights: [],
+                  })
                 }
-                className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg"
+                className="inline-flex items-center gap-1 rounded-lg bg-[#0754C8] px-2.5 py-1.5 text-xs font-semibold text-white"
               >
-                <Trash2 className="w-4 h-4" />
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add Food / Item</span>
               </button>
             </div>
-          ))}
-        </div>
+
+            {supportItems.length === 0 && (
+              <p className="rounded-xl border border-dashed border-[#C5CEDB] p-4 text-center text-xs text-slate-500">
+                Add food, pantry supplies, or other requested items to feature them here.
+              </p>
+            )}
+
+            <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+              {supportItems.map((item, index) => (
+                <div key={item.id} className="space-y-3 rounded-xl border border-[#C5CEDB] bg-[#F8FAFF] p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wide text-[#0754C8]">
+                      Support item {index + 1}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${item.name || `support item ${index + 1}`}`}
+                      onClick={() =>
+                        set({
+                          supportItems: supportItems.filter((entry) => entry.id !== item.id),
+                          highlights: [],
+                        })
+                      }
+                      className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <input
+                      className={inputCls}
+                      placeholder="Food / item name"
+                      aria-label={`Name for support item ${index + 1}`}
+                      value={item.name}
+                      onChange={(e) =>
+                        set({
+                          supportItems: supportItems.map((entry) =>
+                            entry.id === item.id ? { ...entry, name: e.target.value } : entry
+                          ),
+                          highlights: [],
+                        })
+                      }
+                    />
+                    <input
+                      className={inputCls}
+                      placeholder="Quantity or short note"
+                      aria-label={`Description for support item ${index + 1}`}
+                      value={item.description}
+                      onChange={(e) =>
+                        set({
+                          supportItems: supportItems.map((entry) =>
+                            entry.id === item.id
+                              ? { ...entry, description: e.target.value }
+                              : entry
+                          ),
+                          highlights: [],
+                        })
+                      }
+                    />
+                  </div>
+                  <PhotoUploadField
+                    label={`Real photo for ${item.name || `item ${index + 1}`}`}
+                    value={item.photo}
+                    mediaCategory="event_image"
+                    helperText="Upload a clear photo of this food or supply."
+                    onChange={(url) =>
+                      set({
+                        supportItems: supportItems.map((entry) =>
+                          entry.id === item.id ? { ...entry, photo: url } : entry
+                        ),
+                        highlights: [],
+                      })
+                    }
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57]">
+                {isYouthSocial ? 'Colorful Topic Pills' : 'Event Highlights'}
+              </h4>
+              <button
+                type="button"
+                onClick={() => set({ highlights: [...d.highlights, ''] })}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#0754C8] px-2.5 py-1 text-xs font-semibold text-white"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add</span>
+              </button>
+            </div>
+            {d.highlights.map((hl, idx) => (
+              <div key={idx} className="flex items-center gap-2">
+                <input
+                  className={inputCls}
+                  value={hl}
+                  onChange={(e) =>
+                    set({
+                      highlights: d.highlights.map((x, i) => (i === idx ? e.target.value : x)),
+                    })
+                  }
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    set({ highlights: d.highlights.filter((_, i) => i !== idx) })
+                  }
+                  className="rounded-lg p-2 text-rose-600 hover:bg-rose-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     );
   };

@@ -74,11 +74,20 @@ export const PhotoUploadField: React.FC<PhotoUploadFieldProps> = ({
             await preloadImageUrl(item.url);
             setOriginalBackup(item.url);
           }
-        } catch {
+        } catch (err) {
           const item = await uploadPromise;
           if (uploadSeqRef.current === seq) {
             await preloadImageUrl(item.url);
+            setOriginalBackup(null);
             onChange(item.url);
+            notify({
+              type: 'warning',
+              title: 'Background removal unavailable',
+              description:
+                err instanceof Error
+                  ? `The original photo was uploaded instead. ${err.message}`
+                  : 'The original photo was uploaded instead.',
+            });
           }
         } finally {
           setRemovingBg(false);
@@ -276,6 +285,11 @@ export const PhotoUploadField: React.FC<PhotoUploadFieldProps> = ({
       </div>
 
       {helperText && <p className="text-[11px] text-slate-500">{helperText}</p>}
+      {value && (
+        <p className="text-[10px] text-slate-500">
+          Smart photo polish is applied to poster images; your original upload stays unchanged.
+        </p>
+      )}
 
       {pickerOpen && (
         <div className="p-3 rounded-xl border border-[#C5CEDB] bg-white shadow-md space-y-2">

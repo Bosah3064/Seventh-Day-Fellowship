@@ -744,7 +744,7 @@ export const PosterRenderer: React.FC<PosterRendererProps> = ({
                     <img
                       src={card.photo}
                       alt={card.title}
-                      className="w-16 h-16 rounded-xl object-cover border border-[#C5CEDB] shrink-0"
+                      className="sdf-poster-photo sdf-poster-photo-card w-16 h-16 rounded-xl object-cover border border-[#C5CEDB] shrink-0"
                     />
                   ) : (
                     <div
@@ -875,7 +875,7 @@ export const PosterRenderer: React.FC<PosterRendererProps> = ({
                         <img
                           src={g.photo}
                           alt={g.name}
-                          className="w-11 h-11 rounded-full object-cover border-2 shrink-0"
+                          className="sdf-poster-photo w-11 h-11 rounded-full object-cover border-2 shrink-0"
                           style={{ borderColor: accent }}
                         />
                       ) : (

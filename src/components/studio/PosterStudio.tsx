@@ -26,6 +26,7 @@ import {
   downloadPosterPng,
   sharePosterNative,
 } from '../../services/exportService';
+import { getHighResolutionDimensions } from '../../services/exportDimensions';
 import type {
   AnyPosterFormData,
   PosterCategory,
@@ -78,8 +79,15 @@ export const PosterStudio: React.FC = () => {
   const [undoStack, setUndoStack] = useState<StudioSnapshot[]>([]);
   const [redoStack, setRedoStack] = useState<StudioSnapshot[]>([]);
   const [downloadSizeMode, setDownloadSizeMode] = useState<
-    'canvas' | 'tiktok_live' | 'instagram_portrait' | 'square_post' | 'landscape_hd' | 'ultra_4k' | 'custom'
-  >('canvas');
+    | 'canvas'
+    | 'high_quality'
+    | 'tiktok_live'
+    | 'instagram_portrait'
+    | 'square_post'
+    | 'landscape_hd'
+    | 'ultra_4k'
+    | 'custom'
+  >('high_quality');
   const [customExportWidth, setCustomExportWidth] = useState(1080);
   const [customExportHeight, setCustomExportHeight] = useState(1920);
   const [previewZoomMode, setPreviewZoomMode] = useState<'fit' | 0.5 | 0.75 | 1>('fit');
@@ -454,8 +462,16 @@ export const PosterStudio: React.FC = () => {
       setDraft(saved);
       notify({
         type: 'success',
-        title: status === 'final' ? 'Final poster saved' : 'Draft saved',
-        description: saved.title,
+        title:
+          status === 'draft'
+            ? 'Draft saved'
+            : status === 'approved'
+              ? 'Poster approved'
+              : 'Final poster saved',
+        description:
+          status === 'draft'
+            ? `${saved.title} — reopen it from Saved Designs > Drafts to continue editing, finalize, or download.`
+            : saved.title,
       });
     } catch (err) {
       notify({
@@ -482,6 +498,8 @@ export const PosterStudio: React.FC = () => {
     switch (downloadSizeMode) {
       case 'tiktok_live':
         return DIMENSION_PRESETS.tiktok_live;
+      case 'high_quality':
+        return getHighResolutionDimensions(effectiveDimensions);
       case 'instagram_portrait':
         return DIMENSION_PRESETS.instagram_portrait;
       case 'square_post':
@@ -726,12 +744,13 @@ export const PosterStudio: React.FC = () => {
               aria-label="Download export size"
               className="text-xs font-bold text-[#0754C8] bg-white border border-[#C5CEDB] rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-[#0754C8]"
             >
-              <option value="canvas">1080×1920 Display Size</option>
+              <option value="high_quality">High Quality 2× (recommended)</option>
+              <option value="canvas">Current Poster Canvas (1×)</option>
               <option value="tiktok_live">1080×1920 (9:16 Status/Live)</option>
               <option value="instagram_portrait">1080×1350 (4:5 Feed)</option>
               <option value="square_post">1080×1080 (1:1 Square)</option>
               <option value="landscape_hd">1920×1080 (16:9 Screen)</option>
-              <option value="ultra_4k">2160×3840 (Ultra 4K)</option>
+              <option value="ultra_4k">2160×3840 (9:16 Ultra HD)</option>
               <option value="custom">Custom Dimensions...</option>
             </select>
             {downloadSizeMode === 'custom' && (

@@ -25,7 +25,7 @@ export const SavedDesignsView: React.FC<{
   allowedCategories?: PosterCategory[];
 }> = ({
   title = 'Saved Designs & Poster Archive',
-  subtitle = 'Re-open any poster in the studio to edit text, replace photos, or export PNG/JPG images.',
+  subtitle = 'Drafts remain editable. Reopen any poster to continue editing, finalize it, or export PNG/JPG images.',
   allowedCategories,
 }) => {
   const {
@@ -248,7 +248,13 @@ export const SavedDesignsView: React.FC<{
                     className="flex-1 py-2 px-3 rounded-xl bg-[#0754C8] hover:bg-[#071B57] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
-                    <span>{canEdit ? 'Edit & Export Image' : 'View & Export Image'}</span>
+                    <span>
+                      {!canEdit
+                        ? 'View & Export Image'
+                        : design.status === 'draft'
+                          ? 'Continue Draft'
+                          : 'Edit & Export Image'}
+                    </span>
                   </button>
 
                   {permissions.canCreatePoster && (

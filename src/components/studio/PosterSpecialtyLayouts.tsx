@@ -39,6 +39,7 @@ import {
   type PosterThemePalette,
 } from './PosterContentBlocks';
 import { extractCalendarBadge } from './DateCalendarField';
+import { LuxuryShowcaseLayout } from './LuxuryLayouts';
 
 export interface SpecialtyLayoutProps {
   c: NormalizedPosterContent;
@@ -109,7 +110,7 @@ const AdditionalGuestsStrip: React.FC<{
                 <img
                   src={g.photo}
                   alt={g.name}
-                  className="w-full h-full object-contain"
+                  className="sdf-poster-photo w-full h-full object-contain"
                 />
               </div>
             ) : (
@@ -7292,6 +7293,12 @@ export function renderSpecialtyLayout(props: SpecialtyLayoutProps & { layoutVari
       return <SpeakerSoloFlierLayout {...props} />;
     case 'tiktok-stage-spotlight':
       return <TikTokStageSpotlightLayout {...props} />;
+    case 'luxury-spotlight':
+      return <LuxuryShowcaseLayout {...props} mode="spotlight" />;
+    case 'luxury-bento':
+      return <LuxuryShowcaseLayout {...props} mode="bento" />;
+    case 'luxury-timeline':
+      return <LuxuryShowcaseLayout {...props} mode="timeline" />;
     default:
       return null;
   }

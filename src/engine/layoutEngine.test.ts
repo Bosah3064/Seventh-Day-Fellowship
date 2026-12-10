@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { DIMENSION_PRESETS } from '../data/constants';
+import { DIMENSION_PRESETS, POSTER_CATEGORIES } from '../data/constants';
 import { SAMPLE_CATEGORY_DATA } from '../data/sampleData';
 import { INITIAL_TEMPLATES } from '../data/templates';
 import { getPermissions } from '../services/authService';
 import type { AppUser, PerformanceReportData, PosterDesign, SabbathProgrammeData } from '../types';
 import { computePerformanceMetrics, runAutoLayoutEngine } from './layoutEngine';
-import { computeAdaptivePhotoSize } from '../components/studio/PosterContentBlocks';
+import {
+  computeAdaptivePhotoSize,
+  normalizeCategoryContent,
+} from '../components/studio/PosterContentBlocks';
 
 describe('Automatic Layout Engine', () => {
   it('handles normal divine service content without overflow warnings', () => {
@@ -99,8 +102,79 @@ describe('Performance Report Calculations', () => {
 });
 
 describe('Templates & RBAC Security', () => {
-  it('provides 40+ multi-color professional & social-media templates across 21 distinct layout variants', () => {
-    expect(INITIAL_TEMPLATES.length).toBeGreaterThanOrEqual(41);
+  it('includes a luxury template for every poster category', () => {
+    const luxuryTemplates = INITIAL_TEMPLATES.filter((template) =>
+      template.tags.includes('Luxe Collection')
+    );
+
+    expect(luxuryTemplates).toHaveLength(26);
+    expect(new Set(luxuryTemplates.map((template) => template.category)).size).toBe(
+      POSTER_CATEGORIES.length
+    );
+    expect(INITIAL_TEMPLATES.length).toBeGreaterThanOrEqual(112);
+  });
+
+  it('keeps Divine Service song titles editable and separate from the performer', () => {
+    const data = {
+      ...SAMPLE_CATEGORY_DATA.divine_service,
+      items: [
+        {
+          id: 'song',
+          label: 'Special Song',
+          songTitle: 'A New Song',
+          participant: 'Music Team',
+        },
+      ],
+    };
+
+    const content = normalizeCategoryContent('divine_service', data, 'Seventh Day Fellowship');
+
+    expect(content.scheduleRows[0]).toMatchObject({
+      title: 'Special Song',
+      subtitle: 'A New Song',
+      assignee: 'Music Team',
+    });
+  });
+
+  it('renders Thanksgiving support items as editable photo cards', () => {
+    const data = {
+      ...SAMPLE_CATEGORY_DATA.thanksgiving_support,
+      supportItems: [
+        {
+          id: 'rice',
+          name: 'Rice',
+          description: 'Family food packs',
+          photo: 'data:image/png;base64,photo',
+        },
+      ],
+    };
+
+    const content = normalizeCategoryContent(
+      'thanksgiving_support',
+      data,
+      'Seventh Day Fellowship'
+    );
+
+    expect(content.cards).toMatchObject([
+      { title: 'Rice', description: 'Family food packs', photo: 'data:image/png;base64,photo' },
+    ]);
+  });
+
+  it('passes editable pastor titles and biographies into Divine Service posters', () => {
+    const data = {
+      ...SAMPLE_CATEGORY_DATA.divine_service,
+      speakerTitle: 'Guest Pastor',
+      speakerBio: 'A short ministry introduction.',
+    };
+
+    const content = normalizeCategoryContent('divine_service', data, 'Seventh Day Fellowship');
+
+    expect(content.speakerRole).toBe('Guest Pastor');
+    expect(content.introText).toBe('A short ministry introduction.');
+  });
+
+  it('provides a multi-color template catalog with distinct layout variants', () => {
+    expect(INITIAL_TEMPLATES.length).toBeGreaterThanOrEqual(100);
     const ids = new Set(INITIAL_TEMPLATES.map((t) => t.id));
     expect(ids.size).toBe(INITIAL_TEMPLATES.length);
     const variants = new Set(INITIAL_TEMPLATES.map((t) => t.layoutVariant));

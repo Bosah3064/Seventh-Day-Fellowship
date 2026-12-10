@@ -150,6 +150,7 @@ export interface NormalizedPosterContent {
   bibleRef: string;
   bibleQuote: string;
   speakerName: string;
+  speakerRole?: string;
   speakerPhoto?: string;
   introText: string;
   footerNote: string;
@@ -162,6 +163,7 @@ export interface NormalizedPosterContent {
     subItems?: string[];
     customFields?: CustomSectionField[];
   }>;
+  cardsTitle?: string;
   cards: Array<{
     title: string;
     description: string;
@@ -240,11 +242,13 @@ function normalizeCategoryCore(
       bibleRef: d.keyBibleText,
       bibleQuote: d.mainBibleQuotation,
       speakerName: d.mainSpeaker,
+      speakerRole: d.speakerTitle,
       speakerPhoto: d.speakerPhoto,
-      introText: '',
+      introText: d.speakerBio || '',
       footerNote: d.hymnalNumber,
       scheduleRows: d.items.map((it) => ({
         title: it.label,
+        subtitle: it.songTitle,
         assignee: it.participant,
         time: it.time,
       })),
@@ -565,6 +569,16 @@ function normalizeCategoryCore(
   }
 
   const d = formData as CustomPosterData;
+  const supportCards =
+    category === 'thanksgiving_support'
+      ? (d.supportItems ?? [])
+          .filter((item) => item.name.trim() || item.description.trim() || item.photo)
+          .map((item) => ({
+            title: item.name || 'Support Item',
+            description: item.description,
+            photo: item.photo,
+          }))
+      : [];
   return {
     superTitle: defaultChurchName,
     title: d.headline || 'Seventh Day Fellowship Event',
@@ -579,9 +593,10 @@ function normalizeCategoryCore(
     introText: d.bodyText,
     footerNote: d.footerNote,
     scheduleRows: [],
-    cards: [],
+    cardsTitle: supportCards.length ? 'Food & Essential Items' : undefined,
+    cards: supportCards,
     metrics: [],
-    highlights: d.highlights.filter(Boolean),
+    highlights: supportCards.length ? [] : d.highlights.filter(Boolean),
     secondaryLeaders: [],
     customFields,
     additionalGuests,
@@ -1634,7 +1649,7 @@ export const FramedSpeakerPhoto: React.FC<{
               setNatSize({ w: el.naturalWidth, h: el.naturalHeight });
             }
           }}
-          className="select-none pointer-events-none"
+          className="sdf-poster-photo select-none pointer-events-none"
           style={{
             position: 'absolute',
             left: '50%',
