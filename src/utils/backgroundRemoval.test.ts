@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { getBackgroundRemovalOutputSize } from './backgroundRemoval';
+import {
+  getBackgroundRemovalOutputSize,
+  refineBackgroundMaskAlpha,
+} from './backgroundRemoval';
 
 describe('getBackgroundRemovalOutputSize', () => {
   it('preserves the full resolution of typical poster photographs', () => {
@@ -19,5 +22,28 @@ describe('getBackgroundRemovalOutputSize', () => {
 
   it('rejects invalid source dimensions', () => {
     expect(() => getBackgroundRemovalOutputSize(0, 100)).toThrow(RangeError);
+  });
+});
+
+describe('refineBackgroundMaskAlpha', () => {
+  it('removes detached mask specks while keeping supported soft edges', () => {
+    const width = 12;
+    const height = 12;
+    const pixels = new Uint8ClampedArray(width * height * 4);
+    const setAlpha = (x: number, y: number, alpha: number) => {
+      pixels[(y * width + x) * 4 + 3] = alpha;
+    };
+
+    for (let y = 4; y <= 7; y++) {
+      for (let x = 4; x <= 7; x++) setAlpha(x, y, 255);
+    }
+    setAlpha(3, 5, 140);
+    setAlpha(0, 0, 255);
+
+    const refined = refineBackgroundMaskAlpha(pixels, width, height);
+
+    expect(refined[0]).toBe(0);
+    expect(refined[5 * width + 3]).toBeGreaterThan(0);
+    expect(refined[5 * width + 5]).toBe(255);
   });
 });

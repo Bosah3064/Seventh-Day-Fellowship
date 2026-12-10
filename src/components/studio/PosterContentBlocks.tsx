@@ -1463,9 +1463,34 @@ export const FramedSpeakerPhoto: React.FC<{
     origX: number;
     origY: number;
   } | null>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const framingRef = useRef(framing);
+  const onFramingChangeRef = useRef(onFramingChange);
+  framingRef.current = framing;
+  onFramingChangeRef.current = onFramingChange;
   const [dragging, setDragging] = useState(false);
   const [dropActive, setDropActive] = useState(false);
   const [natSize, setNatSize] = useState<{ w: number; h: number } | null>(null);
+
+  useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+
+    const handleWheel = (event: WheelEvent) => {
+      const updateFraming = onFramingChangeRef.current;
+      if (!updateFraming || !src) return;
+      event.preventDefault();
+      const currentFraming = framingRef.current;
+      const delta = event.deltaY < 0 ? 0.08 : -0.08;
+      const nextZoom = Number(
+        Math.max(0.45, Math.min(2.6, currentFraming.zoom + delta)).toFixed(2)
+      );
+      updateFraming({ ...currentFraming, zoom: nextZoom });
+    };
+
+    frame.addEventListener('wheel', handleWheel, { passive: false });
+    return () => frame.removeEventListener('wheel', handleWheel);
+  }, [src]);
 
   const frameW =
     framing.shape === 'banner-cutout' ? Math.round(sizePx * 1.45) : sizePx;
@@ -1566,14 +1591,6 @@ export const FramedSpeakerPhoto: React.FC<{
     dragStartRef.current = null;
   };
 
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (!onFramingChange || !src) return;
-    e.preventDefault();
-    const delta = e.deltaY < 0 ? 0.08 : -0.08;
-    const nextZoom = Number(Math.max(0.45, Math.min(2.6, framing.zoom + delta)).toFixed(2));
-    onFramingChange({ ...framing, zoom: nextZoom });
-  };
-
   const adjustFrameScale = (delta: number, e: React.MouseEvent) => {
     e.stopPropagation();
     if (!onFramingChange) return;
@@ -1599,11 +1616,11 @@ export const FramedSpeakerPhoto: React.FC<{
 
   return (
     <div
+      ref={frameRef}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      onWheel={handleWheel}
       onDragOver={(e) => {
         if (!onImageDrop) return;
         e.preventDefault();

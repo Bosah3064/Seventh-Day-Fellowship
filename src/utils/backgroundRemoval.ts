@@ -34,6 +34,102 @@ export function getBackgroundRemovalOutputSize(
   };
 }
 
+export function refineBackgroundMaskAlpha(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number
+): Uint8ClampedArray {
+  const total = width * height;
+  if (
+    !Number.isInteger(width) ||
+    !Number.isInteger(height) ||
+    width <= 0 ||
+    height <= 0 ||
+    pixels.length !== total * 4
+  ) {
+    throw new RangeError('Mask dimensions do not match its pixel data.');
+  }
+
+  const alpha = new Uint8ClampedArray(total);
+  for (let i = 0; i < total; i++) {
+    alpha[i] = pixels[i * 4 + 3];
+  }
+
+  const visited = new Uint8Array(total);
+  const queue = new Int32Array(total);
+  const minComponentSize = Math.max(8, Math.floor(total * 0.00008));
+  const componentThreshold = 64;
+
+  for (let start = 0; start < total; start++) {
+    if (visited[start] || alpha[start] < componentThreshold) continue;
+
+    let head = 0;
+    let tail = 0;
+    queue[tail++] = start;
+    visited[start] = 1;
+
+    while (head < tail) {
+      const current = queue[head++];
+      const x = current % width;
+      const y = Math.floor(current / width);
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+          const next = ny * width + nx;
+          if (visited[next] || alpha[next] < componentThreshold) continue;
+          visited[next] = 1;
+          queue[tail++] = next;
+        }
+      }
+    }
+
+    if (tail < minComponentSize) {
+      for (let i = 0; i < tail; i++) {
+        alpha[queue[i]] = 0;
+      }
+    }
+  }
+
+  const refined = new Uint8ClampedArray(total);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const index = y * width + x;
+      const value = alpha[index];
+      if (value < 24) continue;
+
+      if (value < 200) {
+        let supportedBySubject = false;
+        for (let dy = -1; dy <= 1 && !supportedBySubject; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (dx === 0 && dy === 0) continue;
+            const nx = x + dx;
+            const ny = y + dy;
+            if (
+              nx >= 0 &&
+              nx < width &&
+              ny >= 0 &&
+              ny < height &&
+              alpha[ny * width + nx] >= 200
+            ) {
+              supportedBySubject = true;
+              break;
+            }
+          }
+        }
+        if (!supportedBySubject) continue;
+        refined[index] = Math.round(value * 0.82);
+      } else {
+        refined[index] = value;
+      }
+    }
+  }
+
+  return refined;
+}
+
 async function loadDrawableImage(src: string): Promise<HTMLImageElement> {
   const tryLoad = (url: string, withCors: boolean) =>
     new Promise<HTMLImageElement>((resolve, reject) => {
@@ -105,6 +201,21 @@ async function applyMaskToSourceImage(
   const maskUrl = URL.createObjectURL(maskBlob);
   try {
     const mask = await loadDrawableImage(maskUrl);
+    const maskWidth = mask.naturalWidth || mask.width;
+    const maskHeight = mask.naturalHeight || mask.height;
+    const maskCanvas = document.createElement('canvas');
+    maskCanvas.width = maskWidth;
+    maskCanvas.height = maskHeight;
+    const maskCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
+    if (!maskCtx) throw new Error('Canvas 2D context unavailable');
+    maskCtx.drawImage(mask, 0, 0);
+    const maskPixels = maskCtx.getImageData(0, 0, maskWidth, maskHeight);
+    const refinedAlpha = refineBackgroundMaskAlpha(maskPixels.data, maskWidth, maskHeight);
+    for (let i = 0; i < refinedAlpha.length; i++) {
+      maskPixels.data[i * 4 + 3] = refinedAlpha[i];
+    }
+    maskCtx.putImageData(maskPixels, 0, 0);
+
     const sourceWidth = image.naturalWidth || image.width;
     const sourceHeight = image.naturalHeight || image.height;
     const { width, height } = getBackgroundRemovalOutputSize(sourceWidth, sourceHeight);
@@ -118,7 +229,7 @@ async function applyMaskToSourceImage(
     ctx.globalCompositeOperation = 'destination-in';
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(mask, 0, 0, width, height);
+    ctx.drawImage(maskCanvas, 0, 0, width, height);
 
     const output = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
@@ -367,7 +478,7 @@ async function removeBackgroundSmartLocal(
 /**
  * Automatic client-side AI background removal (`@imgly/background-removal`)
  * running safely on normalized PNGs in single-thread CPU mode (no COOP/COEP
- * SharedArrayBuffer requirement), with automatic local smart-segmentation fallback.
+ * SharedArrayBuffer requirement), with refined edges and a local segmentation fallback.
  */
 export async function removeImageBackgroundClean(
   imageSrc: string,
@@ -376,13 +487,20 @@ export async function removeImageBackgroundClean(
 ): Promise<string> {
   try {
     onProgress?.({ stage: 'loading-ai', progress: 5 });
-    const [{ removeBackground }, { blob: normalizedBlob, image }] = await Promise.all([
+    const [{ removeBackground }, { env }, { blob: normalizedBlob, image }] = await Promise.all([
       import('@imgly/background-removal'),
+      import('onnxruntime-web'),
       prepareNormalizedPngBlob(imageSrc, 1024),
     ]);
 
+    env.wasm.numThreads = 1;
     onProgress?.({ stage: 'segmenting', progress: 15 });
-    const modelChoice = strength === 'strong' ? 'isnet_fp16' : 'isnet_quint8';
+    const modelChoice =
+      strength === 'strong'
+        ? 'isnet_fp16'
+        : strength === 'soft'
+          ? 'isnet_quint8'
+          : 'isnet';
 
     const outBlob = await removeBackground(normalizedBlob, {
       publicPath: IMGLY_PUBLIC_PATH,
