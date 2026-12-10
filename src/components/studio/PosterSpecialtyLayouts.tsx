@@ -5713,6 +5713,7 @@ export const LessonSpotlightCardsLayout: React.FC<SpecialtyLayoutProps> = ({
                   <p style={{ fontSize: px(20, 14), color: pal.primaryDeep }} className="font-extrabold truncate">
                     {p.title}
                   </p>
+                </div>
                 <span className="px-3 py-1 rounded-full bg-slate-100 text-xs font-extrabold text-slate-700 shrink-0">
                   {p.assignee}
                 </span>

@@ -778,48 +778,48 @@ export const PosterRenderer: React.FC<PosterRendererProps> = ({
                     className="p-4 rounded-2xl border flex items-start gap-3 text-left"
                     style={{ backgroundColor: cardBg, borderColor: cardBorder }}
                   >
-                  {card.photo ? (
-                    <img
-                      src={card.photo}
-                      alt={card.title}
-                      className="sdf-poster-photo sdf-poster-photo-card w-16 h-16 rounded-xl object-cover border border-[#C5CEDB] shrink-0"
-                    />
-                  ) : (
-                    <div
-                      className="w-10 h-10 rounded-full flex items-center justify-center font-extrabold shrink-0"
-                      style={{
-                        backgroundColor: accent,
-                        color: light ? '#FFFFFF' : '#06133D',
-                        fontSize: px(18, 13),
-                      }}
-                    >
-                      {i + 1}
-                      </div>
-                    </DraggablePosterBlock>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p
-                      style={{ fontSize: px(20, 15), color: accent }}
-                      className="font-bold leading-snug"
-                    >
-                      {card.title}
-                    </p>
-                    <p
-                      style={{ fontSize: px(16, 13), color: textColor }}
-                      className="mt-1 leading-snug"
-                    >
-                      {card.description}
-                    </p>
-                    {(card.meta || card.stat) && (
-                      <p
-                        style={{ fontSize: px(15, 12), color: mutedText }}
-                        className="mt-1.5 font-semibold"
+                    {card.photo ? (
+                      <img
+                        src={card.photo}
+                        alt={card.title}
+                        className="sdf-poster-photo sdf-poster-photo-card w-16 h-16 rounded-xl object-cover border border-[#C5CEDB] shrink-0"
+                      />
+                    ) : (
+                      <div
+                        className="w-10 h-10 rounded-full flex items-center justify-center font-extrabold shrink-0"
+                        style={{
+                          backgroundColor: accent,
+                          color: light ? '#FFFFFF' : '#06133D',
+                          fontSize: px(18, 13),
+                        }}
                       >
-                        {[card.meta, card.stat].filter(Boolean).join(' • ')}
-                      </p>
+                        {i + 1}
+                      </div>
                     )}
+                    <div className="min-w-0 flex-1">
+                      <p
+                        style={{ fontSize: px(20, 15), color: accent }}
+                        className="font-bold leading-snug"
+                      >
+                        {card.title}
+                      </p>
+                      <p
+                        style={{ fontSize: px(16, 13), color: textColor }}
+                        className="mt-1 leading-snug"
+                      >
+                        {card.description}
+                      </p>
+                      {(card.meta || card.stat) && (
+                        <p
+                          style={{ fontSize: px(15, 12), color: mutedText }}
+                          className="mt-1.5 font-semibold"
+                        >
+                          {[card.meta, card.stat].filter(Boolean).join(' • ')}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
+                </DraggablePosterBlock>
               ))}
             </div>
           )}
