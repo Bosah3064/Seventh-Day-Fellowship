@@ -2114,8 +2114,9 @@ export function computeScaledText(
   autoLayout: AutoLayoutResult,
   minPx = 18
 ): number {
-  return Math.max(
-    minPx,
-    Math.round(basePx * config.fontSizeScale * autoLayout.computedFontScale)
-  );
+  const readableMinimum = basePx >= 16 ? 20 : basePx >= 13 ? 16 : 13;
+  const scaledPx = basePx * config.fontSizeScale * autoLayout.computedFontScale;
+  const comfortablePx = basePx >= 13 && basePx <= 28 ? scaledPx * 1.1 : scaledPx;
+
+  return Math.max(minPx, readableMinimum, Math.round(comfortablePx));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DIMENSION_PRESETS, POSTER_CATEGORIES } from '../data/constants';
+import { DEFAULT_EDITOR_CONFIG, DIMENSION_PRESETS, POSTER_CATEGORIES } from '../data/constants';
 import { SAMPLE_CATEGORY_DATA } from '../data/sampleData';
 import { INITIAL_TEMPLATES } from '../data/templates';
 import { getPermissions } from '../services/authService';
@@ -7,10 +7,24 @@ import type { AppUser, PerformanceReportData, PosterDesign, SabbathProgrammeData
 import { computePerformanceMetrics, runAutoLayoutEngine } from './layoutEngine';
 import {
   computeAdaptivePhotoSize,
+  computeScaledText,
   normalizeCategoryContent,
 } from '../components/studio/PosterContentBlocks';
 
 describe('Automatic Layout Engine', () => {
+  it('keeps schedule text readable when dense content triggers compact scaling', () => {
+    const autoLayout = runAutoLayoutEngine(
+      'sabbath_programme',
+      SAMPLE_CATEGORY_DATA.sabbath_programme,
+      DIMENSION_PRESETS.tiktok_live,
+      'tpl-sabbath-royal-gold'
+    );
+
+    expect(autoLayout.compactMode).toBe(true);
+    expect(computeScaledText(16, DEFAULT_EDITOR_CONFIG, autoLayout, 12)).toBeGreaterThanOrEqual(20);
+    expect(computeScaledText(12, DEFAULT_EDITOR_CONFIG, autoLayout, 10)).toBeGreaterThanOrEqual(13);
+  });
+
   it('handles normal divine service content without overflow warnings', () => {
     const result = runAutoLayoutEngine(
       'divine_service',
