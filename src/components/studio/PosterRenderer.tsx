@@ -13,6 +13,7 @@ import {
   BrandTikTokIcon,
   computeAdaptivePhotoSize,
   computeScaledText,
+  computeSabbathReadableText,
   CustomSectionsStack,
   DraggablePosterBlock,
   FramedSpeakerPhoto,
@@ -107,12 +108,19 @@ export const PosterRenderer: React.FC<PosterRendererProps> = ({
   const vis = editorConfig.visibleSections;
 
   const px = (base: number, min = 18) =>
-    computeScaledText(
-      Math.round(base * (isTall ? 1.24 : 1.12)),
-      editorConfig,
-      autoLayout,
-      min
-    );
+    category === 'sabbath_programme'
+      ? computeSabbathReadableText(
+          base,
+          editorConfig,
+          autoLayout,
+          min
+        )
+      : computeScaledText(
+          Math.round(base * (isTall ? 1.24 : 1.12)),
+          editorConfig,
+          autoLayout,
+          min
+        );
 
   const logoSize = Math.round((isTall ? 116 : 104) * editorConfig.logoScale);
   const gapPx = Math.round((isTall ? 18 : 14) * autoLayout.computedSpacingScale);

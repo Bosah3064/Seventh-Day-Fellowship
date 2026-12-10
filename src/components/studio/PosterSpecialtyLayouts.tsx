@@ -21,6 +21,7 @@ import {
   BrandTikTokIcon,
   computeAdaptivePhotoSize,
   computeScaledText,
+  computeSabbathReadableText,
   CustomSectionsStack,
   dedupeEyebrowLabel,
   DraggablePosterBlock,
@@ -241,7 +242,7 @@ export const CombinedSabbathLayout: React.FC<SpecialtyLayoutProps> = ({
   onAutoRemoveBg,
   removingBg,
 }) => {
-  const px = (b: number, m = 15) => computeScaledText(b, editorConfig, autoLayout, m);
+  const px = (b: number, m = 15) => computeSabbathReadableText(b, editorConfig, autoLayout, m);
   const fontHeading = getFontFamilyCss(editorConfig.fontFamily);
   const pal = getThemePalette(editorConfig);
   const accent = pal.accent;
@@ -530,7 +531,7 @@ export const SabbathExecutiveSuiteLayout: React.FC<SpecialtyLayoutProps> = ({
   onAutoRemoveBg,
   removingBg,
 }) => {
-  const px = (b: number, m = 14) => computeScaledText(b, editorConfig, autoLayout, m);
+  const px = (b: number, m = 14) => computeSabbathReadableText(b, editorConfig, autoLayout, m);
   const fontHeading = getFontFamilyCss(editorConfig.fontFamily);
   const pal = getThemePalette(editorConfig);
   const accent = pal.accent;
@@ -802,7 +803,7 @@ export const SabbathThreeSessionLayout: React.FC<SpecialtyLayoutProps> = ({
   onAutoRemoveBg,
   removingBg,
 }) => {
-  const px = (b: number, m = 14) => computeScaledText(b, editorConfig, autoLayout, m);
+  const px = (b: number, m = 14) => computeSabbathReadableText(b, editorConfig, autoLayout, m);
   const fontHeading = getFontFamilyCss(editorConfig.fontFamily);
   const pal = getThemePalette(editorConfig);
   const accent = pal.accent;
@@ -1010,7 +1011,7 @@ export const SabbathCathedralColumnsLayout: React.FC<SpecialtyLayoutProps> = ({
   onAutoRemoveBg,
   removingBg,
 }) => {
-  const px = (b: number, m = 14) => computeScaledText(b, editorConfig, autoLayout, m);
+  const px = (b: number, m = 14) => computeSabbathReadableText(b, editorConfig, autoLayout, m);
   const fontHeading = getFontFamilyCss(editorConfig.fontFamily);
   const pal = getThemePalette(editorConfig);
   const accent = pal.accent;
@@ -1178,7 +1179,7 @@ export const SabbathModernBulletinLayout: React.FC<SpecialtyLayoutProps> = ({
   onAutoRemoveBg,
   removingBg,
 }) => {
-  const px = (b: number, m = 14) => computeScaledText(b, editorConfig, autoLayout, m);
+  const px = (b: number, m = 14) => computeSabbathReadableText(b, editorConfig, autoLayout, m);
   const fontHeading = getFontFamilyCss(editorConfig.fontFamily);
   const pal = getThemePalette(editorConfig);
   const accent = pal.accent;
@@ -4996,7 +4997,7 @@ export const SabbathTimelineLadderLayout: React.FC<SpecialtyLayoutProps> = ({
   onAutoRemoveBg,
   removingBg,
 }) => {
-  const px = (b: number, m = 14) => computeScaledText(b, editorConfig, autoLayout, m);
+  const px = (b: number, m = 14) => computeSabbathReadableText(b, editorConfig, autoLayout, m);
   const pal = getThemePalette(editorConfig);
   const accent = pal.accent;
   const fontHeading = getFontFamilyCss(editorConfig.fontFamily);
@@ -5191,7 +5192,7 @@ export const SabbathMosaicDashboardLayout: React.FC<SpecialtyLayoutProps> = ({
   onAutoRemoveBg,
   removingBg,
 }) => {
-  const px = (b: number, m = 14) => computeScaledText(b, editorConfig, autoLayout, m);
+  const px = (b: number, m = 14) => computeSabbathReadableText(b, editorConfig, autoLayout, m);
   const pal = getThemePalette(editorConfig);
   const accent = pal.accent;
   const fontHeading = getFontFamilyCss(editorConfig.fontFamily);

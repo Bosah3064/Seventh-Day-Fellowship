@@ -2120,3 +2120,22 @@ export function computeScaledText(
 
   return Math.max(minPx, readableMinimum, Math.round(comfortablePx));
 }
+
+export function computeSabbathReadableText(
+  basePx: number,
+  config: PosterEditorConfig,
+  autoLayout: AutoLayoutResult,
+  minPx = 18
+): number {
+  const isBodyText = basePx >= 16 && basePx <= 24;
+  const isSupportingText = basePx >= 13 && basePx < 16;
+  const readableMinimum = isBodyText ? 26 : isSupportingText ? 20 : minPx;
+  const enlargedBase = basePx <= 24 ? Math.round(basePx * 1.25) : basePx;
+
+  return computeScaledText(
+    enlargedBase,
+    config,
+    autoLayout,
+    Math.max(minPx, readableMinimum)
+  );
+}

@@ -7,6 +7,7 @@ import type { AppUser, PerformanceReportData, PosterDesign, SabbathProgrammeData
 import { computePerformanceMetrics, runAutoLayoutEngine } from './layoutEngine';
 import {
   computeAdaptivePhotoSize,
+  computeSabbathReadableText,
   computeScaledText,
   normalizeCategoryContent,
 } from '../components/studio/PosterContentBlocks';
@@ -23,6 +24,9 @@ describe('Automatic Layout Engine', () => {
     expect(autoLayout.compactMode).toBe(true);
     expect(computeScaledText(16, DEFAULT_EDITOR_CONFIG, autoLayout, 12)).toBeGreaterThanOrEqual(20);
     expect(computeScaledText(12, DEFAULT_EDITOR_CONFIG, autoLayout, 10)).toBeGreaterThanOrEqual(13);
+    expect(
+      computeSabbathReadableText(16, DEFAULT_EDITOR_CONFIG, autoLayout, 12)
+    ).toBeGreaterThanOrEqual(26);
   });
 
   it('handles normal divine service content without overflow warnings', () => {
