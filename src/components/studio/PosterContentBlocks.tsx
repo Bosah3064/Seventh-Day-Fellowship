@@ -154,7 +154,9 @@ export interface NormalizedPosterContent {
   speakerPhoto?: string;
   introText: string;
   footerNote: string;
+  featuredSongItemId?: string;
   scheduleRows: Array<{
+    id?: string;
     title: string;
     subtitle?: string;
     assignee: string;
@@ -246,7 +248,9 @@ function normalizeCategoryCore(
       speakerPhoto: d.speakerPhoto,
       introText: d.speakerBio || '',
       footerNote: d.hymnalNumber,
+      featuredSongItemId: d.featuredSongItemId,
       scheduleRows: d.items.map((it) => ({
+        id: it.id,
         title: it.label,
         subtitle: it.songTitle,
         assignee: it.participant,

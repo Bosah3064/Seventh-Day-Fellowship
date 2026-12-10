@@ -1270,6 +1270,34 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
     if (category === 'divine_service') {
       const d = data as DivineServiceData;
       const set = (patch: Partial<DivineServiceData>) => onChange({ ...d, ...patch });
+      const isSongItem = (item: DivineServiceData['items'][number]) =>
+        /hymn|song|praise|special|music/i.test(`${item.label} ${item.songTitle ?? ''}`);
+      const featuredSongItem =
+        d.items.find((item) => item.id === d.featuredSongItemId) ?? d.items.find(isSongItem);
+      const setFeaturedSongTitle = (songTitle: string) => {
+        if (featuredSongItem) {
+          set({
+            featuredSongItemId: featuredSongItem.id,
+            items: d.items.map((item) =>
+              item.id === featuredSongItem.id ? { ...item, songTitle } : item
+            ),
+          });
+          return;
+        }
+
+        if (songTitle.trim()) {
+          const songItem = {
+            id: createId('ds'),
+            label: 'Song',
+            songTitle,
+            participant: '',
+          };
+          set({
+            featuredSongItemId: songItem.id,
+            items: [...d.items, songItem],
+          });
+        }
+      };
 
       return (
         <div className="space-y-4">
@@ -1418,6 +1446,22 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
                 <span>Add Item</span>
               </button>
             </div>
+
+            <label className="block rounded-xl border border-amber-300 bg-amber-50 p-3">
+              <span className="block text-xs font-bold text-[#071B57]">
+                Featured Song / Hymn Title (shown in the poster&apos;s SONG box)
+              </span>
+              <input
+                className={`${inputCls} mt-1.5`}
+                placeholder="Enter the song title shown on the poster"
+                aria-label="Featured song or hymn title shown in the poster SONG box"
+                value={featuredSongItem?.songTitle ?? ''}
+                onChange={(e) => setFeaturedSongTitle(e.target.value)}
+              />
+              <span className="mt-1 block text-[10px] text-slate-600">
+                This edits the highlighted SONG section and stays synced with its service item below.
+              </span>
+            </label>
 
             <div className="space-y-2">
               <div className="hidden sm:grid sm:grid-cols-[1fr_1fr_1fr_auto] gap-2 px-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">

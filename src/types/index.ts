@@ -167,6 +167,7 @@ export interface DivineServiceData extends PosterCustomExtras {
   hymnalNumber: string;
   worshipPlatform: string;
   items: DivineServiceItem[];
+  featuredSongItemId?: string;
   customFields?: CustomFieldItem[];
   additionalGuests?: GuestSpeakerItem[];
   guestsLayout?: 'horizontal' | 'vertical';

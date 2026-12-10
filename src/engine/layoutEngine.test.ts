@@ -117,6 +117,7 @@ describe('Templates & RBAC Security', () => {
   it('keeps Divine Service song titles editable and separate from the performer', () => {
     const data = {
       ...SAMPLE_CATEGORY_DATA.divine_service,
+      featuredSongItemId: 'song',
       items: [
         {
           id: 'song',
@@ -130,10 +131,12 @@ describe('Templates & RBAC Security', () => {
     const content = normalizeCategoryContent('divine_service', data, 'Seventh Day Fellowship');
 
     expect(content.scheduleRows[0]).toMatchObject({
+      id: 'song',
       title: 'Special Song',
       subtitle: 'A New Song',
       assignee: 'Music Team',
     });
+    expect(content.featuredSongItemId).toBe('song');
     expect(content.platform).toBe(data.worshipPlatform);
     expect(content.footerNote).toBe(data.hymnalNumber);
   });

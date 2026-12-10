@@ -6754,9 +6754,11 @@ export const SpeakerSoloFlierLayout: React.FC<SpecialtyLayoutProps> = ({
   const pal = getThemePalette(editorConfig);
   const fontHeading = getFontFamilyCss(editorConfig.fontFamily);
 
-  const songRow = c.scheduleRows.find((r) =>
-    /hymn|song|praise|special|music/i.test(`${r.title} ${r.subtitle ?? ''}`)
-  );
+  const songRow =
+    c.scheduleRows.find((row) => row.id === c.featuredSongItemId) ??
+    c.scheduleRows.find((r) =>
+      /hymn|song|praise|special|music/i.test(`${r.title} ${r.subtitle ?? ''}`)
+    );
   const songText =
     songRow?.subtitle || songRow?.assignee || c.highlights[0] || '';
   const songNumberMatch = `${c.footerNote || ''} ${songRow?.title || ''} ${songRow?.subtitle || ''}`.match(
