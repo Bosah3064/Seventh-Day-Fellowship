@@ -5059,7 +5059,7 @@ export const SabbathTimelineLadderLayout: React.FC<SpecialtyLayoutProps> = ({
   const pal = getThemePalette(editorConfig);
   const accent = pal.accent;
   const fontHeading = getFontFamilyCss(editorConfig.fontFamily);
-  const timelineItems =
+  const timelineItems: NormalizedPosterContent['scheduleRows'] =
     c.scheduleRows.length > 0
       ? c.scheduleRows
       : c.cards.map((card) => ({
