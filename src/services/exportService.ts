@@ -72,6 +72,12 @@ function getCrc32(bytes: Uint8Array): number {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
+function copyBytesToArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}
+
 function setDosTimestamp(view: DataView, timeOffset: number, dateOffset: number): void {
   const now = new Date();
   const year = Math.min(2107, Math.max(1980, now.getFullYear()));
@@ -92,8 +98,8 @@ export async function createPosterPngZipBlob(images: readonly PosterZipImage[]):
   if (images.length > 0xffff) throw new Error('The selected poster set is too large to package.');
 
   const encoder = new TextEncoder();
-  const localParts: BlobPart[] = [];
-  const centralParts: Uint8Array[] = [];
+  const localParts: ArrayBuffer[] = [];
+  const centralParts: ArrayBuffer[] = [];
   let localOffset = 0;
 
   for (const image of images) {
@@ -101,7 +107,8 @@ export async function createPosterPngZipBlob(images: readonly PosterZipImage[]):
     const nameBytes = encoder.encode(name);
     if (nameBytes.length > 0xffff) throw new Error('A poster filename is too long to package.');
 
-    const bytes = new Uint8Array(await image.blob.arrayBuffer());
+    const fileBuffer = await image.blob.arrayBuffer();
+    const bytes = new Uint8Array(fileBuffer);
     if (
       bytes.length > 0xffffffff ||
       localOffset + 30 + nameBytes.length + bytes.length > 0xffffffff
@@ -123,7 +130,7 @@ export async function createPosterPngZipBlob(images: readonly PosterZipImage[]):
     localView.setUint16(26, nameBytes.length, true);
     localView.setUint16(28, 0, true);
     localHeader.set(nameBytes, 30);
-    localParts.push(localHeader, bytes);
+    localParts.push(copyBytesToArrayBuffer(localHeader), fileBuffer);
 
     const centralHeader = new Uint8Array(46 + nameBytes.length);
     const centralView = new DataView(centralHeader.buffer);
@@ -144,11 +151,11 @@ export async function createPosterPngZipBlob(images: readonly PosterZipImage[]):
     centralView.setUint32(38, 0, true);
     centralView.setUint32(42, localOffset, true);
     centralHeader.set(nameBytes, 46);
-    centralParts.push(centralHeader);
+    centralParts.push(copyBytesToArrayBuffer(centralHeader));
     localOffset += localHeader.length + bytes.length;
   }
 
-  const centralSize = centralParts.reduce((total, part) => total + part.length, 0);
+  const centralSize = centralParts.reduce((total, part) => total + part.byteLength, 0);
   if (centralSize > 0xffffffff || localOffset + centralSize + 22 > 0xffffffff) {
     throw new Error('The selected poster set exceeds the supported ZIP size.');
   }
@@ -163,7 +170,10 @@ export async function createPosterPngZipBlob(images: readonly PosterZipImage[]):
   endView.setUint32(16, localOffset, true);
   endView.setUint16(20, 0, true);
 
-  return new Blob([...localParts, ...centralParts, endRecord], { type: 'application/zip' });
+  return new Blob(
+    [...localParts, ...centralParts, copyBytesToArrayBuffer(endRecord)],
+    { type: 'application/zip' }
+  );
 }
 
 export async function downloadPosterPngZip(
