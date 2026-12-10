@@ -41,6 +41,7 @@ import type {
   AnyPosterFormData,
   AutoLayoutResult,
   PosterCategory,
+  PosterCustomExtras,
   PosterDesign,
   PosterDimensions,
   PosterEditorConfig,
@@ -1517,6 +1518,22 @@ export const PosterStudio: React.FC = () => {
                               : section
                           ),
                         },
+                      };
+                    })
+                  }
+                  onPosterBlockOffsetChange={(blockId, offsetX, offsetY) =>
+                    setDraft((prev) => {
+                      if (!prev) return prev;
+                      const extras = prev.formData as PosterCustomExtras;
+                      return {
+                        ...prev,
+                        formData: {
+                          ...prev.formData,
+                          posterBlockOffsets: {
+                            ...(extras.posterBlockOffsets ?? {}),
+                            [blockId]: { offsetX, offsetY },
+                          },
+                        } as AnyPosterFormData,
                       };
                     })
                   }

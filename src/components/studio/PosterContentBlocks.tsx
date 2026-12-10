@@ -20,6 +20,7 @@ import type {
   MissionReadingData,
   MorningMannaData,
   PerformanceReportData,
+  PosterBlockOffset,
   PosterCategory,
   PosterCustomExtras,
   PosterEditorConfig,
@@ -32,6 +33,8 @@ export interface PosterDragCallbacks {
   onCustomFieldOffsetChange?: (id: string, x: number, y: number) => void;
   onCustomSectionOffsetChange?: (id: string, x: number, y: number) => void;
   onScheduleSectionOffsetChange?: (id: string, x: number, y: number) => void;
+  posterBlockOffsets?: Record<string, PosterBlockOffset>;
+  onPosterBlockOffsetChange?: (id: string, x: number, y: number) => void;
   onGuestsOffsetChange?: (x: number, y: number) => void;
 }
 
@@ -49,22 +52,35 @@ export function usePosterDrag(): PosterDragCallbacks {
 }
 
 export const DraggablePosterBlock: React.FC<{
+  blockId?: string;
   offsetX?: number;
   offsetY?: number;
+  dragHandleOnly?: boolean;
   onOffsetChange?: (x: number, y: number) => void;
   label?: string;
   className?: string;
   style?: React.CSSProperties;
   children: React.ReactNode;
 }> = ({
-  offsetX = 0,
-  offsetY = 0,
+  blockId,
+  offsetX,
+  offsetY,
+  dragHandleOnly = false,
   onOffsetChange,
   label = 'Drag to move up/down/left/right on poster',
   className = '',
   style,
   children,
 }) => {
+  const dragCallbacks = usePosterDrag();
+  const blockOffset = blockId ? dragCallbacks.posterBlockOffsets?.[blockId] : undefined;
+  const resolvedOffsetX = offsetX ?? blockOffset?.offsetX ?? 0;
+  const resolvedOffsetY = offsetY ?? blockOffset?.offsetY ?? 0;
+  const resolvedOnOffsetChange =
+    onOffsetChange ??
+    (blockId && dragCallbacks.onPosterBlockOffsetChange
+      ? (x: number, y: number) => dragCallbacks.onPosterBlockOffsetChange?.(blockId, x, y)
+      : undefined);
   const dragRef = useRef<{
     cx: number;
     cy: number;
@@ -75,13 +91,19 @@ export const DraggablePosterBlock: React.FC<{
   } | null>(null);
   const [dragging, setDragging] = useState(false);
 
-  const interactive = Boolean(onOffsetChange);
-  const hasOffset = offsetX !== 0 || offsetY !== 0;
+  const interactive = Boolean(resolvedOnOffsetChange);
+  const hasOffset = resolvedOffsetX !== 0 || resolvedOffsetY !== 0;
 
   return (
     <div
       onPointerDown={(e) => {
-        if (!onOffsetChange) return;
+        if (!resolvedOnOffsetChange) return;
+        if (
+          dragHandleOnly &&
+          (!(e.target instanceof Element) || !e.target.closest('[data-poster-drag-handle]'))
+        ) {
+          return;
+        }
         e.preventDefault();
         e.stopPropagation();
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -90,19 +112,19 @@ export const DraggablePosterBlock: React.FC<{
         dragRef.current = {
           cx: e.clientX,
           cy: e.clientY,
-          ox: offsetX,
-          oy: offsetY,
+          ox: resolvedOffsetX,
+          oy: resolvedOffsetY,
           scaleX: bounds.width / e.currentTarget.offsetWidth || 1,
           scaleY: bounds.height / e.currentTarget.offsetHeight || 1,
         };
       }}
       onPointerMove={(e) => {
-        if (!dragging || !dragRef.current || !onOffsetChange) return;
+        if (!dragging || !dragRef.current || !resolvedOnOffsetChange) return;
         const dx = (e.clientX - dragRef.current.cx) / dragRef.current.scaleX;
         const dy = (e.clientY - dragRef.current.cy) / dragRef.current.scaleY;
         const clampX = (v: number) => Math.max(-520, Math.min(520, Math.round(v)));
         const clampY = (v: number) => Math.max(-1350, Math.min(1350, Math.round(v)));
-        onOffsetChange(clampX(dragRef.current.ox + dx), clampY(dragRef.current.oy + dy));
+        resolvedOnOffsetChange(clampX(dragRef.current.ox + dx), clampY(dragRef.current.oy + dy));
       }}
       onPointerUp={() => {
         setDragging(false);
@@ -115,8 +137,10 @@ export const DraggablePosterBlock: React.FC<{
       title={interactive ? label : undefined}
       style={{
         ...style,
-        transform: hasOffset ? `translate(${offsetX}px, ${offsetY}px)` : style?.transform,
-        touchAction: interactive ? 'none' : style?.touchAction,
+        transform: hasOffset
+          ? `translate(${resolvedOffsetX}px, ${resolvedOffsetY}px)`
+          : style?.transform,
+        touchAction: interactive && !dragHandleOnly ? 'none' : style?.touchAction,
         position: style?.position ?? 'relative',
         zIndex: dragging || hasOffset ? 30 : style?.zIndex,
       }}
@@ -130,18 +154,21 @@ export const DraggablePosterBlock: React.FC<{
     >
       {children}
       {interactive && (
-        <div className="opacity-0 group-hover/drag:opacity-100 transition-opacity absolute -top-3 right-2 z-40 flex items-center gap-1 pointer-events-auto">
+        <div
+          data-poster-drag-handle={dragHandleOnly ? '' : undefined}
+          className="opacity-0 group-hover/drag:opacity-100 transition-opacity absolute -top-3 right-2 z-40 flex items-center gap-1 pointer-events-auto"
+        >
           <span className="px-2 py-0.5 rounded-full bg-[#06133D]/90 text-[#F4C542] text-[10px] font-extrabold inline-flex items-center gap-1 shadow">
             <Move className="w-2.5 h-2.5" />
             Drag
           </span>
-          {hasOffset && onOffsetChange && (
+          {hasOffset && resolvedOnOffsetChange && (
             <button
               type="button"
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => {
                 e.stopPropagation();
-                onOffsetChange(0, 0);
+                resolvedOnOffsetChange(0, 0);
               }}
               className="px-2 py-0.5 rounded-full bg-white text-[#06133D] border border-[#C5CEDB] text-[10px] font-extrabold shadow hover:bg-[#EAF3FF]"
               title="Reset position"
@@ -204,6 +231,7 @@ export interface NormalizedPosterContent {
   guestsPlacement: 'default' | 'above-all' | 'above-footer';
   guestsOffsetX: number;
   guestsOffsetY: number;
+  posterBlockOffsets: Record<string, PosterBlockOffset>;
 }
 
 export function normalizeCategoryContent(
@@ -219,6 +247,7 @@ export function normalizeCategoryContent(
   const guestsPlacement = extras.guestsPlacement ?? 'default';
   const guestsOffsetX = extras.guestsOffsetX ?? 0;
   const guestsOffsetY = extras.guestsOffsetY ?? 0;
+  const posterBlockOffsets = extras.posterBlockOffsets ?? {};
 
   const core = normalizeCategoryCore(
     category,
@@ -235,6 +264,7 @@ export function normalizeCategoryContent(
     guestsPlacement,
     guestsOffsetX,
     guestsOffsetY,
+    posterBlockOffsets,
   };
 }
 
@@ -247,9 +277,12 @@ function normalizeCategoryCore(
   guestsLayout: 'horizontal' | 'vertical'
 ): Omit<
   NormalizedPosterContent,
-  'customSections' | 'guestsPlacement' | 'guestsOffsetX' | 'guestsOffsetY'
+  | 'customSections'
+  | 'guestsPlacement'
+  | 'guestsOffsetX'
+  | 'guestsOffsetY'
+  | 'posterBlockOffsets'
 > {
-
   if (category === 'divine_service') {
     const d = formData as DivineServiceData;
     return {
@@ -1022,10 +1055,15 @@ export const PosterBrandFooter: React.FC<{
     : 'rgba(244, 197, 66, 0.32)';
 
   return (
-    <div
-      style={{ background: bgGradient, borderColor: borderCol }}
-      className="rounded-2xl border backdrop-blur-md text-white shadow-lg overflow-hidden"
+    <DraggablePosterBlock
+      blockId="poster-footer"
+      label="Drag footer section to reposition on poster"
+      className="relative z-10 w-full"
     >
+      <div
+        style={{ background: bgGradient, borderColor: borderCol }}
+        className="rounded-2xl border backdrop-blur-md text-white shadow-lg overflow-hidden"
+      >
       <div
         className={`${
           compact ? 'px-5 py-2.5' : 'px-6 py-3'
@@ -1055,7 +1093,8 @@ export const PosterBrandFooter: React.FC<{
           </span>
         </div>
       </div>
-    </div>
+      </div>
+    </DraggablePosterBlock>
   );
 };
 
@@ -1071,16 +1110,21 @@ export const PosterEventDateSection: React.FC<{
   const darkSurface = !palette.light;
 
   return (
-    <div
-      className={`rounded-2xl border px-4 py-2.5 shadow-lg flex items-center justify-between gap-3 text-left ${
-        darkSurface
-          ? 'bg-[#081C54]/82 backdrop-blur-md text-white'
-          : 'bg-white/96 text-[#06133D]'
-      }`}
-      style={{
-        borderColor: darkSurface ? 'rgba(244, 197, 66, 0.36)' : palette.borderTint,
-      }}
+    <DraggablePosterBlock
+      blockId="event-info"
+      label="Drag event details to reposition on poster"
+      className="relative z-10 w-full"
     >
+      <div
+        className={`rounded-2xl border px-4 py-2.5 shadow-lg flex items-center justify-between gap-3 text-left ${
+          darkSurface
+            ? 'bg-[#081C54]/82 backdrop-blur-md text-white'
+            : 'bg-white/96 text-[#06133D]'
+        }`}
+        style={{
+          borderColor: darkSurface ? 'rgba(244, 197, 66, 0.36)' : palette.borderTint,
+        }}
+      >
       <div className="flex items-center gap-3.5 min-w-0">
         {badge ? (
           <div
@@ -1164,17 +1208,19 @@ export const PosterEventDateSection: React.FC<{
       >
         Schedule
       </span>
-    </div>
+      </div>
+    </DraggablePosterBlock>
   );
 };
 
 export const PosterOrnateRibbon: React.FC<{
+  blockId?: string;
   text: string;
   subText?: string;
   palette: PosterThemePalette;
   variant?: 'gold' | 'royal' | 'silver';
   fontSize?: number;
-}> = ({ text, subText, palette, variant = 'gold', fontSize = 22 }) => {
+}> = ({ blockId = 'poster-ribbon', text, subText, palette, variant = 'gold', fontSize = 22 }) => {
   if (!text) return null;
   const isGold = variant === 'gold';
   const isSilver = variant === 'silver';
@@ -1189,7 +1235,12 @@ export const PosterOrnateRibbon: React.FC<{
   const borderCol = isGold ? '#FFF4C2' : isSilver ? '#FFFFFF' : palette.accent;
 
   return (
-    <div className="relative flex items-center justify-center my-0.5 px-6 select-none">
+    <DraggablePosterBlock
+      blockId={blockId}
+      label="Drag ribbon section to reposition on poster"
+      className="relative z-10 w-full"
+    >
+      <div className="relative flex items-center justify-center my-0.5 px-6 select-none">
       {/* Left swallowtail ribbon tail */}
       <svg
         width="44"
@@ -1238,7 +1289,8 @@ export const PosterOrnateRibbon: React.FC<{
         <polygon points="0,8 44,8 31,26 44,44 0,44" fill={tailColor} />
         <polygon points="0,36 12,36 0,44" fill={foldColor} />
       </svg>
-    </div>
+      </div>
+    </DraggablePosterBlock>
   );
 };
 
@@ -1263,13 +1315,18 @@ export const PosterExecutiveHeader: React.FC<{
   subtitleFontSize = 22,
   headlineStyleProps,
 }) => (
-  <div
-    className="relative z-10 rounded-3xl border-2 p-[3px] shadow-2xl"
-    style={{
-      borderColor: '#F4C542',
-      background: 'linear-gradient(135deg, #FFE89E 0%, #F4C542 50%, #C88E0B 100%)',
-    }}
+  <DraggablePosterBlock
+    blockId="poster-header"
+    label="Drag poster heading to reposition"
+    className="relative z-10 w-full"
   >
+    <div
+      className="relative z-10 rounded-3xl border-2 p-[3px] shadow-2xl"
+      style={{
+        borderColor: '#F4C542',
+        background: 'linear-gradient(135deg, #FFE89E 0%, #F4C542 50%, #C88E0B 100%)',
+      }}
+    >
     <div
       className="rounded-[21px] px-7 py-5 text-center text-white space-y-2 relative overflow-hidden"
       style={{ background: palette.bannerGradient }}
@@ -1318,7 +1375,8 @@ export const PosterExecutiveHeader: React.FC<{
         </div>
       )}
     </div>
-  </div>
+    </div>
+  </DraggablePosterBlock>
 );
 
 export const CustomSectionsStack: React.FC<{
@@ -1636,50 +1694,56 @@ export const FramedSpeakerPhoto: React.FC<{
   };
 
   return (
-    <div
-      ref={frameRef}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
-      onDragOver={(e) => {
-        if (!onImageDrop) return;
-        e.preventDefault();
-        setDropActive(true);
-      }}
-      onDragLeave={() => setDropActive(false)}
-      onDrop={(e) => {
-        if (!onImageDrop) return;
-        e.preventDefault();
-        setDropActive(false);
-        const file = e.dataTransfer.files?.[0];
-        if (file && file.type.startsWith('image/')) {
-          onImageDrop(file);
-        }
-      }}
-      title={
-        interactive
-          ? src
-            ? 'Drag anywhere to reposition uncropped photo • Scroll to zoom • Drop new image to replace'
-            : 'Drop speaker photo here'
-          : undefined
-      }
-      className={`group relative overflow-hidden shrink-0 flex items-center justify-center ${radiusClass} ${
-        interactive && src ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : ''
-      } ${dropActive ? 'ring-8 ring-[#F4C542]' : ''}`}
-      style={{
-        width: frameW,
-        height: frameH,
-        background: isSeamless ? 'transparent' : backdropGradient,
-        border: isSeamless
-          ? 'none'
-          : `${bStyle === 'gold-crown' ? 7 : bStyle === 'double' ? 6 : 5}px solid ${effectiveBorderColor}`,
-        boxShadow: boxShadowCss,
-        clipPath: clipPathCss,
-        filter: isSeamless ? 'drop-shadow(0 18px 26px rgba(6, 19, 61, 0.48))' : undefined,
-        touchAction: interactive ? 'none' : undefined,
-      }}
+    <DraggablePosterBlock
+      blockId="speaker-photo"
+      dragHandleOnly
+      label="Drag speaker photo to reposition on poster"
+      className="relative z-10 shrink-0"
     >
+      <div
+        ref={frameRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onDragOver={(e) => {
+          if (!onImageDrop) return;
+          e.preventDefault();
+          setDropActive(true);
+        }}
+        onDragLeave={() => setDropActive(false)}
+        onDrop={(e) => {
+          if (!onImageDrop) return;
+          e.preventDefault();
+          setDropActive(false);
+          const file = e.dataTransfer.files?.[0];
+          if (file && file.type.startsWith('image/')) {
+            onImageDrop(file);
+          }
+        }}
+        title={
+          interactive
+            ? src
+              ? 'Drag anywhere to reposition uncropped photo • Scroll to zoom • Drop new image to replace'
+              : 'Drop speaker photo here'
+            : undefined
+        }
+        className={`group relative overflow-hidden shrink-0 flex items-center justify-center ${radiusClass} ${
+          interactive && src ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : ''
+        } ${dropActive ? 'ring-8 ring-[#F4C542]' : ''}`}
+        style={{
+          width: frameW,
+          height: frameH,
+          background: isSeamless ? 'transparent' : backdropGradient,
+          border: isSeamless
+            ? 'none'
+            : `${bStyle === 'gold-crown' ? 7 : bStyle === 'double' ? 6 : 5}px solid ${effectiveBorderColor}`,
+          boxShadow: boxShadowCss,
+          clipPath: clipPathCss,
+          filter: isSeamless ? 'drop-shadow(0 18px 26px rgba(6, 19, 61, 0.48))' : undefined,
+          touchAction: interactive ? 'none' : undefined,
+        }}
+      >
       {src ? (
         <img
           src={src}
@@ -1792,7 +1856,8 @@ export const FramedSpeakerPhoto: React.FC<{
           )}
         </div>
       )}
-    </div>
+      </div>
+    </DraggablePosterBlock>
   );
 };
 

@@ -4,6 +4,7 @@ import {
   computeAdaptivePhotoSize,
   computeScaledText,
   CustomSectionsStack,
+  DraggablePosterBlock,
   FramedSpeakerPhoto,
   getBackgroundCss,
   getFontFamilyCss,
@@ -107,65 +108,67 @@ export const LuxuryShowcaseLayout: React.FC<
         </span>
       </div>
 
-      <header
-        className={`relative z-10 space-y-3 ${
-          mode === 'spotlight' ? 'text-center' : 'text-left'
-        }`}
-      >
-        {c.superTitle && (
-          <p
-            className="font-bold uppercase tracking-[0.24em]"
-            style={{ color: accent, fontSize: px(16, 11) }}
-          >
-            {c.superTitle}
-          </p>
-        )}
-        <h1
-          className="break-words font-black uppercase leading-[0.98] drop-shadow-[0_6px_18px_rgba(0,0,0,0.38)]"
-          style={{
-            color: ink,
-            fontFamily: fontHeading,
-            fontSize: Math.round(px(mode === 'spotlight' ? 76 : 66, 32) * autoLayout.headerScale),
-            letterSpacing: '0.025em',
-          }}
+      <DraggablePosterBlock blockId="poster-header" label="Drag poster heading to reposition" className="w-full">
+        <header
+          className={`relative z-10 space-y-3 ${
+            mode === 'spotlight' ? 'text-center' : 'text-left'
+          }`}
         >
-          {heading}
-        </h1>
-        {c.subtitle && (
-          <p
-            className="mx-auto max-w-5xl font-semibold leading-snug"
-            style={{ color: accent, fontSize: px(28, 16) }}
+          {c.superTitle && (
+            <p
+              className="font-bold uppercase tracking-[0.24em]"
+              style={{ color: accent, fontSize: px(16, 11) }}
+            >
+              {c.superTitle}
+            </p>
+          )}
+          <h1
+            className="break-words font-black uppercase leading-[0.98] drop-shadow-[0_6px_18px_rgba(0,0,0,0.38)]"
+            style={{
+              color: ink,
+              fontFamily: fontHeading,
+              fontSize: Math.round(px(mode === 'spotlight' ? 76 : 66, 32) * autoLayout.headerScale),
+              letterSpacing: '0.025em',
+            }}
           >
-            {c.subtitle}
-          </p>
-        )}
-        {dateParts.length > 0 && (
-          <div
-            className={`flex flex-wrap gap-2 ${
-              mode === 'spotlight' ? 'justify-center' : 'justify-start'
-            }`}
-          >
-            {c.date && (
-              <span
-                className="inline-flex items-center gap-2 rounded-full border px-4 py-2 font-bold"
-                style={{ ...panelStyle, fontSize: px(16, 12) }}
-              >
-                <CalendarDays className="h-4 w-4 shrink-0" />
-                {c.date}
-              </span>
-            )}
-            {c.time && (
-              <span
-                className="inline-flex items-center gap-2 rounded-full border px-4 py-2 font-bold"
-                style={{ ...panelStyle, fontSize: px(16, 12) }}
-              >
-                <Clock3 className="h-4 w-4 shrink-0" />
-                {c.time}
-              </span>
-            )}
-          </div>
-        )}
-      </header>
+            {heading}
+          </h1>
+          {c.subtitle && (
+            <p
+              className="mx-auto max-w-5xl font-semibold leading-snug"
+              style={{ color: accent, fontSize: px(28, 16) }}
+            >
+              {c.subtitle}
+            </p>
+          )}
+          {dateParts.length > 0 && (
+            <div
+              className={`flex flex-wrap gap-2 ${
+                mode === 'spotlight' ? 'justify-center' : 'justify-start'
+              }`}
+            >
+              {c.date && (
+                <span
+                  className="inline-flex items-center gap-2 rounded-full border px-4 py-2 font-bold"
+                  style={{ ...panelStyle, fontSize: px(16, 12) }}
+                >
+                  <CalendarDays className="h-4 w-4 shrink-0" />
+                  {c.date}
+                </span>
+              )}
+              {c.time && (
+                <span
+                  className="inline-flex items-center gap-2 rounded-full border px-4 py-2 font-bold"
+                  style={{ ...panelStyle, fontSize: px(16, 12) }}
+                >
+                  <Clock3 className="h-4 w-4 shrink-0" />
+                  {c.time}
+                </span>
+              )}
+            </div>
+          )}
+        </header>
+      </DraggablePosterBlock>
 
       {hasSpeaker && (
         <section
@@ -288,19 +291,25 @@ export const LuxuryShowcaseLayout: React.FC<
 
       {c.metrics.length > 0 && (
         <section className="relative z-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {c.metrics.map((metric) => (
-            <div
+          {c.metrics.map((metric, index) => (
+            <DraggablePosterBlock
               key={metric.label}
-              className="rounded-2xl border p-4 text-center shadow-lg"
-              style={panelStyle}
+              blockId={`poster-metric-${index}`}
+              label="Drag poster statistic to reposition"
+              className="w-full"
             >
-              <p className="font-black leading-tight" style={{ color: accent, fontSize: px(30, 18) }}>
-                {metric.value}
-              </p>
-              <p className="mt-1 font-bold uppercase tracking-wider" style={{ color: muted, fontSize: px(13, 10) }}>
-                {metric.label}
-              </p>
-            </div>
+              <div
+                className="rounded-2xl border p-4 text-center shadow-lg"
+                style={panelStyle}
+              >
+                <p className="font-black leading-tight" style={{ color: accent, fontSize: px(30, 18) }}>
+                  {metric.value}
+                </p>
+                <p className="mt-1 font-bold uppercase tracking-wider" style={{ color: muted, fontSize: px(13, 10) }}>
+                  {metric.label}
+                </p>
+              </div>
+            </DraggablePosterBlock>
           ))}
         </section>
       )}
@@ -319,51 +328,57 @@ export const LuxuryShowcaseLayout: React.FC<
             }`}
           >
             {c.scheduleRows.map((row, index) => (
-              <article
+              <DraggablePosterBlock
                 key={`${row.title}-${index}`}
-                className="relative rounded-2xl border p-4 shadow-lg"
-                style={panelStyle}
+                blockId={`schedule-${row.id ?? index}`}
+                label="Drag schedule card to reposition"
+                className="w-full"
               >
-                <div className="flex items-start gap-3">
-                  <span
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-black"
-                    style={{ background: accent, color: '#06133D', fontSize: px(15, 11) }}
-                  >
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <h3 className="break-words font-extrabold" style={{ fontSize: px(19, 13) }}>
-                        {row.title}
-                      </h3>
-                      {row.time && (
-                        <span className="shrink-0 rounded-full px-2.5 py-1 font-bold" style={{ background: `${accent}24`, color: accent, fontSize: px(13, 10) }}>
-                          {row.time}
-                        </span>
+                <article
+                  className="relative rounded-2xl border p-4 shadow-lg"
+                  style={panelStyle}
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-black"
+                      style={{ background: accent, color: '#06133D', fontSize: px(15, 11) }}
+                    >
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <h3 className="break-words font-extrabold" style={{ fontSize: px(19, 13) }}>
+                          {row.title}
+                        </h3>
+                        {row.time && (
+                          <span className="shrink-0 rounded-full px-2.5 py-1 font-bold" style={{ background: `${accent}24`, color: accent, fontSize: px(13, 10) }}>
+                            {row.time}
+                          </span>
+                        )}
+                      </div>
+                      {row.subtitle && (
+                        <p className="mt-1 break-words font-semibold" style={{ color: accent, fontSize: px(15, 11) }}>
+                          {row.subtitle}
+                        </p>
+                      )}
+                      {row.assignee && (
+                        <p className="mt-1 break-words font-medium" style={{ color: muted, fontSize: px(15, 11) }}>
+                          {row.assignee}
+                        </p>
+                      )}
+                      {row.subItems && row.subItems.length > 0 && (
+                        <ul className="mt-2 space-y-1">
+                          {row.subItems.map((item, itemIndex) => (
+                            <li key={`${item}-${itemIndex}`} className="break-words font-medium" style={{ color: muted, fontSize: px(14, 10) }}>
+                              • {item}
+                            </li>
+                          ))}
+                        </ul>
                       )}
                     </div>
-                    {row.subtitle && (
-                      <p className="mt-1 break-words font-semibold" style={{ color: accent, fontSize: px(15, 11) }}>
-                        {row.subtitle}
-                      </p>
-                    )}
-                    {row.assignee && (
-                      <p className="mt-1 break-words font-medium" style={{ color: muted, fontSize: px(15, 11) }}>
-                        {row.assignee}
-                      </p>
-                    )}
-                    {row.subItems && row.subItems.length > 0 && (
-                      <ul className="mt-2 space-y-1">
-                        {row.subItems.map((item, itemIndex) => (
-                          <li key={`${item}-${itemIndex}`} className="break-words font-medium" style={{ color: muted, fontSize: px(14, 10) }}>
-                            • {item}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
                   </div>
-                </div>
-              </article>
+                </article>
+              </DraggablePosterBlock>
             ))}
           </div>
         </section>
@@ -376,37 +391,43 @@ export const LuxuryShowcaseLayout: React.FC<
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {c.cards.map((card, index) => (
-              <article
+              <DraggablePosterBlock
                 key={`${card.title}-${index}`}
-                className={`rounded-2xl border p-4 shadow-lg ${
-                  card.photo ? 'space-y-3' : 'flex items-start gap-3'
-                }`}
-                style={panelStyle}
+                blockId={`poster-card-${index}`}
+                label="Drag poster card to reposition"
+                className="w-full"
               >
-                {card.photo && (
-                  <img
-                    src={card.photo}
-                    alt={card.title}
-                    className="sdf-poster-photo sdf-poster-photo-card w-full rounded-xl border object-cover"
-                    style={{ aspectRatio: '4 / 3', maxHeight: 340, borderColor: accent }}
-                  />
-                )}
-                <div className="min-w-0">
-                  <h3 className="break-words font-extrabold" style={{ color: accent, fontSize: px(18, 12) }}>
-                    {card.title}
-                  </h3>
-                  {card.description && (
-                    <p className="mt-1 break-words font-medium leading-relaxed" style={{ color: muted, fontSize: px(15, 11) }}>
-                      {card.description}
-                    </p>
+                <article
+                  className={`rounded-2xl border p-4 shadow-lg ${
+                    card.photo ? 'space-y-3' : 'flex items-start gap-3'
+                  }`}
+                  style={panelStyle}
+                >
+                  {card.photo && (
+                    <img
+                      src={card.photo}
+                      alt={card.title}
+                      className="sdf-poster-photo sdf-poster-photo-card w-full rounded-xl border object-cover"
+                      style={{ aspectRatio: '4 / 3', maxHeight: 340, borderColor: accent }}
+                    />
                   )}
-                  {(card.meta || card.stat) && (
-                    <p className="mt-2 font-bold" style={{ color: ink, fontSize: px(13, 10) }}>
-                      {[card.meta, card.stat].filter(Boolean).join(' • ')}
-                    </p>
-                  )}
-                </div>
-              </article>
+                  <div className="min-w-0">
+                    <h3 className="break-words font-extrabold" style={{ color: accent, fontSize: px(18, 12) }}>
+                      {card.title}
+                    </h3>
+                    {card.description && (
+                      <p className="mt-1 break-words font-medium leading-relaxed" style={{ color: muted, fontSize: px(15, 11) }}>
+                        {card.description}
+                      </p>
+                    )}
+                    {(card.meta || card.stat) && (
+                      <p className="mt-2 font-bold" style={{ color: ink, fontSize: px(13, 10) }}>
+                        {[card.meta, card.stat].filter(Boolean).join(' • ')}
+                      </p>
+                    )}
+                  </div>
+                </article>
+              </DraggablePosterBlock>
             ))}
           </div>
         </section>
@@ -418,35 +439,42 @@ export const LuxuryShowcaseLayout: React.FC<
             <h2 className="font-black uppercase tracking-[0.2em]" style={{ color: accent, fontSize: px(18, 12) }}>
               Event Flow & Topics
             </h2>
-            <ol className="space-y-2 border-l-2 pl-4" style={{ borderColor: accent }}>
-              {c.highlights.map((highlight, index) => (
-                <li
-                  key={`${highlight}-${index}`}
-                  className="relative rounded-r-2xl border px-4 py-3 font-bold shadow-lg"
-                  style={{ ...panelStyle, fontSize: px(16, 11) }}
-                >
-                  <span
-                    className="absolute -left-[27px] top-3 flex h-5 w-5 items-center justify-center rounded-full font-black"
-                    style={{ background: accent, color: '#06133D', fontSize: px(10, 8) }}
+            <DraggablePosterBlock blockId="poster-highlights" label="Drag poster highlights to reposition" className="w-full">
+              <ol className="space-y-2 border-l-2 pl-4" style={{ borderColor: accent }}>
+                {c.highlights.map((highlight, index) => (
+                  <li
+                    key={`${highlight}-${index}`}
+                    className="relative rounded-r-2xl border px-4 py-3 font-bold shadow-lg"
+                    style={{ ...panelStyle, fontSize: px(16, 11) }}
                   >
-                    {index + 1}
-                  </span>
-                  {highlight}
-                </li>
-              ))}
-            </ol>
+                    <span
+                      className="absolute -left-[27px] top-3 flex h-5 w-5 items-center justify-center rounded-full font-black"
+                      style={{ background: accent, color: '#06133D', fontSize: px(10, 8) }}
+                    >
+                      {index + 1}
+                    </span>
+                    {highlight}
+                  </li>
+                ))}
+              </ol>
+            </DraggablePosterBlock>
           </section>
         ) : (
           <section className="relative z-10 flex flex-wrap gap-2">
             {c.highlights.map((highlight, index) => (
-              <span
+              <DraggablePosterBlock
                 key={`${highlight}-${index}`}
-                className="rounded-full border px-4 py-2 font-bold"
-                style={{ ...panelStyle, fontSize: px(14, 10) }}
+                blockId={`poster-highlight-${index}`}
+                label="Drag poster highlight to reposition"
               >
-                <span style={{ color: accent }}>✦ </span>
-                {highlight}
-              </span>
+                <span
+                  className="rounded-full border px-4 py-2 font-bold"
+                  style={{ ...panelStyle, fontSize: px(14, 10) }}
+                >
+                  <span style={{ color: accent }}>✦ </span>
+                  {highlight}
+                </span>
+              </DraggablePosterBlock>
             ))}
           </section>
         ))}

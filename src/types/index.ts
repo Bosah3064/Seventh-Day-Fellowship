@@ -112,6 +112,11 @@ export interface ProgrammeSectionItem {
   customFields?: CustomSectionField[];
 }
 
+export interface PosterBlockOffset {
+  offsetX: number;
+  offsetY: number;
+}
+
 export interface PosterCustomExtras {
   customFields?: CustomFieldItem[];
   customSections?: CustomSectionItem[];
@@ -120,6 +125,7 @@ export interface PosterCustomExtras {
   guestsPlacement?: 'default' | 'above-all' | 'above-footer';
   guestsOffsetX?: number;
   guestsOffsetY?: number;
+  posterBlockOffsets?: Record<string, PosterBlockOffset>;
 }
 
 export interface SabbathProgrammeData extends PosterCustomExtras {

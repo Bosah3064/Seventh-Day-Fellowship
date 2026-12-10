@@ -150,8 +150,9 @@ const DraggableScheduleSection: React.FC<{
   const sectionId = row.id;
   return (
     <DraggablePosterBlock
-      offsetX={row.offsetX ?? 0}
-      offsetY={row.offsetY ?? 0}
+      blockId={`schedule-${sectionId ?? row.title}`}
+      offsetX={row.offsetX}
+      offsetY={row.offsetY}
       onOffsetChange={
         sectionId && onScheduleSectionOffsetChange
           ? (x, y) => onScheduleSectionOffsetChange(sectionId, x, y)
@@ -1463,29 +1464,36 @@ export const AnnouncementMedallionLayout: React.FC<SpecialtyLayoutProps> = ({
         {c.cards.map((card, i) => {
           const IconComp = icons[i % icons.length];
           return (
-            <div key={i} className="relative flex items-center pl-12">
-              <div
-                className="absolute left-0 w-24 h-24 rounded-full border-4 text-white flex items-center justify-center shadow-xl z-10"
-                style={{ background: pal.bannerGradient, borderColor: pal.borderTint }}
-              >
-                <IconComp className="w-11 h-11 text-[#F4C542]" />
-              </div>
-              <div className="flex-1 rounded-3xl bg-white/96 border-2 shadow-xl overflow-hidden pl-16 pr-6 py-5 text-left" style={{ borderColor: pal.borderTint }}>
-                <div className="text-white px-4 py-1.5 rounded-xl inline-block mb-2" style={{ backgroundColor: pal.primaryMid }}>
-                  <span style={{ fontSize: px(23, 15), color: '#F4C542' }} className="font-extrabold uppercase tracking-wide">
-                    {card.title}
-                  </span>
+            <DraggablePosterBlock
+              key={i}
+              blockId={`poster-card-${i}`}
+              label="Drag poster card to reposition"
+              className="w-full"
+            >
+              <div className="relative flex items-center pl-12">
+                <div
+                  className="absolute left-0 w-24 h-24 rounded-full border-4 text-white flex items-center justify-center shadow-xl z-10"
+                  style={{ background: pal.bannerGradient, borderColor: pal.borderTint }}
+                >
+                  <IconComp className="w-11 h-11 text-[#F4C542]" />
                 </div>
-                {(card.meta || card.stat) && (
-                  <p style={{ fontSize: px(22, 15), color: pal.primaryBright }} className="font-extrabold">
-                    {[card.meta, card.stat].filter(Boolean).join(' • ')}
+                <div className="flex-1 rounded-3xl bg-white/96 border-2 shadow-xl overflow-hidden pl-16 pr-6 py-5 text-left" style={{ borderColor: pal.borderTint }}>
+                  <div className="text-white px-4 py-1.5 rounded-xl inline-block mb-2" style={{ backgroundColor: pal.primaryMid }}>
+                    <span style={{ fontSize: px(23, 15), color: '#F4C542' }} className="font-extrabold uppercase tracking-wide">
+                      {card.title}
+                    </span>
+                  </div>
+                  {(card.meta || card.stat) && (
+                    <p style={{ fontSize: px(22, 15), color: pal.primaryBright }} className="font-extrabold">
+                      {[card.meta, card.stat].filter(Boolean).join(' • ')}
+                    </p>
+                  )}
+                  <p style={{ fontSize: px(21, 14) }} className="text-[#06133D] font-semibold leading-snug mt-1">
+                    {card.description}
                   </p>
-                )}
-                <p style={{ fontSize: px(21, 14) }} className="text-[#06133D] font-semibold leading-snug mt-1">
-                  {card.description}
-                </p>
+                </div>
               </div>
-            </div>
+            </DraggablePosterBlock>
           );
         })}
         <CustomFieldChips c={c} px={px} accent={accent} />
@@ -1633,22 +1641,29 @@ export const MissionReadingLayout: React.FC<SpecialtyLayoutProps> = ({
           {c.cards.map((blk, i) => {
             const Icon = blockIcons[i % blockIcons.length];
             return (
-              <div key={i} className="bg-white rounded-3xl border-2 p-4 shadow-md text-left flex items-start gap-3.5" style={{ borderColor: pal.borderTint }}>
-                <div
-                  className="w-14 h-14 rounded-full border-2 border-[#F4C542] text-white flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: pal.primaryMid }}
-                >
-                  <Icon className="w-7 h-7 text-[#F4C542]" />
+              <DraggablePosterBlock
+                key={i}
+                blockId={`poster-card-${i}`}
+                label="Drag poster card to reposition"
+                className="w-full"
+              >
+                <div className="bg-white rounded-3xl border-2 p-4 shadow-md text-left flex items-start gap-3.5" style={{ borderColor: pal.borderTint }}>
+                  <div
+                    className="w-14 h-14 rounded-full border-2 border-[#F4C542] text-white flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: pal.primaryMid }}
+                  >
+                    <Icon className="w-7 h-7 text-[#F4C542]" />
+                  </div>
+                  <div>
+                    <h3 style={{ fontSize: px(22, 15), color: pal.primaryBright }} className="font-extrabold">
+                      {blk.title}
+                    </h3>
+                    <p style={{ fontSize: px(18, 13) }} className="text-slate-700 font-medium leading-snug mt-1">
+                      {blk.description}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 style={{ fontSize: px(22, 15), color: pal.primaryBright }} className="font-extrabold">
-                    {blk.title}
-                  </h3>
-                  <p style={{ fontSize: px(18, 13) }} className="text-slate-700 font-medium leading-snug mt-1">
-                    {blk.description}
-                  </p>
-                </div>
-              </div>
+              </DraggablePosterBlock>
             );
           })}
         </div>
@@ -1877,18 +1892,24 @@ export const MentorshipCurvedLayout: React.FC<SpecialtyLayoutProps> = ({
           <OpenBibleSvg className="w-36 h-20 shrink-0" />
           <div className="flex-1 space-y-2 text-center">
             {c.highlights.map((hl, i) => (
-              <div
+              <DraggablePosterBlock
                 key={i}
-                className={`px-5 py-2 rounded-full font-extrabold shadow-lg ${
-                  i === 0 ? 'bg-white text-[#06133D]' : 'text-white border-2 border-[#F4C542]'
-                }`}
-                style={{
-                  fontSize: px(20, 13),
-                  backgroundColor: i === 0 ? undefined : pal.primaryDeep,
-                }}
+                blockId={`poster-highlight-${i}`}
+                label="Drag poster highlight to reposition"
+                className="w-full"
               >
-                {hl}
-              </div>
+                <div
+                  className={`px-5 py-2 rounded-full font-extrabold shadow-lg ${
+                    i === 0 ? 'bg-white text-[#06133D]' : 'text-white border-2 border-[#F4C542]'
+                  }`}
+                  style={{
+                    fontSize: px(20, 13),
+                    backgroundColor: i === 0 ? undefined : pal.primaryDeep,
+                  }}
+                >
+                  {hl}
+                </div>
+              </DraggablePosterBlock>
             ))}
           </div>
         </div>
@@ -2774,26 +2795,27 @@ export const LessonDiscussionLayout: React.FC<SpecialtyLayoutProps> = ({
           <div className="p-3.5 space-y-2">
             {c.scheduleRows.length > 0 ? (
               c.scheduleRows.map((p, i) => (
-                <div
-                  key={i}
-                  className="rounded-xl bg-slate-50 px-3.5 py-2 border flex items-center gap-2.5 text-left"
-                  style={{ borderColor: pal.borderTint }}
-                >
-                  <span
-                    className="w-6 h-6 rounded-full text-white text-xs font-extrabold flex items-center justify-center shrink-0"
-                    style={{ backgroundColor: pal.primaryMid }}
+                <DraggableScheduleSection key={p.id ?? i} row={p}>
+                  <div
+                    className="rounded-xl bg-slate-50 px-3.5 py-2 border flex items-center gap-2.5 text-left"
+                    style={{ borderColor: pal.borderTint }}
                   >
-                    {i + 1}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p style={{ fontSize: px(17, 12), color: pal.primaryDeep }} className="font-extrabold truncate">
-                      {p.title}
-                    </p>
-                    <p style={{ fontSize: px(14, 11), color: pal.primaryBright }} className="font-bold truncate">
-                      {p.assignee}
-                    </p>
+                    <span
+                      className="w-6 h-6 rounded-full text-white text-xs font-extrabold flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: pal.primaryMid }}
+                    >
+                      {i + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p style={{ fontSize: px(17, 12), color: pal.primaryDeep }} className="font-extrabold truncate">
+                        {p.title}
+                      </p>
+                      <p style={{ fontSize: px(14, 11), color: pal.primaryBright }} className="font-bold truncate">
+                        {p.assignee}
+                      </p>
+                    </div>
                   </div>
-                </div>
+                </DraggableScheduleSection>
               ))
             ) : (
               <p className="text-sm font-semibold text-slate-600 p-2">Add panel contributors in the form.</p>
@@ -2948,24 +2970,30 @@ export const PerformanceReportLayout: React.FC<SpecialtyLayoutProps> = ({
       {/* KPI Metric Cards */}
       <div className={`grid gap-4 ${isNarrow ? 'grid-cols-2' : 'grid-cols-4'}`}>
         {c.metrics.map((m, i) => (
-          <div
+          <DraggablePosterBlock
             key={i}
-            className="rounded-2xl bg-white/96 text-[#06133D] p-5 border-2 shadow-lg text-center"
-            style={{ borderColor: pal.borderTint }}
+            blockId={`poster-metric-${i}`}
+            label="Drag poster statistic to reposition"
+            className="w-full"
           >
-            <p
-              style={{ fontSize: px(44, 24), color: pal.primaryBright }}
-              className="font-extrabold leading-none"
+            <div
+              className="rounded-2xl bg-white/96 text-[#06133D] p-5 border-2 shadow-lg text-center"
+              style={{ borderColor: pal.borderTint }}
             >
-              {m.value}
-            </p>
-            <p
-              style={{ fontSize: px(15, 11), color: pal.primaryDeep }}
-              className="font-extrabold uppercase tracking-wider mt-2"
-            >
-              {m.label}
-            </p>
-          </div>
+              <p
+                style={{ fontSize: px(44, 24), color: pal.primaryBright }}
+                className="font-extrabold leading-none"
+              >
+                {m.value}
+              </p>
+              <p
+                style={{ fontSize: px(15, 11), color: pal.primaryDeep }}
+                className="font-extrabold uppercase tracking-wider mt-2"
+              >
+                {m.label}
+              </p>
+            </div>
+          </DraggablePosterBlock>
         ))}
       </div>
 
@@ -3147,43 +3175,44 @@ export const SabbathSchoolRibbonLayout: React.FC<SpecialtyLayoutProps> = ({
       {/* Ribbon Cards Grid */}
       <div className={`grid gap-3.5 ${isWide ? 'grid-cols-2' : 'grid-cols-1'}`}>
         {c.scheduleRows.map((row, idx) => (
-          <div
-            key={idx}
-            className="rounded-2xl bg-white/95 text-[#06133D] border-2 shadow-lg overflow-hidden text-left"
-            style={{ borderColor: pal.borderTint }}
-          >
-            <div className="px-5 py-2.5 text-white flex items-center justify-between gap-2" style={{ backgroundColor: pal.primaryMid }}>
-              <span style={{ fontSize: px(20, 14), color: '#F4C542' }} className="font-extrabold uppercase">
-                {idx + 1}. {row.title}
-              </span>
-              {row.time && (
-                <span style={{ fontSize: px(15, 12) }} className="px-3 py-0.5 rounded-full bg-white/15 font-bold">
-                  {row.time}
+          <DraggableScheduleSection key={row.id ?? idx} row={row}>
+            <div
+              className="rounded-2xl bg-white/95 text-[#06133D] border-2 shadow-lg overflow-hidden text-left"
+              style={{ borderColor: pal.borderTint }}
+            >
+              <div className="px-5 py-2.5 text-white flex items-center justify-between gap-2" style={{ backgroundColor: pal.primaryMid }}>
+                <span style={{ fontSize: px(20, 14), color: '#F4C542' }} className="font-extrabold uppercase">
+                  {idx + 1}. {row.title}
                 </span>
-              )}
+                {row.time && (
+                  <span style={{ fontSize: px(15, 12) }} className="px-3 py-0.5 rounded-full bg-white/15 font-bold">
+                    {row.time}
+                  </span>
+                )}
+              </div>
+              <div className="p-4 space-y-1.5">
+                {row.subtitle && (
+                  <p style={{ fontSize: px(18, 13), color: pal.primaryBright }} className="font-extrabold">
+                    {row.subtitle}
+                  </p>
+                )}
+                {row.subItems && row.subItems.length > 0 ? (
+                  <ul className="space-y-1">
+                    {row.subItems.map((sub, sIdx) => (
+                      <li key={sIdx} style={{ fontSize: px(16, 12) }} className="font-semibold flex items-start gap-2">
+                        <span style={{ color: pal.primaryBright }} className="font-extrabold">•</span>
+                        <span>{sub}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p style={{ fontSize: px(17, 13) }} className="font-bold">
+                    {row.assignee}
+                  </p>
+                )}
+              </div>
             </div>
-            <div className="p-4 space-y-1.5">
-              {row.subtitle && (
-                <p style={{ fontSize: px(18, 13), color: pal.primaryBright }} className="font-extrabold">
-                  {row.subtitle}
-                </p>
-              )}
-              {row.subItems && row.subItems.length > 0 ? (
-                <ul className="space-y-1">
-                  {row.subItems.map((sub, sIdx) => (
-                    <li key={sIdx} style={{ fontSize: px(16, 12) }} className="font-semibold flex items-start gap-2">
-                      <span style={{ color: pal.primaryBright }} className="font-extrabold">•</span>
-                      <span>{sub}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p style={{ fontSize: px(17, 13) }} className="font-bold">
-                  {row.assignee}
-                </p>
-              )}
-            </div>
-          </div>
+          </DraggableScheduleSection>
         ))}
       </div>
 
@@ -3364,14 +3393,16 @@ export const TikTokLiveNeonLayout: React.FC<SpecialtyLayoutProps> = ({
       {c.scheduleRows.length > 0 && (
         <div className="relative z-10 grid grid-cols-2 gap-2.5">
           {c.scheduleRows.map((row, idx) => (
-            <div key={idx} className="rounded-2xl bg-white/95 text-[#06133D] px-4 py-2.5 border text-left" style={{ borderColor: pal.borderTint }}>
-              <p style={{ fontSize: px(17, 12), color: pal.primaryBright }} className="font-extrabold truncate">
-                {idx + 1}. {row.title}
-              </p>
-              <p style={{ fontSize: px(15, 11) }} className="font-bold text-[#06133D] truncate">
-                {row.assignee}
-              </p>
-            </div>
+            <DraggableScheduleSection key={row.id ?? idx} row={row}>
+              <div className="rounded-2xl bg-white/95 text-[#06133D] px-4 py-2.5 border text-left" style={{ borderColor: pal.borderTint }}>
+                <p style={{ fontSize: px(17, 12), color: pal.primaryBright }} className="font-extrabold truncate">
+                  {idx + 1}. {row.title}
+                </p>
+                <p style={{ fontSize: px(15, 11) }} className="font-bold text-[#06133D] truncate">
+                  {row.assignee}
+                </p>
+              </div>
+            </DraggableScheduleSection>
           ))}
         </div>
       )}
@@ -3499,19 +3530,26 @@ export const IgEditorialQuoteLayout: React.FC<SpecialtyLayoutProps> = ({
       {c.cards.length > 0 && (
         <div className="relative z-10 space-y-2.5">
           {c.cards.map((card, i) => (
-            <div key={i} className="rounded-2xl bg-white border-2 p-3.5 shadow-xs text-left flex items-start gap-3" style={{ borderColor: pal.borderTint }}>
-              <div className="w-9 h-9 rounded-full text-white font-extrabold flex items-center justify-center shrink-0" style={{ backgroundColor: pal.primaryBright }}>
-                {i + 1}
+            <DraggablePosterBlock
+              key={i}
+              blockId={`poster-card-${i}`}
+              label="Drag poster card to reposition"
+              className="w-full"
+            >
+              <div className="rounded-2xl bg-white border-2 p-3.5 shadow-xs text-left flex items-start gap-3" style={{ borderColor: pal.borderTint }}>
+                <div className="w-9 h-9 rounded-full text-white font-extrabold flex items-center justify-center shrink-0" style={{ backgroundColor: pal.primaryBright }}>
+                  {i + 1}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p style={{ fontSize: px(20, 14), color: pal.primaryMid }} className="font-extrabold">
+                    {card.title}
+                  </p>
+                  <p style={{ fontSize: px(17, 13) }} className="text-slate-700 font-medium mt-0.5 leading-snug">
+                    {card.description}
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0 flex-1">
-                <p style={{ fontSize: px(20, 14), color: pal.primaryMid }} className="font-extrabold">
-                  {card.title}
-                </p>
-                <p style={{ fontSize: px(17, 13) }} className="text-slate-700 font-medium mt-0.5 leading-snug">
-                  {card.description}
-                </p>
-              </div>
-            </div>
+            </DraggablePosterBlock>
           ))}
         </div>
       )}
@@ -3681,18 +3719,24 @@ export const YouthVespersSplitLayout: React.FC<SpecialtyLayoutProps> = ({
       {c.highlights.length > 0 && (
         <div className="relative z-10 grid grid-cols-1 gap-2">
           {c.highlights.map((hl, i) => (
-            <div
+            <DraggablePosterBlock
               key={i}
-              className="rounded-xl border px-4 py-2.5 flex items-center gap-3 text-left text-white shadow"
-              style={{ backgroundColor: pal.primaryMid, borderColor: `${pal.borderTint}75` }}
+              blockId={`poster-highlight-${i}`}
+              label="Drag poster highlight to reposition"
+              className="w-full"
             >
-              <span className="w-7 h-7 rounded-full bg-[#F4C542] text-[#06133D] font-extrabold text-sm flex items-center justify-center shrink-0">
-                {i + 1}
-              </span>
-              <span style={{ fontSize: px(18, 13) }} className="font-bold">
-                {hl}
-              </span>
-            </div>
+              <div
+                className="rounded-xl border px-4 py-2.5 flex items-center gap-3 text-left text-white shadow"
+                style={{ backgroundColor: pal.primaryMid, borderColor: `${pal.borderTint}75` }}
+              >
+                <span className="w-7 h-7 rounded-full bg-[#F4C542] text-[#06133D] font-extrabold text-sm flex items-center justify-center shrink-0">
+                  {i + 1}
+                </span>
+                <span style={{ fontSize: px(18, 13) }} className="font-bold">
+                  {hl}
+                </span>
+              </div>
+            </DraggablePosterBlock>
           ))}
         </div>
       )}
@@ -3828,15 +3872,20 @@ export const ChoirWorshipSpotlightLayout: React.FC<SpecialtyLayoutProps> = ({
       {c.highlights.length > 0 && (
         <div className="relative z-10 flex flex-wrap items-center justify-center gap-2">
           {c.highlights.map((hl, i) => (
-            <span
+            <DraggablePosterBlock
               key={i}
-              className={`px-4 py-1.5 rounded-full border font-bold ${
-                light ? 'bg-white/95 text-[#06133D]' : 'bg-white/15 text-white'
-              }`}
-              style={{ fontSize: px(16, 12), borderColor: `${accent}88` }}
+              blockId={`poster-highlight-${i}`}
+              label="Drag poster highlight to reposition"
             >
-              {hl}
-            </span>
+              <span
+                className={`px-4 py-1.5 rounded-full border font-bold ${
+                  light ? 'bg-white/95 text-[#06133D]' : 'bg-white/15 text-white'
+                }`}
+                style={{ fontSize: px(16, 12), borderColor: `${accent}88` }}
+              >
+                {hl}
+              </span>
+            </DraggablePosterBlock>
           ))}
         </div>
       )}
@@ -4121,9 +4170,16 @@ export const CelebrationHomecomingCrestLayout: React.FC<SpecialtyLayoutProps> = 
       {c.highlights.length > 0 && (
         <div className="relative z-10 grid grid-cols-1 gap-2">
           {c.highlights.map((hl, i) => (
-            <div key={i} className="rounded-xl bg-white/95 border px-4 py-2 font-bold text-center text-[#071B57]" style={{ fontSize: px(18, 13), borderColor: pal.borderTint }}>
-              {hl}
-            </div>
+            <DraggablePosterBlock
+              key={i}
+              blockId={`poster-highlight-${i}`}
+              label="Drag poster highlight to reposition"
+              className="w-full"
+            >
+              <div className="rounded-xl bg-white/95 border px-4 py-2 font-bold text-center text-[#071B57]" style={{ fontSize: px(18, 13), borderColor: pal.borderTint }}>
+                {hl}
+              </div>
+            </DraggablePosterBlock>
           ))}
         </div>
       )}
@@ -4500,10 +4556,17 @@ export const GlassmorphicSanctuaryLayout: React.FC<SpecialtyLayoutProps> = ({
       {c.cards.length > 0 && (
         <div className="relative z-10 grid grid-cols-1 gap-2.5">
           {c.cards.map((card, i) => (
-            <div key={i} className="rounded-2xl bg-white/95 text-[#06133D] px-5 py-3 border shadow-md text-left" style={{ borderColor: pal.borderTint }}>
-              <p style={{ fontSize: px(19, 13), color: pal.primaryMid }} className="font-extrabold">{card.title}</p>
-              <p style={{ fontSize: px(16, 12) }} className="text-slate-700 font-medium mt-0.5">{card.description}</p>
-            </div>
+            <DraggablePosterBlock
+              key={i}
+              blockId={`poster-card-${i}`}
+              label="Drag poster card to reposition"
+              className="w-full"
+            >
+              <div className="rounded-2xl bg-white/95 text-[#06133D] px-5 py-3 border shadow-md text-left" style={{ borderColor: pal.borderTint }}>
+                <p style={{ fontSize: px(19, 13), color: pal.primaryMid }} className="font-extrabold">{card.title}</p>
+                <p style={{ fontSize: px(16, 12) }} className="text-slate-700 font-medium mt-0.5">{card.description}</p>
+              </div>
+            </DraggablePosterBlock>
           ))}
         </div>
       )}
@@ -4844,9 +4907,15 @@ export const BoldTypographicPosterLayout: React.FC<SpecialtyLayoutProps> = ({
       {c.highlights.length > 0 && (
         <div className="relative z-10 flex flex-wrap gap-2">
           {c.highlights.map((hl, i) => (
-            <span key={i} className="px-4 py-1.5 rounded-full text-white font-bold shadow" style={{ backgroundColor: pal.primaryMid, fontSize: px(16, 12) }}>
-              ★ {hl}
-            </span>
+            <DraggablePosterBlock
+              key={i}
+              blockId={`poster-highlight-${i}`}
+              label="Drag poster highlight to reposition"
+            >
+              <span className="px-4 py-1.5 rounded-full text-white font-bold shadow" style={{ backgroundColor: pal.primaryMid, fontSize: px(16, 12) }}>
+                ★ {hl}
+              </span>
+            </DraggablePosterBlock>
           ))}
         </div>
       )}
@@ -5518,15 +5587,17 @@ export const LessonTimelineStudyLayout: React.FC<SpecialtyLayoutProps> = ({
           </p>
           <div className="flex flex-wrap justify-center gap-2.5">
             {c.scheduleRows.map((p, i) => (
-              <div key={i} className="px-4 py-2 rounded-2xl border-2 bg-slate-50 flex items-center gap-2 shadow-2xs" style={{ borderColor: pal.primaryBright }}>
-                <span className="w-6 h-6 rounded-full bg-[#F4C542] text-[#06133D] text-xs font-black flex items-center justify-center">
-                  {i + 1}
-                </span>
-                <div className="text-left">
-                  <p style={{ fontSize: px(16, 12), color: pal.primaryDeep }} className="font-extrabold leading-tight">{p.title}</p>
-                  <p style={{ fontSize: px(13, 10), color: pal.primaryBright }} className="font-bold">{p.assignee}</p>
+              <DraggableScheduleSection key={p.id ?? i} row={p}>
+                <div className="px-4 py-2 rounded-2xl border-2 bg-slate-50 flex items-center gap-2 shadow-2xs" style={{ borderColor: pal.primaryBright }}>
+                  <span className="w-6 h-6 rounded-full bg-[#F4C542] text-[#06133D] text-xs font-black flex items-center justify-center">
+                    {i + 1}
+                  </span>
+                  <div className="text-left">
+                    <p style={{ fontSize: px(16, 12), color: pal.primaryDeep }} className="font-extrabold leading-tight">{p.title}</p>
+                    <p style={{ fontSize: px(13, 10), color: pal.primaryBright }} className="font-bold">{p.assignee}</p>
+                  </div>
                 </div>
-              </div>
+              </DraggableScheduleSection>
             ))}
           </div>
           {c.footerNote && (
@@ -5633,19 +5704,20 @@ export const LessonSpotlightCardsLayout: React.FC<SpecialtyLayoutProps> = ({
       {c.scheduleRows.length > 0 && (
         <div className="relative z-10 space-y-2">
           {c.scheduleRows.map((p, i) => (
-            <div key={i} className="rounded-2xl bg-white/96 text-[#06133D] border-l-8 px-4 py-3 shadow-md flex items-center justify-between gap-3" style={{ borderColor: accent }}>
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="w-8 h-8 rounded-xl text-white font-extrabold flex items-center justify-center shrink-0" style={{ backgroundColor: pal.primaryMid }}>
-                  {i + 1}
+            <DraggableScheduleSection key={p.id ?? i} row={p}>
+              <div className="rounded-2xl bg-white/96 text-[#06133D] border-l-8 px-4 py-3 shadow-md flex items-center justify-between gap-3" style={{ borderColor: accent }}>
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-8 h-8 rounded-xl text-white font-extrabold flex items-center justify-center shrink-0" style={{ backgroundColor: pal.primaryMid }}>
+                    {i + 1}
+                  </span>
+                  <p style={{ fontSize: px(20, 14), color: pal.primaryDeep }} className="font-extrabold truncate">
+                    {p.title}
+                  </p>
+                <span className="px-3 py-1 rounded-full bg-slate-100 text-xs font-extrabold text-slate-700 shrink-0">
+                  {p.assignee}
                 </span>
-                <p style={{ fontSize: px(20, 14), color: pal.primaryDeep }} className="font-extrabold truncate">
-                  {p.title}
-                </p>
               </div>
-              <span className="px-3 py-1 rounded-full bg-slate-100 text-xs font-extrabold text-slate-700 shrink-0">
-                {p.assignee}
-              </span>
-            </div>
+            </DraggableScheduleSection>
           ))}
         </div>
       )}

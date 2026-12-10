@@ -59,6 +59,9 @@ describe('Automatic Layout Engine', () => {
         offsetX: index * 12,
         offsetY: index * -8,
       })),
+      posterBlockOffsets: {
+        'section-programme': { offsetX: 24, offsetY: -18 },
+      },
     };
     const content = normalizeCategoryContent(
       'sabbath_programme',
@@ -75,6 +78,10 @@ describe('Automatic Layout Engine', () => {
       id: data.sections[1].id,
       offsetX: 12,
       offsetY: -8,
+    });
+    expect(content.posterBlockOffsets['section-programme']).toEqual({
+      offsetX: 24,
+      offsetY: -18,
     });
   });
 
