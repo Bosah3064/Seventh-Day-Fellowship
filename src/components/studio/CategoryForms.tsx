@@ -75,7 +75,7 @@ const normalizePanelistCrop = (
   crop?: PosterImageCrop,
   imageAspectRatio = 1
 ): PosterImageCrop => {
-  const zoom = Math.max(1.5, Math.min(3.5, crop?.zoom ?? 1.5));
+  const zoom = Math.max(0.25, Math.min(3.5, crop?.zoom ?? 1.5));
   const panLimits = getPanelistPhotoPanLimits(zoom, imageAspectRatio);
   return {
     zoom,
@@ -122,7 +122,7 @@ const PanelistPhotoCropEditor: React.FC<{
     setPreviewCrop(normalized);
   };
   const setZoom = (nextZoom: number) => {
-    const boundedZoom = Math.max(1.5, Math.min(3.5, nextZoom));
+    const boundedZoom = Math.max(0.25, Math.min(3.5, nextZoom));
     const panLimits = getPanelistPhotoPanLimits(boundedZoom, imageAspectRatio);
     const nextCrop = {
       ...currentCrop,
@@ -146,7 +146,11 @@ const PanelistPhotoCropEditor: React.FC<{
     onChange(previewCropRef.current);
   };
   const fitPhoto = () => {
-    const nextCrop = { ...currentCrop, zoom: 1.5, offsetX: 0, offsetY: 0 };
+    const fitZoom = Math.max(
+      0.25,
+      Math.min(1, imageAspectRatio, 1 / imageAspectRatio)
+    );
+    const nextCrop = { ...currentCrop, zoom: fitZoom, offsetX: 0, offsetY: 0 };
     updatePreview(nextCrop);
     onChange(nextCrop);
   };
@@ -168,10 +172,10 @@ const PanelistPhotoCropEditor: React.FC<{
           type="button"
           onClick={fitPhoto}
           className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-[#0754C8] hover:bg-blue-50"
-          title="Center the portrait and restore the minimum pan-ready zoom"
+          title="Fit the entire photo inside the frame"
         >
           <Maximize2 className="h-3.5 w-3.5" />
-          <span>Fit to frame</span>
+          <span>Fit whole photo</span>
         </button>
       </div>
       <div
@@ -227,7 +231,7 @@ const PanelistPhotoCropEditor: React.FC<{
         Zoom · {Math.round(currentCrop.zoom * 100)}%
         <input
           type="range"
-          min={1.5}
+          min={0.25}
           max={3.5}
           step={0.05}
           value={currentCrop.zoom}

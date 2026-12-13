@@ -8,7 +8,7 @@ export const getPanelistPhotoPanLimits = (
 ): { x: number; y: number } => {
   const aspectRatio =
     Number.isFinite(imageAspectRatio) && imageAspectRatio > 0 ? imageAspectRatio : 1;
-  const safeZoom = Math.max(1.5, Math.min(3.5, zoom));
+  const safeZoom = Math.max(0.25, Math.min(3.5, zoom));
   const imageWidthScale = Math.max(1, aspectRatio) * safeZoom;
   const imageHeightScale = Math.max(1, 1 / aspectRatio) * safeZoom;
 
@@ -34,7 +34,7 @@ export const PanelistPhotoImage: React.FC<PanelistPhotoImageProps> = ({
   onImageAspectChange,
 }) => {
   const [aspectRatio, setAspectRatio] = useState(1);
-  const zoom = Math.max(1.5, Math.min(3.5, crop?.zoom ?? 1.5));
+  const zoom = Math.max(0.25, Math.min(3.5, crop?.zoom ?? 1.5));
   const panLimits = getPanelistPhotoPanLimits(zoom, aspectRatio);
   const offsetX = Math.max(-panLimits.x, Math.min(panLimits.x, crop?.offsetX ?? 0));
   const offsetY = Math.max(-panLimits.y, Math.min(panLimits.y, crop?.offsetY ?? 0));
