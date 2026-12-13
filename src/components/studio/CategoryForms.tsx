@@ -1,5 +1,5 @@
 import type * as React from 'react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -68,29 +68,55 @@ const inputCls =
   'w-full px-3 py-2 rounded-xl border border-[#C5CEDB] bg-white text-xs sm:text-sm text-[#06133D] focus:outline-none focus:ring-2 focus:ring-[#0754C8]';
 const labelCls = 'block text-xs font-semibold text-[#071B57] mb-1';
 
+const normalizePanelistCrop = (crop?: PosterImageCrop): PosterImageCrop => {
+  const zoom = Math.max(1, Math.min(3, crop?.zoom ?? 1));
+  const maxOffset = ((zoom - 1) / 2) * 100;
+  return {
+    zoom,
+    offsetX: Math.max(-maxOffset, Math.min(maxOffset, crop?.offsetX ?? 0)),
+    offsetY: Math.max(-maxOffset, Math.min(maxOffset, crop?.offsetY ?? 0)),
+  };
+};
+
 const PanelistPhotoCropEditor: React.FC<{
   photo: string;
   crop?: PosterImageCrop;
   onChange: (crop: PosterImageCrop) => void;
 }> = ({ photo, crop, onChange }) => {
   const dragRef = useRef<{ pointerId: number; x: number; y: number; crop: PosterImageCrop } | null>(null);
-  const zoom = Math.max(1, Math.min(3, crop?.zoom ?? 1));
-  const maxOffset = ((zoom - 1) / 2) * 100;
-  const currentCrop = {
-    zoom,
-    offsetX: Math.max(-maxOffset, Math.min(maxOffset, crop?.offsetX ?? 0)),
-    offsetY: Math.max(-maxOffset, Math.min(maxOffset, crop?.offsetY ?? 0)),
+  const [dragging, setDragging] = useState(false);
+  const [previewCrop, setPreviewCrop] = useState(() => normalizePanelistCrop(crop));
+  const previewCropRef = useRef(previewCrop);
+  const currentCrop = previewCrop;
+  useEffect(() => {
+    const nextCrop = normalizePanelistCrop(crop);
+    previewCropRef.current = nextCrop;
+    setPreviewCrop(nextCrop);
+  }, [crop]);
+  const updatePreview = (nextCrop: PosterImageCrop) => {
+    const normalized = normalizePanelistCrop(nextCrop);
+    previewCropRef.current = normalized;
+    setPreviewCrop(normalized);
   };
-  const updateCrop = (next: Partial<PosterImageCrop>) =>
-    onChange({ ...currentCrop, ...next });
   const setZoom = (nextZoom: number) => {
     const boundedZoom = Math.max(1, Math.min(3, nextZoom));
     const offsetLimit = ((boundedZoom - 1) / 2) * 100;
-    onChange({
+    const nextCrop = {
       zoom: boundedZoom,
       offsetX: Math.max(-offsetLimit, Math.min(offsetLimit, currentCrop.offsetX)),
       offsetY: Math.max(-offsetLimit, Math.min(offsetLimit, currentCrop.offsetY)),
-    });
+    };
+    updatePreview(nextCrop);
+    onChange(nextCrop);
+  };
+  const finishDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (dragRef.current?.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    setDragging(false);
+    onChange(previewCropRef.current);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
   };
 
   return (
@@ -108,9 +134,13 @@ const PanelistPhotoCropEditor: React.FC<{
         </button>
       </div>
       <div
-        className="relative mx-auto aspect-square w-full max-w-[220px] touch-none cursor-grab overflow-hidden rounded-xl border-2 border-[#D9A441] bg-slate-100 active:cursor-grabbing"
+        className={`relative mx-auto aspect-square w-full max-w-[220px] touch-none select-none overflow-hidden rounded-xl border-2 border-[#D9A441] bg-slate-100 ${
+          dragging ? 'cursor-grabbing' : 'cursor-grab'
+        }`}
         onPointerDown={(event) => {
-          if (event.button !== 0) return;
+          if (event.pointerType === 'mouse' && event.button !== 0) return;
+          event.preventDefault();
+          event.stopPropagation();
           event.currentTarget.setPointerCapture(event.pointerId);
           dragRef.current = {
             pointerId: event.pointerId,
@@ -118,10 +148,13 @@ const PanelistPhotoCropEditor: React.FC<{
             y: event.clientY,
             crop: currentCrop,
           };
+          setDragging(true);
         }}
         onPointerMove={(event) => {
           const drag = dragRef.current;
           if (!drag || drag.pointerId !== event.pointerId) return;
+          event.preventDefault();
+          event.stopPropagation();
           const bounds = event.currentTarget.getBoundingClientRect();
           const requestedOffsetX = drag.crop.offsetX + ((event.clientX - drag.x) / bounds.width) * 100;
           const requestedOffsetY = drag.crop.offsetY + ((event.clientY - drag.y) / bounds.height) * 100;
@@ -141,14 +174,11 @@ const PanelistPhotoCropEditor: React.FC<{
             -maxOffset,
             Math.min(maxOffset, requestedOffsetY)
           );
-          updateCrop({ zoom, offsetX, offsetY });
+          updatePreview({ zoom, offsetX, offsetY });
         }}
-        onPointerUp={(event) => {
-          if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
-        }}
-        onPointerCancel={() => {
-          dragRef.current = null;
-        }}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        onLostPointerCapture={finishDrag}
         onWheel={(event) => {
           event.preventDefault();
           setZoom(currentCrop.zoom - Math.sign(event.deltaY) * 0.1);
