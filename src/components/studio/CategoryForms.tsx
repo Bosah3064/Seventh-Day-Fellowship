@@ -29,6 +29,7 @@ import type {
   MissionReadingData,
   MorningMannaData,
   PerformanceReportData,
+  PanelistItem,
   PosterCategory,
   PosterCustomExtras,
   SabbathAnnouncementsData,
@@ -2744,6 +2745,7 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
     const set = (patch: Partial<CustomPosterData>) => onChange({ ...d, ...patch });
     const isThanksgiving = category === 'thanksgiving_support';
     const isYouthSocial = category === 'youth_social';
+    const youthPanelists = d.panelists ?? [];
     const supportItems = d.supportItems ?? d.highlights.map((name, index) => ({
       id: `support_legacy_${index}`,
       name,
@@ -2864,6 +2866,103 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
             />
           </div>
         </div>
+
+        {isYouthSocial && (
+          <div className="space-y-3 rounded-2xl border border-[#C5CEDB] bg-white p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57]">
+                  Panelists &amp; Speaker Photos ({youthPanelists.length})
+                </h4>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Add each speaker and upload their portrait for the event banner.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  set({
+                    panelists: [
+                      ...youthPanelists,
+                      { id: createId('panelist'), name: '', roleOrChurch: '', photo: '' },
+                    ],
+                  })
+                }
+                className="inline-flex items-center gap-1 rounded-lg bg-[#0754C8] px-2.5 py-1.5 text-xs font-semibold text-white"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add Panelist</span>
+              </button>
+            </div>
+
+            {youthPanelists.length === 0 && (
+              <p className="rounded-xl border border-dashed border-[#C5CEDB] p-4 text-center text-xs text-slate-500">
+                Add your host, moderator, and panel speakers. Each can have a separate photo.
+              </p>
+            )}
+
+            <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+              {youthPanelists.map((panelist: PanelistItem, index: number) => (
+                <div key={panelist.id} className="space-y-2 rounded-xl border border-[#C5CEDB] bg-[#F8FAFF] p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wide text-[#0754C8]">
+                      Speaker {index + 1}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${panelist.name || `speaker ${index + 1}`}`}
+                      onClick={() => set({ panelists: youthPanelists.filter((entry) => entry.id !== panelist.id) })}
+                      className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <input
+                      className={inputCls}
+                      placeholder="Speaker name"
+                      aria-label={`Name for speaker ${index + 1}`}
+                      value={panelist.name}
+                      onChange={(e) =>
+                        set({
+                          panelists: youthPanelists.map((entry) =>
+                            entry.id === panelist.id ? { ...entry, name: e.target.value } : entry
+                          ),
+                        })
+                      }
+                    />
+                    <input
+                      className={inputCls}
+                      placeholder="Role (e.g. Moderator)"
+                      aria-label={`Role for speaker ${index + 1}`}
+                      value={panelist.roleOrChurch ?? ''}
+                      onChange={(e) =>
+                        set({
+                          panelists: youthPanelists.map((entry) =>
+                            entry.id === panelist.id ? { ...entry, roleOrChurch: e.target.value } : entry
+                          ),
+                        })
+                      }
+                    />
+                  </div>
+                  <PhotoUploadField
+                    label={`Portrait for ${panelist.name || `speaker ${index + 1}`}`}
+                    value={panelist.photo}
+                    mediaCategory="speaker_photo"
+                    helperText="Upload or choose this panelist's portrait."
+                    onChange={(url) =>
+                      set({
+                        panelists: youthPanelists.map((entry) =>
+                          entry.id === panelist.id ? { ...entry, photo: url } : entry
+                        ),
+                      })
+                    }
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {isThanksgiving ? (
           <div className="space-y-3 rounded-2xl border border-[#C5CEDB] bg-white p-3">

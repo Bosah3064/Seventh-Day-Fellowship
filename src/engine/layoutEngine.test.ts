@@ -85,6 +85,43 @@ describe('Automatic Layout Engine', () => {
     });
   });
 
+  it('keeps uploaded youth panelist portraits in the specialty poster content', () => {
+    const data = {
+      ...SAMPLE_CATEGORY_DATA.youth_social,
+      panelists: [
+        {
+          id: 'moderator',
+          name: 'Simon',
+          roleOrChurch: 'Moderator',
+          photo: 'https://example.test/moderator.jpg',
+        },
+      ],
+    };
+    const content = normalizeCategoryContent(
+      'youth_social',
+      data,
+      'Seventh Day Fellowship'
+    );
+
+    expect(content.scheduleRows).toMatchObject([
+      {
+        id: 'moderator',
+        title: 'Simon',
+        assignee: 'Moderator',
+        photo: 'https://example.test/moderator.jpg',
+      },
+    ]);
+    expect(
+      INITIAL_TEMPLATES.filter((template) => template.id.startsWith('tpl-youth-social-tuesday-'))
+        .map((template) => template.layoutVariant)
+    ).toEqual([
+      'youth-panel-spotlight',
+      'youth-panel-neon',
+      'youth-panel-ivory',
+      'youth-panel-emerald',
+    ]);
+  });
+
   it('handles normal divine service content without overflow warnings', () => {
     const result = runAutoLayoutEngine(
       'divine_service',

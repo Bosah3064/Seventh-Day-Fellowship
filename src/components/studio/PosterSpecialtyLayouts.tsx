@@ -6563,6 +6563,310 @@ export const ThanksgivingHarvestGoldLayout: React.FC<SpecialtyLayoutProps> = ({
 };
 
 /* 26. YOUTH & SOCIAL SUNDAY – SWISS EDITORIAL INK NAVY, WARM TERRACOTTA & IVORY (Refined Studio Grid) */
+type YouthPanelTheme = 'royal' | 'neon' | 'ivory' | 'emerald';
+
+const YOUTH_PANEL_THEMES: Record<
+  YouthPanelTheme,
+  {
+    background: string;
+    accent: string;
+    secondary: string;
+    tertiary: string;
+    text: string;
+    tagline: string;
+    headerSurface: string;
+    detailsSurface: string;
+    panelSurface: string;
+    panelText: string;
+    roleText: string;
+    footerSurface: string;
+    topicSurfaces: [string, string];
+  }
+> = {
+  royal: {
+    background:
+      'radial-gradient(ellipse at 92% 0%, rgba(37,99,235,0.65) 0%, transparent 35%), radial-gradient(ellipse at 8% 100%, rgba(244,197,66,0.2) 0%, transparent 38%), linear-gradient(155deg, #06133D 0%, #0A2D70 54%, #040B25 100%)',
+    accent: '#F4C542',
+    secondary: '#F52B53',
+    tertiary: '#25D9F3',
+    text: '#FFFFFF',
+    tagline: '#7DEBFA',
+    headerSurface: 'rgba(6,19,61,0.72)',
+    detailsSurface: '#06133D',
+    panelSurface: 'linear-gradient(100deg,#FFFFFF,#EAF3FF)',
+    panelText: '#071B57',
+    roleText: '#0754C8',
+    footerSurface: 'rgba(6,19,61,0.82)',
+    topicSurfaces: [
+      'linear-gradient(135deg,#0754C8,#071B57)',
+      'linear-gradient(135deg,#B80D50,#590D3E)',
+    ],
+  },
+  neon: {
+    background:
+      'radial-gradient(ellipse at 8% 8%,rgba(168,85,247,0.42),transparent 34%),radial-gradient(ellipse at 92% 88%,rgba(34,211,238,0.28),transparent 36%),linear-gradient(145deg,#09051F,#17113F 54%,#050719)',
+    accent: '#42F5D7',
+    secondary: '#F43F8E',
+    tertiary: '#A78BFA',
+    text: '#FFFFFF',
+    tagline: '#42F5D7',
+    headerSurface: 'rgba(17,12,48,0.78)',
+    detailsSurface: '#100B32',
+    panelSurface: 'linear-gradient(100deg,#FFFFFF,#F2EDFF)',
+    panelText: '#21134F',
+    roleText: '#6D28D9',
+    footerSurface: 'rgba(17,12,48,0.9)',
+    topicSurfaces: [
+      'linear-gradient(135deg,#6D28D9,#241058)',
+      'linear-gradient(135deg,#BE185D,#701344)',
+    ],
+  },
+  ivory: {
+    background:
+      'radial-gradient(ellipse at 100% 0%,rgba(7,84,200,0.12),transparent 38%),linear-gradient(155deg,#FFFEFA,#F1F4FA 60%,#E8EEF8)',
+    accent: '#D21F4B',
+    secondary: '#0754C8',
+    tertiary: '#D7A927',
+    text: '#071B57',
+    tagline: '#0754C8',
+    headerSurface: 'rgba(255,255,255,0.92)',
+    detailsSurface: '#FFFFFF',
+    panelSurface: 'linear-gradient(100deg,#FFFFFF,#F7F9FD)',
+    panelText: '#071B57',
+    roleText: '#0754C8',
+    footerSurface: '#FFFFFF',
+    topicSurfaces: [
+      'linear-gradient(135deg,#0754C8,#071B57)',
+      'linear-gradient(135deg,#D21F4B,#7F1235)',
+    ],
+  },
+  emerald: {
+    background:
+      'radial-gradient(ellipse at 88% 0%,rgba(244,197,66,0.22),transparent 38%),radial-gradient(ellipse at 0% 100%,rgba(16,185,129,0.22),transparent 38%),linear-gradient(150deg,#032D2C,#07544A 52%,#031B24)',
+    accent: '#F3CF69',
+    secondary: '#D97735',
+    tertiary: '#34D399',
+    text: '#FFFFFF',
+    tagline: '#8AF0C5',
+    headerSurface: 'rgba(3,45,44,0.78)',
+    detailsSurface: '#032D2C',
+    panelSurface: 'linear-gradient(100deg,#FFFDF7,#F3F8F3)',
+    panelText: '#073B35',
+    roleText: '#08745E',
+    footerSurface: 'rgba(3,45,44,0.9)',
+    topicSurfaces: [
+      'linear-gradient(135deg,#08745E,#06483F)',
+      'linear-gradient(135deg,#B45309,#71340A)',
+    ],
+  },
+};
+
+export const YouthPanelSpotlightLayout: React.FC<
+  SpecialtyLayoutProps & { theme?: YouthPanelTheme }
+> = ({
+  c,
+  dimensions,
+  editorConfig,
+  autoLayout,
+  logoSrc,
+  churchName,
+  onLogoOffsetChange,
+  theme: themeName = 'royal',
+}) => {
+  const px = (base: number, min = 14) => computeScaledText(base, editorConfig, autoLayout, min);
+  const fontHeading = getFontFamilyCss(editorConfig.fontFamily);
+  const theme = YOUTH_PANEL_THEMES[themeName];
+  const panelists = c.scheduleRows.filter((row) => row.title.trim());
+  const topics =
+    c.highlights.length > 0
+      ? c.highlights
+      : ['Marriage / Relationship', 'Basic Lifestyle Challenges'];
+
+  return (
+    <div
+      style={{
+        width: dimensions.width,
+        minHeight: editorConfig.autoResizePage === false ? dimensions.height : undefined,
+        height: editorConfig.autoResizePage === false ? dimensions.height : 'auto',
+        padding: Math.round(30 * autoLayout.computedSpacingScale),
+        background: theme.background,
+        color: theme.text,
+      }}
+      className="relative isolate flex flex-col justify-between gap-3 overflow-hidden"
+    >
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -right-24 top-36 h-80 w-80 rounded-full border-[28px]" style={{ borderColor: `${theme.accent}18` }} />
+        <div className="absolute -left-28 bottom-52 h-72 w-72 rounded-full border-[22px]" style={{ borderColor: `${theme.tertiary}18` }} />
+        <div className="absolute inset-x-0 top-0 h-2" style={{ background: `linear-gradient(90deg,${theme.tertiary},${theme.accent},${theme.secondary})` }} />
+      </div>
+
+      <DraggablePosterBlock blockId="poster-header" label="Drag event heading to reposition" className="w-full">
+        <header className="relative z-10 rounded-[28px] border p-5 shadow-2xl backdrop-blur-sm" style={{ background: theme.headerSurface, borderColor: `${theme.accent}55` }}>
+          <div className="flex items-center justify-between gap-4">
+            <PosterLogoSlot
+              logoSrc={logoSrc}
+              churchName={churchName}
+              config={editorConfig}
+              baseSize={78}
+              accentColor={theme.accent}
+              textColor={theme.text}
+              onLogoOffsetChange={onLogoOffsetChange}
+            />
+            <div className="text-right">
+              <p className="font-extrabold uppercase tracking-[0.18em]" style={{ color: theme.text, fontSize: px(17, 12) }}>
+                {c.superTitle || churchName}
+              </p>
+              <p className="mt-1 font-bold uppercase tracking-[0.24em]" style={{ color: theme.tagline, fontSize: px(11, 9) }}>
+                YOUTH • FAITH • REAL CONVERSATIONS
+              </p>
+            </div>
+          </div>
+          <div className="mt-3 border-t pt-3 text-center" style={{ borderColor: `${theme.accent}44` }}>
+            <h1
+              className="font-black uppercase leading-[0.92] tracking-tight"
+              style={{
+                color: theme.text,
+                fontFamily: fontHeading,
+                fontSize: Math.round(px(82, 38) * autoLayout.headerScale),
+                textShadow: '0 5px 22px rgba(0,0,0,0.4)',
+              }}
+            >
+              {c.title}
+            </h1>
+            {c.subtitle && (
+              <div className="mx-auto mt-3 inline-flex -rotate-1 items-center rounded-xl px-7 py-2 shadow-xl" style={{ background: `linear-gradient(100deg,${theme.secondary},${theme.tertiary},${theme.secondary})` }}>
+                <p className="font-black uppercase tracking-wide text-white" style={{ fontSize: px(31, 18) }}>
+                  {c.subtitle}
+                </p>
+              </div>
+            )}
+          </div>
+        </header>
+      </DraggablePosterBlock>
+
+      <DraggablePosterBlock blockId="poster-topics" label="Drag discussion topics to reposition" className="w-full">
+        <section className="relative z-10">
+          <div className="mb-2 flex items-center justify-center gap-3">
+            <span className="h-px flex-1" style={{ background: `linear-gradient(90deg,transparent,${theme.accent})` }} />
+            <h2 className="rounded-full px-7 py-1 font-black uppercase tracking-[0.15em]" style={{ background: theme.accent, color: theme.panelText, fontSize: px(21, 14) }}>
+              Topics
+            </h2>
+            <span className="h-px flex-1" style={{ background: `linear-gradient(270deg,transparent,${theme.accent})` }} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {topics.map((topic, index) => (
+              <div
+                key={`${topic}-${index}`}
+                className="flex min-h-20 items-center justify-center rounded-2xl border px-4 py-3 text-center font-extrabold text-white shadow-xl"
+                style={{ background: theme.topicSurfaces[index % 2], borderColor: theme.accent, fontSize: px(23, 15) }}
+              >
+                {topic}
+              </div>
+            ))}
+          </div>
+        </section>
+      </DraggablePosterBlock>
+
+      <DraggablePosterBlock blockId="poster-event-details" label="Drag event details to reposition" className="w-full">
+        <section className="relative z-10 grid grid-cols-2 items-center gap-2 rounded-2xl border-2 px-4 py-3 shadow-[0_8px_24px_rgba(0,0,0,0.28)]" style={{ background: theme.detailsSurface, borderColor: theme.accent }}>
+          <div className="flex items-center justify-center gap-3 border-r pr-2" style={{ borderColor: `${theme.accent}99` }}>
+            <Calendar className="h-8 w-8 shrink-0" style={{ color: theme.accent }} />
+            <p className="font-extrabold leading-tight" style={{ color: theme.text, fontSize: px(19, 13) }}>
+              {c.date}
+            </p>
+          </div>
+          <div className="flex items-center justify-center gap-3 pl-1">
+            <Clock className="h-8 w-8 shrink-0" style={{ color: theme.accent }} />
+            <p className="font-extrabold leading-tight" style={{ color: theme.text, fontSize: px(19, 13) }}>
+              {c.time}
+            </p>
+          </div>
+          {c.platform && (
+            <div className="col-span-2 flex items-center justify-center gap-2 border-t pt-2" style={{ borderColor: `${theme.accent}66` }}>
+              <BrandTikTokIcon size={27} badge />
+              <span className="font-extrabold" style={{ color: theme.text, fontSize: px(20, 14) }}>
+                {c.platform}
+              </span>
+              <span className="rounded-lg px-3 py-1 font-black uppercase tracking-wider text-white" style={{ background: theme.secondary, fontSize: px(15, 11) }}>
+                LIVE
+              </span>
+            </div>
+          )}
+        </section>
+      </DraggablePosterBlock>
+
+      <section className="relative z-10">
+        <div className="mb-2 flex items-center justify-center gap-3">
+          <span className="h-px flex-1" style={{ background: `linear-gradient(90deg,transparent,${theme.accent})` }} />
+          <h2 className="rounded-full px-7 py-1 font-black uppercase tracking-[0.15em]" style={{ background: theme.accent, color: theme.panelText, fontSize: px(21, 14) }}>
+            Meet the Panel
+          </h2>
+          <span className="h-px flex-1" style={{ background: `linear-gradient(270deg,transparent,${theme.accent})` }} />
+        </div>
+        {panelists.length > 0 ? (
+          <div className={`grid gap-2.5 ${themeName === 'neon' ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            {panelists.map((panelist, index) => (
+              <DraggablePosterBlock
+                key={panelist.id ?? index}
+                blockId={`schedule-${panelist.id ?? index}`}
+                label="Drag panelist card to reposition"
+                className="w-full"
+              >
+                <article
+                  className={`flex min-h-[112px] rounded-2xl border p-3 shadow-lg ${
+                    themeName === 'neon'
+                      ? 'flex-col justify-center text-center'
+                      : 'items-center gap-3'
+                  }`}
+                  style={{ background: theme.panelSurface, borderColor: `${theme.accent}88`, color: theme.panelText }}
+                >
+                  {panelist.photo ? (
+                    <img
+                      src={panelist.photo}
+                      alt={panelist.title}
+                      className="h-[76px] w-[76px] shrink-0 rounded-full border-[3px] object-cover shadow-md"
+                      style={{ borderColor: theme.accent }}
+                    />
+                  ) : (
+                    <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-full border-[3px] text-center text-lg font-black text-white shadow-md" style={{ borderColor: theme.accent, background: `linear-gradient(135deg,${theme.secondary},${theme.tertiary})` }}>
+                      {panelist.title
+                        .split(/\s+/)
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((part) => part[0]?.toUpperCase())
+                        .join('') || 'SDF'}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="break-words font-black leading-tight" style={{ color: theme.panelText, fontSize: px(19, 13) }}>
+                      {panelist.title}
+                    </p>
+                    <p className="mt-1 break-words font-bold uppercase tracking-wide" style={{ color: theme.roleText, fontSize: px(12, 9) }}>
+                      {panelist.assignee}
+                    </p>
+                  </div>
+                </article>
+              </DraggablePosterBlock>
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-2xl border border-dashed border-white/35 bg-white/10 p-4 text-center font-semibold text-white/75" style={{ fontSize: px(16, 11) }}>
+            Add your panelists and portraits in the editor.
+          </p>
+        )}
+      </section>
+
+      <DraggablePosterBlock blockId="poster-footer" label="Drag event footer to reposition" className="w-full">
+        <footer className="relative z-10 rounded-xl border px-4 py-2 text-center" style={{ background: theme.footerSurface, borderColor: `${theme.accent}55` }}>
+          <p className="font-bold" style={{ color: theme.text, fontSize: px(15, 11) }}>
+            {c.footerNote || 'Join the conversation • Bring a friend'}
+          </p>
+        </footer>
+      </DraggablePosterBlock>
+    </div>
+  );
+};
+
 export const SocialSundayYouthLayout: React.FC<SpecialtyLayoutProps> = ({
   c,
   dimensions,
@@ -7403,6 +7707,14 @@ export function renderSpecialtyLayout(props: SpecialtyLayoutProps & { layoutVari
       return <IgEditorialQuoteLayout {...props} />;
     case 'youth-vespers-split':
       return <YouthVespersSplitLayout {...props} />;
+    case 'youth-panel-spotlight':
+      return <YouthPanelSpotlightLayout {...props} />;
+    case 'youth-panel-neon':
+      return <YouthPanelSpotlightLayout {...props} theme="neon" />;
+    case 'youth-panel-ivory':
+      return <YouthPanelSpotlightLayout {...props} theme="ivory" />;
+    case 'youth-panel-emerald':
+      return <YouthPanelSpotlightLayout {...props} theme="emerald" />;
     case 'choir-worship-spotlight':
       return <ChoirWorshipSpotlightLayout {...props} />;
     case 'music-sabbath-symphony':

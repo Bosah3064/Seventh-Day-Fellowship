@@ -1,5 +1,5 @@
 import type * as React from 'react';
-import { useState } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import {
   Award,
   BarChart3,
@@ -57,6 +57,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   } = usePortal();
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [pendingNavSection, setPendingNavSection] = useState<NavSection | null>(null);
+  const [isNavigationPending, startNavigationTransition] = useTransition();
+
+  useEffect(() => {
+    if (pendingNavSection === activeSection) {
+      setPendingNavSection(null);
+    }
+  }, [activeSection, pendingNavSection]);
 
   const visibleNav = NAV_ITEMS.filter((item) => {
     if (item.adminOnly && !permissions.canManageUsers) return false;
@@ -64,13 +72,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   });
 
   const handleNav = (id: NavSection) => {
-    if (id === 'studio' && activeSection !== 'studio') {
-      setActiveSection('studio');
-    } else {
-      setActiveSection(id);
-    }
+    setPendingNavSection(id);
+    startNavigationTransition(() => setActiveSection(id));
     setMobileOpen(false);
   };
+
+  const selectedSection = pendingNavSection ?? activeSection;
 
   const SidebarContent = (
     <div className="flex flex-col h-full bg-white border-r border-[#C5CEDB]">
@@ -109,16 +116,17 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       )}
 
       {/* Navigation Links */}
-      <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+      <nav className="flex-1 overflow-y-auto p-3 space-y-1" aria-busy={isNavigationPending}>
         {visibleNav.map((item) => {
           const Icon = item.icon;
-          const active = activeSection === item.id;
+          const active = selectedSection === item.id;
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => handleNav(item.id)}
-              className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition ${
+              aria-current={active ? 'page' : undefined}
+              className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors duration-150 ${
                 active
                   ? 'bg-[#EAF3FF] text-[#0754C8] border border-[#0754C8]/25 shadow-2xs'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-[#06133D]'
@@ -185,7 +193,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   );
 
   const currentNavLabel =
-    NAV_ITEMS.find((n) => n.id === activeSection)?.label ?? 'Portal';
+    NAV_ITEMS.find((n) => n.id === selectedSection)?.label ?? 'Portal';
 
   return (
     <div className="min-h-screen flex bg-[#F4F7FC] text-[#06133D]">
@@ -219,6 +227,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Header */}
         <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#C5CEDB] px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+          {isNavigationPending && (
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 h-0.5 animate-pulse bg-gradient-to-r from-[#0754C8] via-[#F4C542] to-[#0754C8]"
+            />
+          )}
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"

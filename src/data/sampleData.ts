@@ -396,17 +396,25 @@ export const SAMPLE_CATEGORY_DATA: CategoryFormDataMap = {
     customFields: [],
   },
   youth_social: {
-    headline: 'SOCIAL SUNDAY',
-    subheadline: 'WITH OUR YOUTH',
-    date: 'Sunday Fellowship Gathering',
-    time: '3:00 PM – 6:00 PM EAT',
-    venueOrPlatform: 'Seventh Day Fellowship Youth',
-    bodyText: 'Presenters & invited guests to be announced',
-    bibleVerse: '1 Timothy 4:12 – "Set an example for the believers"',
-    featuredSpeaker: 'SDF Youth Ministry',
+    headline: 'SOCIAL TUESDAY',
+    subheadline: 'WITH OUR YOUTHS',
+    date: 'Tuesday, December 15th, 2026',
+    time: '7:00 PM – 11:00 PM (EAT)',
+    venueOrPlatform: 'TikTok',
+    bodyText: 'Join us for an honest, welcoming conversation with our youth and guests.',
+    bibleVerse: '',
+    featuredSpeaker: 'Pastor Washington',
     speakerPhoto: '',
-    highlights: ['Relationships & Marriage', 'Questions & Answers', 'Open Discussion'],
-    footerNote: 'Invite a friend and come join the conversation!',
+    panelists: [
+      { id: 'youth-host-washington', name: 'Pastor Washington', roleOrChurch: 'Host Pastor', photo: '' },
+      { id: 'youth-moderator-simon', name: 'Simon', roleOrChurch: 'Moderator', photo: '' },
+      { id: 'youth-panel-omwega', name: 'Pastor Omwega', roleOrChurch: 'Panelist', photo: '' },
+      { id: 'youth-panel-edwin', name: 'Pastor Edwin', roleOrChurch: 'Panelist', photo: '' },
+      { id: 'youth-panel-onyuro', name: 'Pastor Onyuro', roleOrChurch: 'Panelist', photo: '' },
+      { id: 'youth-panel-lady', name: 'Lady Panelist', roleOrChurch: 'To be added', photo: '' },
+    ],
+    highlights: ['Marriage / Relationship', 'Basic Lifestyle Challenges'],
+    footerNote: 'Invite a friend and join the conversation!',
     customFields: [],
   },
   custom: {
@@ -441,7 +449,7 @@ export function createSampleSavedDesigns(): PosterDesign[] {
   const tplThanksgiving =
     INITIAL_TEMPLATES.find((t) => t.id === 'tpl-thanksgiving-blessings') ?? INITIAL_TEMPLATES[0];
   const tplYouthSocial =
-    INITIAL_TEMPLATES.find((t) => t.id === 'tpl-social-sunday-youth') ?? INITIAL_TEMPLATES[0];
+    INITIAL_TEMPLATES.find((t) => t.id === 'tpl-youth-social-tuesday-panel') ?? INITIAL_TEMPLATES[0];
   const tplSpeakerSolo =
     INITIAL_TEMPLATES.find((t) => t.id === 'tpl-speaker-solo-flier') ?? INITIAL_TEMPLATES[0];
 
@@ -465,7 +473,7 @@ export function createSampleSavedDesigns(): PosterDesign[] {
     },
     {
       id: 'design_sample_social_sunday',
-      title: 'Social Sunday With Our Youth – Topics & Q&A',
+      title: 'Social Tuesday With Our Youth – Panel & Discussion',
       category: 'youth_social',
       templateId: tplYouthSocial.id,
       dimensions: DIMENSION_PRESETS[tplYouthSocial.recommendedDimensions],

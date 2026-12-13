@@ -224,6 +224,7 @@ export interface PanelistItem {
   id: string;
   name: string;
   roleOrChurch?: string;
+  photo?: string;
 }
 
 export interface DailyLeaderItem {
@@ -375,6 +376,7 @@ export interface CustomPosterData extends PosterCustomExtras {
   bibleVerse: string;
   featuredSpeaker: string;
   speakerPhoto?: string;
+  panelists?: PanelistItem[];
   highlights: string[];
   supportItems?: DonationSupportItem[];
   footerNote: string;
@@ -516,6 +518,10 @@ export type PosterLayoutVariant =
   | 'tiktok-live-neon'
   | 'ig-editorial-quote'
   | 'youth-vespers-split'
+  | 'youth-panel-spotlight'
+  | 'youth-panel-neon'
+  | 'youth-panel-ivory'
+  | 'youth-panel-emerald'
   | 'choir-worship-spotlight'
   | 'prayer-fasting-vigil'
   | 'celebration-homecoming-crest'

@@ -203,6 +203,7 @@ export interface NormalizedPosterContent {
     title: string;
     subtitle?: string;
     assignee: string;
+    photo?: string;
     time?: string;
     column?: 'left' | 'right';
     offsetX?: number;
@@ -650,7 +651,15 @@ function normalizeCategoryCore(
     speakerPhoto: d.speakerPhoto,
     introText: d.bodyText,
     footerNote: d.footerNote,
-    scheduleRows: [],
+    scheduleRows:
+      category === 'youth_social'
+        ? (d.panelists ?? []).map((panelist) => ({
+            id: panelist.id,
+            title: panelist.name,
+            assignee: panelist.roleOrChurch || 'Panelist',
+            photo: panelist.photo,
+          }))
+        : [],
     cardsTitle: supportCards.length ? 'Food & Essential Items' : undefined,
     cards: supportCards,
     metrics: [],
