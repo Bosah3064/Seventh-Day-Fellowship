@@ -1246,6 +1246,7 @@ export const PosterStudio: React.FC = () => {
             {tab === 'content' ? (
               <CategoryForms
                 category={draft.category}
+                layoutVariant={currentTemplate.layoutVariant}
                 data={draft.formData}
                 onChange={(nextData) =>
                   pushSnapshotAndUpdate((prev) => ({ ...prev, formData: nextData }))

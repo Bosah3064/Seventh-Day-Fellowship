@@ -32,6 +32,7 @@ import type {
   PerformanceReportData,
   PanelistItem,
   PosterImageCrop,
+  PosterLayoutVariant,
   PosterCategory,
   PosterCustomExtras,
   SabbathAnnouncementsData,
@@ -57,6 +58,7 @@ export interface SpeakerFlyerPayload {
 
 interface CategoryFormsProps {
   category: PosterCategory;
+  layoutVariant?: PosterLayoutVariant;
   data: AnyPosterFormData;
   onChange: (next: AnyPosterFormData) => void;
   framing?: ImageFraming;
@@ -79,11 +81,22 @@ const normalizePanelistCrop = (crop?: PosterImageCrop): PosterImageCrop => {
   };
 };
 
+const getPanelistFrameShape = (layoutVariant?: PosterLayoutVariant) => {
+  if (layoutVariant === 'youth-panel-spotlight' || layoutVariant === 'youth-panel-neon') {
+    return 'rounded-full';
+  }
+  if (layoutVariant === 'youth-panel-ivory' || layoutVariant === 'youth-panel-emerald') {
+    return 'rounded-2xl';
+  }
+  return 'rounded-xl';
+};
+
 const PanelistPhotoCropEditor: React.FC<{
   photo: string;
   crop?: PosterImageCrop;
+  frameShape: string;
   onChange: (crop: PosterImageCrop) => void;
-}> = ({ photo, crop, onChange }) => {
+}> = ({ photo, crop, frameShape, onChange }) => {
   const dragRef = useRef<{ pointerId: number; x: number; y: number; crop: PosterImageCrop } | null>(null);
   const frameScaleDirtyRef = useRef(false);
   const [dragging, setDragging] = useState(false);
@@ -154,7 +167,7 @@ const PanelistPhotoCropEditor: React.FC<{
         </button>
       </div>
       <div
-        className={`relative mx-auto aspect-square w-full touch-none select-none overflow-hidden rounded-xl border-2 border-[#D9A441] bg-slate-100 ${
+        className={`relative mx-auto aspect-square w-full touch-none select-none overflow-hidden ${frameShape} border-2 border-[#D9A441] bg-slate-100 ${
           dragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
         style={{ maxWidth: `${220 * (currentCrop.frameScale ?? 1)}px` }}
@@ -957,6 +970,7 @@ const AdditionalGuestsSection: React.FC<{
 
 export const CategoryForms: React.FC<CategoryFormsProps> = ({
   category,
+  layoutVariant,
   data,
   onChange,
   framing,
@@ -3142,6 +3156,7 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
                     <PanelistPhotoCropEditor
                       photo={panelist.photo}
                       crop={panelist.photoCrop}
+                      frameShape={getPanelistFrameShape(layoutVariant)}
                       onChange={(photoCrop) =>
                         set({
                           panelists: youthPanelists.map((entry) =>
