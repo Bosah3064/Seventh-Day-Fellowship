@@ -232,6 +232,7 @@ export interface PosterImageCrop {
   zoom: number;
   offsetX: number;
   offsetY: number;
+  frameScale?: number;
 }
 
 export interface DailyLeaderItem {

@@ -75,6 +75,7 @@ const normalizePanelistCrop = (crop?: PosterImageCrop): PosterImageCrop => {
     zoom,
     offsetX: Math.max(-maxOffset, Math.min(maxOffset, crop?.offsetX ?? 0)),
     offsetY: Math.max(-maxOffset, Math.min(maxOffset, crop?.offsetY ?? 0)),
+    frameScale: Math.max(0.65, Math.min(1.8, crop?.frameScale ?? 1)),
   };
 };
 
@@ -84,6 +85,7 @@ const PanelistPhotoCropEditor: React.FC<{
   onChange: (crop: PosterImageCrop) => void;
 }> = ({ photo, crop, onChange }) => {
   const dragRef = useRef<{ pointerId: number; x: number; y: number; crop: PosterImageCrop } | null>(null);
+  const frameScaleDirtyRef = useRef(false);
   const [dragging, setDragging] = useState(false);
   const [previewCrop, setPreviewCrop] = useState(() => normalizePanelistCrop(crop));
   const previewCropRef = useRef(previewCrop);
@@ -102,10 +104,28 @@ const PanelistPhotoCropEditor: React.FC<{
     const boundedZoom = Math.max(1, Math.min(3, nextZoom));
     const offsetLimit = Math.max(25, ((boundedZoom - 1) / 2) * 100);
     const nextCrop = {
+      ...currentCrop,
       zoom: boundedZoom,
       offsetX: Math.max(-offsetLimit, Math.min(offsetLimit, currentCrop.offsetX)),
       offsetY: Math.max(-offsetLimit, Math.min(offsetLimit, currentCrop.offsetY)),
     };
+    updatePreview(nextCrop);
+    onChange(nextCrop);
+  };
+  const setFrameScale = (frameScale: number) => {
+    frameScaleDirtyRef.current = true;
+    updatePreview({
+      ...currentCrop,
+      frameScale: Math.max(0.65, Math.min(1.8, frameScale)),
+    });
+  };
+  const persistPreview = () => {
+    if (!frameScaleDirtyRef.current) return;
+    frameScaleDirtyRef.current = false;
+    onChange(previewCropRef.current);
+  };
+  const fitPhoto = () => {
+    const nextCrop = { ...currentCrop, zoom: 1, offsetX: 0, offsetY: 0 };
     updatePreview(nextCrop);
     onChange(nextCrop);
   };
@@ -125,7 +145,7 @@ const PanelistPhotoCropEditor: React.FC<{
         <span className="text-[11px] font-bold text-[#071B57]">Position this portrait</span>
         <button
           type="button"
-          onClick={() => onChange({ zoom: 1, offsetX: 0, offsetY: 0 })}
+          onClick={fitPhoto}
           className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-[#0754C8] hover:bg-blue-50"
           title="Center and fit the portrait to its frame"
         >
@@ -134,9 +154,10 @@ const PanelistPhotoCropEditor: React.FC<{
         </button>
       </div>
       <div
-        className={`relative mx-auto aspect-square w-full max-w-[220px] touch-none select-none overflow-hidden rounded-xl border-2 border-[#D9A441] bg-slate-100 ${
+        className={`relative mx-auto aspect-square w-full touch-none select-none overflow-hidden rounded-xl border-2 border-[#D9A441] bg-slate-100 ${
           dragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
+        style={{ maxWidth: `${220 * (currentCrop.frameScale ?? 1)}px` }}
         onPointerDown={(event) => {
           if (event.pointerType === 'mouse' && event.button !== 0) return;
           event.preventDefault();
@@ -168,7 +189,7 @@ const PanelistPhotoCropEditor: React.FC<{
             -maxOffset,
             Math.min(maxOffset, requestedOffsetY)
           );
-          updatePreview({ zoom, offsetX, offsetY });
+          updatePreview({ ...drag.crop, zoom, offsetX, offsetY });
         }}
         onPointerUp={finishDrag}
         onPointerCancel={finishDrag}
@@ -203,6 +224,22 @@ const PanelistPhotoCropEditor: React.FC<{
           onChange={(event) => setZoom(Number(event.target.value))}
           className="mt-1.5 w-full accent-[#0754C8]"
           aria-label="Portrait zoom"
+        />
+      </label>
+      <label className="mt-3 block text-[11px] font-semibold text-[#071B57]">
+        Image &amp; frame size · {Math.round((currentCrop.frameScale ?? 1) * 100)}%
+        <input
+          type="range"
+          min={0.65}
+          max={1.8}
+          step={0.05}
+          value={currentCrop.frameScale ?? 1}
+          onChange={(event) => setFrameScale(Number(event.target.value))}
+          onPointerUp={persistPreview}
+          onKeyUp={persistPreview}
+          onBlur={persistPreview}
+          className="mt-1.5 w-full accent-[#0754C8]"
+          aria-label="Panelist image and frame size"
         />
       </label>
     </div>

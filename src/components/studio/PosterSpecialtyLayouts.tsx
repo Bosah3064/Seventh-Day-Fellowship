@@ -65,6 +65,9 @@ const getPanelistPhotoTransform = (crop?: PosterImageCrop): string => {
   return `translate(${offsetX}%, ${offsetY}%) scale(${zoom})`;
 };
 
+const getPanelistFrameScale = (crop?: PosterImageCrop): number =>
+  Math.max(0.65, Math.min(1.8, crop?.frameScale ?? 1));
+
 const OpenBibleSvg: React.FC<{ className?: string }> = ({ className = '' }) => (
   <svg viewBox="0 0 180 100" className={className} aria-hidden="true">
     <path d="M12,24 Q52,10 90,26 Q128,10 168,24 L162,82 Q124,68 90,84 Q56,68 18,82 Z" fill="#FFFDF6" stroke="#C5CEDB" strokeWidth="2.5" />
@@ -6817,7 +6820,7 @@ export const YouthPanelSpotlightLayout: React.FC<
             {panelists.map((panelist, index) => {
               const isStacked = themeName === 'neon' || themeName === 'emerald';
               const isFeatured = themeName === 'ivory' && index === 0;
-              const portraitSize = isFeatured
+              const basePortraitSize = isFeatured
                 ? 190
                 : themeName === 'neon'
                   ? 132
@@ -6826,6 +6829,7 @@ export const YouthPanelSpotlightLayout: React.FC<
                     : themeName === 'ivory'
                       ? 132
                       : 154;
+              const portraitSize = basePortraitSize * getPanelistFrameScale(panelist.photoCrop);
               const portraitShape =
                 themeName === 'ivory' || themeName === 'emerald'
                   ? 'rounded-2xl'
@@ -7033,49 +7037,56 @@ export const SocialSundayYouthLayout: React.FC<SpecialtyLayoutProps> = ({
             <span className="h-px flex-1 bg-gradient-to-r from-[#D9A441] to-transparent" />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            {panelists.map((panelist, index) => (
-              <DraggablePosterBlock
-                key={panelist.id ?? index}
-                blockId={`schedule-${panelist.id ?? index}`}
-                label="Drag speaker portrait card to reposition"
-                className="w-full"
-              >
-                <article className="flex min-h-[188px] items-center gap-3 rounded-2xl border border-[#D9A441]/60 bg-white p-3 text-left shadow-lg">
-                  {panelist.photo ? (
-                    <div className="shrink-0 overflow-hidden rounded-xl border-4 border-[#D9A441] shadow-md" style={{ width: 164, height: 164 }}>
-                      <img
-                        src={panelist.photo}
-                        alt={panelist.title}
-                        className="h-full w-full object-cover"
-                        style={{
-                          transform: getPanelistPhotoTransform(panelist.photoCrop),
-                          transformOrigin: 'center center',
-                        }}
-                      />
+            {panelists.map((panelist, index) => {
+              const portraitSize = 164 * getPanelistFrameScale(panelist.photoCrop);
+              return (
+                <DraggablePosterBlock
+                  key={panelist.id ?? index}
+                  blockId={`schedule-${panelist.id ?? index}`}
+                  label="Drag speaker portrait card to reposition"
+                  className="w-full"
+                >
+                  <article className="flex min-h-[188px] items-center gap-3 rounded-2xl border border-[#D9A441]/60 bg-white p-3 text-left shadow-lg">
+                    {panelist.photo ? (
+                      <div
+                        className="shrink-0 overflow-hidden rounded-xl border-4 border-[#D9A441] shadow-md"
+                        style={{ width: portraitSize, height: portraitSize }}
+                      >
+                        <img
+                          src={panelist.photo}
+                          alt={panelist.title}
+                          className="h-full w-full object-cover"
+                          style={{
+                            transform: getPanelistPhotoTransform(panelist.photoCrop),
+                            transformOrigin: 'center center',
+                          }}
+                        />
+                      </div>
+                    ) : (
+                      <div
+                        className="flex shrink-0 items-center justify-center rounded-xl border-4 border-[#D9A441] bg-gradient-to-br from-[#0754C8] to-[#071B57] text-3xl font-black text-white shadow-md"
+                        style={{ width: portraitSize, height: portraitSize }}
+                      >
+                        {panelist.title
+                          .split(/\s+/)
+                          .filter(Boolean)
+                          .slice(0, 2)
+                          .map((part) => part[0]?.toUpperCase())
+                          .join('') || 'SDF'}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="break-words font-black leading-tight text-[#0B1F44]" style={{ fontSize: px(21, 14) }}>
+                        {panelist.title}
+                      </p>
+                      <p className="mt-1 break-words font-extrabold uppercase tracking-wide text-[#0754C8]" style={{ fontSize: px(13, 10) }}>
+                        {panelist.assignee}
+                      </p>
                     </div>
-                  ) : (
-                    <div className="flex shrink-0 items-center justify-center rounded-xl border-4 border-[#D9A441] bg-gradient-to-br from-[#0754C8] to-[#071B57] text-3xl font-black text-white shadow-md"
-                      style={{ width: 164, height: 164 }}
-                    >
-                      {panelist.title
-                        .split(/\s+/)
-                        .filter(Boolean)
-                        .slice(0, 2)
-                        .map((part) => part[0]?.toUpperCase())
-                        .join('') || 'SDF'}
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <p className="break-words font-black leading-tight text-[#0B1F44]" style={{ fontSize: px(21, 14) }}>
-                      {panelist.title}
-                    </p>
-                    <p className="mt-1 break-words font-extrabold uppercase tracking-wide text-[#0754C8]" style={{ fontSize: px(13, 10) }}>
-                      {panelist.assignee}
-                    </p>
-                  </div>
-                </article>
-              </DraggablePosterBlock>
-            ))}
+                  </article>
+                </DraggablePosterBlock>
+              );
+            })}
           </div>
         </section>
       ) : c.speakerPhoto ? (
