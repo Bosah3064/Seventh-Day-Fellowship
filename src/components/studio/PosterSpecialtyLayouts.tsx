@@ -16,6 +16,7 @@ import type {
   ImageFraming,
   PosterDimensions,
   PosterEditorConfig,
+  PosterImageCrop,
 } from '../../types';
 import {
   BrandTikTokIcon,
@@ -55,6 +56,14 @@ export interface SpecialtyLayoutProps {
   onAutoRemoveBg?: () => void;
   removingBg?: boolean;
 }
+
+const getPanelistPhotoTransform = (crop?: PosterImageCrop): string => {
+  const zoom = Math.max(1, Math.min(3, crop?.zoom ?? 1));
+  const maxOffset = ((zoom - 1) / 2) * 100;
+  const offsetX = Math.max(-maxOffset, Math.min(maxOffset, crop?.offsetX ?? 0));
+  const offsetY = Math.max(-maxOffset, Math.min(maxOffset, crop?.offsetY ?? 0));
+  return `translate(${offsetX}%, ${offsetY}%) scale(${zoom})`;
+};
 
 const OpenBibleSvg: React.FC<{ className?: string }> = ({ className = '' }) => (
   <svg viewBox="0 0 180 100" className={className} aria-hidden="true">
@@ -6841,18 +6850,24 @@ export const YouthPanelSpotlightLayout: React.FC<
                     }}
                   >
                     {panelist.photo ? (
-                      <img
-                        src={panelist.photo}
-                        alt={panelist.title}
-                        className={`shrink-0 border-[4px] object-cover shadow-md ${portraitShape}`}
+                      <div
+                        className={`shrink-0 overflow-hidden border-[4px] shadow-md ${portraitShape}`}
                         style={{
                           width: portraitSize,
                           height: portraitSize,
                           borderColor: theme.accent,
-                          objectPosition: `${50 - (panelist.photoCrop?.offsetX ?? 0)}% ${50 - (panelist.photoCrop?.offsetY ?? 0)}%`,
-                          transform: `scale(${panelist.photoCrop?.zoom ?? 1})`,
                         }}
-                      />
+                      >
+                        <img
+                          src={panelist.photo}
+                          alt={panelist.title}
+                          className="h-full w-full object-cover"
+                          style={{
+                            transform: getPanelistPhotoTransform(panelist.photoCrop),
+                            transformOrigin: 'center center',
+                          }}
+                        />
+                      </div>
                     ) : (
                       <div
                         className={`flex shrink-0 items-center justify-center border-[4px] text-center text-2xl font-black text-white shadow-md ${portraitShape}`}
@@ -7027,17 +7042,17 @@ export const SocialSundayYouthLayout: React.FC<SpecialtyLayoutProps> = ({
               >
                 <article className="flex min-h-[188px] items-center gap-3 rounded-2xl border border-[#D9A441]/60 bg-white p-3 text-left shadow-lg">
                   {panelist.photo ? (
-                    <img
-                      src={panelist.photo}
-                      alt={panelist.title}
-                      className="shrink-0 rounded-xl border-4 border-[#D9A441] object-cover shadow-md"
-                      style={{
-                        width: 164,
-                        height: 164,
-                        objectPosition: `${50 - (panelist.photoCrop?.offsetX ?? 0)}% ${50 - (panelist.photoCrop?.offsetY ?? 0)}%`,
-                        transform: `scale(${panelist.photoCrop?.zoom ?? 1})`,
-                      }}
-                    />
+                    <div className="shrink-0 overflow-hidden rounded-xl border-4 border-[#D9A441] shadow-md" style={{ width: 164, height: 164 }}>
+                      <img
+                        src={panelist.photo}
+                        alt={panelist.title}
+                        className="h-full w-full object-cover"
+                        style={{
+                          transform: getPanelistPhotoTransform(panelist.photoCrop),
+                          transformOrigin: 'center center',
+                        }}
+                      />
+                    </div>
                   ) : (
                     <div className="flex shrink-0 items-center justify-center rounded-xl border-4 border-[#D9A441] bg-gradient-to-br from-[#0754C8] to-[#071B57] text-3xl font-black text-white shadow-md"
                       style={{ width: 164, height: 164 }}

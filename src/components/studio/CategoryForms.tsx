@@ -74,9 +74,24 @@ const PanelistPhotoCropEditor: React.FC<{
   onChange: (crop: PosterImageCrop) => void;
 }> = ({ photo, crop, onChange }) => {
   const dragRef = useRef<{ pointerId: number; x: number; y: number; crop: PosterImageCrop } | null>(null);
-  const currentCrop = crop ?? { zoom: 1, offsetX: 0, offsetY: 0 };
+  const zoom = Math.max(1, Math.min(3, crop?.zoom ?? 1));
+  const maxOffset = ((zoom - 1) / 2) * 100;
+  const currentCrop = {
+    zoom,
+    offsetX: Math.max(-maxOffset, Math.min(maxOffset, crop?.offsetX ?? 0)),
+    offsetY: Math.max(-maxOffset, Math.min(maxOffset, crop?.offsetY ?? 0)),
+  };
   const updateCrop = (next: Partial<PosterImageCrop>) =>
     onChange({ ...currentCrop, ...next });
+  const setZoom = (nextZoom: number) => {
+    const boundedZoom = Math.max(1, Math.min(3, nextZoom));
+    const offsetLimit = ((boundedZoom - 1) / 2) * 100;
+    onChange({
+      zoom: boundedZoom,
+      offsetX: Math.max(-offsetLimit, Math.min(offsetLimit, currentCrop.offsetX)),
+      offsetY: Math.max(-offsetLimit, Math.min(offsetLimit, currentCrop.offsetY)),
+    });
+  };
 
   return (
     <div className="rounded-xl border border-[#C5CEDB] bg-white p-3">
@@ -108,9 +123,17 @@ const PanelistPhotoCropEditor: React.FC<{
           const drag = dragRef.current;
           if (!drag || drag.pointerId !== event.pointerId) return;
           const bounds = event.currentTarget.getBoundingClientRect();
-          const offsetX = Math.max(-80, Math.min(80, drag.crop.offsetX + ((event.clientX - drag.x) / bounds.width) * 100));
-          const offsetY = Math.max(-80, Math.min(80, drag.crop.offsetY + ((event.clientY - drag.y) / bounds.height) * 100));
-          updateCrop({ offsetX, offsetY });
+          const zoom = Math.max(drag.crop.zoom, 1.25);
+          const maxOffset = ((zoom - 1) / 2) * 100;
+          const offsetX = Math.max(
+            -maxOffset,
+            Math.min(maxOffset, drag.crop.offsetX + ((event.clientX - drag.x) / bounds.width) * 100)
+          );
+          const offsetY = Math.max(
+            -maxOffset,
+            Math.min(maxOffset, drag.crop.offsetY + ((event.clientY - drag.y) / bounds.height) * 100)
+          );
+          updateCrop({ zoom, offsetX, offsetY });
         }}
         onPointerUp={(event) => {
           if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
@@ -120,7 +143,7 @@ const PanelistPhotoCropEditor: React.FC<{
         }}
         onWheel={(event) => {
           event.preventDefault();
-          updateCrop({ zoom: Math.max(1, Math.min(3, currentCrop.zoom - Math.sign(event.deltaY) * 0.1)) });
+          setZoom(currentCrop.zoom - Math.sign(event.deltaY) * 0.1);
         }}
       >
         <img
@@ -129,8 +152,8 @@ const PanelistPhotoCropEditor: React.FC<{
           draggable={false}
           className="pointer-events-none h-full w-full select-none object-cover"
           style={{
-            objectPosition: `${50 - currentCrop.offsetX}% ${50 - currentCrop.offsetY}%`,
-            transform: `scale(${currentCrop.zoom})`,
+            transform: `translate(${currentCrop.offsetX}%, ${currentCrop.offsetY}%) scale(${currentCrop.zoom})`,
+            transformOrigin: 'center center',
           }}
         />
         <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#06133D]/85 px-2.5 py-1 text-[10px] font-semibold text-white">
@@ -145,7 +168,7 @@ const PanelistPhotoCropEditor: React.FC<{
           max={3}
           step={0.05}
           value={currentCrop.zoom}
-          onChange={(event) => updateCrop({ zoom: Number(event.target.value) })}
+          onChange={(event) => setZoom(Number(event.target.value))}
           className="mt-1.5 w-full accent-[#0754C8]"
           aria-label="Portrait zoom"
         />
@@ -2989,7 +3012,7 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
               </p>
             )}
 
-            <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3">
               {youthPanelists.map((panelist: PanelistItem, index: number) => (
                 <div key={panelist.id} className="space-y-2 rounded-xl border border-[#C5CEDB] bg-[#F8FAFF] p-3">
                   <div className="flex items-center justify-between gap-2">
@@ -3005,7 +3028,7 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-2">
                     <input
                       className={inputCls}
                       placeholder="Speaker name"
