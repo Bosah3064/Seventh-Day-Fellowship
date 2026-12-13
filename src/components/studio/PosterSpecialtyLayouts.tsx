@@ -59,7 +59,7 @@ export interface SpecialtyLayoutProps {
 
 const getPanelistPhotoTransform = (crop?: PosterImageCrop): string => {
   const zoom = Math.max(1, Math.min(3, crop?.zoom ?? 1));
-  const maxOffset = ((zoom - 1) / 2) * 100;
+  const maxOffset = Math.max(25, ((zoom - 1) / 2) * 100);
   const offsetX = Math.max(-maxOffset, Math.min(maxOffset, crop?.offsetX ?? 0));
   const offsetY = Math.max(-maxOffset, Math.min(maxOffset, crop?.offsetY ?? 0));
   return `translate(${offsetX}%, ${offsetY}%) scale(${zoom})`;

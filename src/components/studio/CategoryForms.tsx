@@ -70,7 +70,7 @@ const labelCls = 'block text-xs font-semibold text-[#071B57] mb-1';
 
 const normalizePanelistCrop = (crop?: PosterImageCrop): PosterImageCrop => {
   const zoom = Math.max(1, Math.min(3, crop?.zoom ?? 1));
-  const maxOffset = ((zoom - 1) / 2) * 100;
+  const maxOffset = Math.max(25, ((zoom - 1) / 2) * 100);
   return {
     zoom,
     offsetX: Math.max(-maxOffset, Math.min(maxOffset, crop?.offsetX ?? 0)),
@@ -100,7 +100,7 @@ const PanelistPhotoCropEditor: React.FC<{
   };
   const setZoom = (nextZoom: number) => {
     const boundedZoom = Math.max(1, Math.min(3, nextZoom));
-    const offsetLimit = ((boundedZoom - 1) / 2) * 100;
+    const offsetLimit = Math.max(25, ((boundedZoom - 1) / 2) * 100);
     const nextCrop = {
       zoom: boundedZoom,
       offsetX: Math.max(-offsetLimit, Math.min(offsetLimit, currentCrop.offsetX)),
@@ -159,7 +159,7 @@ const PanelistPhotoCropEditor: React.FC<{
           const requestedOffsetX = drag.crop.offsetX + ((event.clientX - drag.x) / bounds.width) * 100;
           const requestedOffsetY = drag.crop.offsetY + ((event.clientY - drag.y) / bounds.height) * 100;
           const zoom = drag.crop.zoom;
-          const maxOffset = ((zoom - 1) / 2) * 100;
+          const maxOffset = Math.max(25, ((zoom - 1) / 2) * 100);
           const offsetX = Math.max(
             -maxOffset,
             Math.min(maxOffset, requestedOffsetX)
@@ -189,7 +189,7 @@ const PanelistPhotoCropEditor: React.FC<{
           }}
         />
         <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#06133D]/85 px-2.5 py-1 text-[10px] font-semibold text-white">
-          Drag to reposition · zoom separately
+          Drag to reposition · zoom separately to fill edges
         </span>
       </div>
       <label className="mt-3 block text-[11px] font-semibold text-[#071B57]">
