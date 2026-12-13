@@ -61,6 +61,64 @@ export interface SpecialtyLayoutProps {
 const getPanelistFrameScale = (crop?: PosterImageCrop): number =>
   Math.max(0.65, Math.min(1.8, crop?.frameScale ?? 1));
 
+const YouthDiscussionFooter: React.FC<{
+  px: (base: number, min?: number) => number;
+  accent: string;
+  text: string;
+  surface: string;
+  note?: string;
+  scripture?: string;
+  platform?: string;
+}> = ({ px, accent, text, surface, note, scripture, platform }) => (
+  <footer
+    className="relative z-10 overflow-hidden rounded-2xl border px-4 py-3 shadow-lg"
+    style={{
+      background: surface,
+      borderColor: `${accent}88`,
+      color: text,
+      boxShadow: '0 12px 28px rgba(11,31,68,0.18)',
+    }}
+  >
+    <div className="flex items-center gap-3">
+      <span
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+        style={{ color: '#071B57', background: accent }}
+      >
+        <HeartHandshake className="h-6 w-6" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div
+          className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-black uppercase tracking-[0.16em]"
+          style={{ color: accent, fontSize: px(11, 9) }}
+        >
+          <span>Open Conversation</span>
+          <span aria-hidden="true">•</span>
+          <span>Guest Questions Welcome</span>
+        </div>
+        <p className="mt-1 font-black leading-tight" style={{ fontSize: px(23, 15) }}>
+          Heartbreaks, Relationships &amp; Marriage
+        </p>
+        <p className="mt-1 font-semibold opacity-85" style={{ fontSize: px(13, 10) }}>
+          {note || 'Bring your questions—everyone is welcome.'}
+        </p>
+        {scripture && (
+          <p className="mt-1 italic opacity-75" style={{ fontSize: px(12, 9) }}>
+            {scripture}
+          </p>
+        )}
+      </div>
+      {platform && (
+        <span
+          className="shrink-0 rounded-full px-3 py-1.5 font-extrabold"
+          style={{ background: accent, color: '#071B57', fontSize: px(12, 10) }}
+        >
+          {platform}
+        </span>
+      )}
+    </div>
+  </footer>
+);
+
 const OpenBibleSvg: React.FC<{ className?: string }> = ({ className = '' }) => (
   <svg viewBox="0 0 180 100" className={className} aria-hidden="true">
     <path d="M12,24 Q52,10 90,26 Q128,10 168,24 L162,82 Q124,68 90,84 Q56,68 18,82 Z" fill="#FFFDF6" stroke="#C5CEDB" strokeWidth="2.5" />
@@ -6913,11 +6971,13 @@ export const YouthPanelSpotlightLayout: React.FC<
       </section>
 
       <DraggablePosterBlock blockId="poster-footer" label="Drag event footer to reposition" className="w-full">
-        <footer className="relative z-10 rounded-xl border px-4 py-2 text-center" style={{ background: theme.footerSurface, borderColor: `${theme.accent}55` }}>
-          <p className="font-bold" style={{ color: theme.text, fontSize: px(15, 11) }}>
-            {c.footerNote || 'Join the conversation • Bring a friend'}
-          </p>
-        </footer>
+        <YouthDiscussionFooter
+          px={px}
+          accent={theme.accent}
+          text={theme.text}
+          surface={theme.footerSurface}
+          note={c.footerNote}
+        />
       </DraggablePosterBlock>
     </div>
   );
@@ -7124,26 +7184,15 @@ export const SocialSundayYouthLayout: React.FC<SpecialtyLayoutProps> = ({
 
       <CustomFieldChips c={c} px={px} accent="#D95338" palette={pal} />
 
-      {/* Crisp Editorial Closing Bar */}
-      <div className="relative z-10 rounded-2xl bg-[#0B1F44] text-white px-5 py-3.5 shadow-lg flex flex-wrap items-center justify-between gap-3 border border-[#D9A441]/60">
-        <div className="text-left">
-          {c.bibleQuote && (
-            <p style={{ fontFamily: '"Cormorant Garamond", serif', fontSize: px(21, 13) }} className="italic font-semibold text-[#FDE68A]">
-              {c.bibleQuote}
-            </p>
-          )}
-          {c.footerNote && (
-            <p style={{ fontSize: px(12, 10) }} className="font-bold text-slate-200 tracking-wide mt-0.5">
-              {c.footerNote}
-            </p>
-          )}
-        </div>
-        {c.platform && (
-          <span className="px-4 py-1.5 rounded-full bg-[#D95338] text-white text-xs font-extrabold shrink-0">
-            {c.platform}
-          </span>
-        )}
-      </div>
+      <YouthDiscussionFooter
+        px={px}
+        accent="#D9A441"
+        text="#FFFFFF"
+        surface="#0B1F44"
+        note={c.footerNote}
+        scripture={c.bibleQuote}
+        platform={c.platform}
+      />
     </div>
   );
 };

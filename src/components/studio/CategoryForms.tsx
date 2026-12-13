@@ -3072,7 +3072,11 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
           </div>
           <div className="sm:col-span-2">
             <label className={labelCls}>
-              {isThanksgiving ? 'Encouragement Callout' : 'Footer Note'}
+              {isThanksgiving
+                ? 'Encouragement Callout'
+                : isYouthSocial
+                ? 'Guest Q&A / Footer Invitation'
+                : 'Footer Note'}
             </label>
             <input
               className={inputCls}
