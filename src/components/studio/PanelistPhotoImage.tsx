@@ -2,13 +2,16 @@ import type * as React from 'react';
 import { useState } from 'react';
 import type { PosterImageCrop } from '../../types';
 
+export const MIN_PANELIST_PHOTO_ZOOM = 0.25;
+export const MAX_PANELIST_PHOTO_ZOOM = 5.5;
+
 export const getPanelistPhotoPanLimits = (
   zoom: number,
   imageAspectRatio: number
 ): { x: number; y: number } => {
   const aspectRatio =
     Number.isFinite(imageAspectRatio) && imageAspectRatio > 0 ? imageAspectRatio : 1;
-  const safeZoom = Math.max(0.25, Math.min(3.5, zoom));
+  const safeZoom = Math.max(MIN_PANELIST_PHOTO_ZOOM, Math.min(MAX_PANELIST_PHOTO_ZOOM, zoom));
   const imageWidthScale = Math.max(1, aspectRatio) * safeZoom;
   const imageHeightScale = Math.max(1, 1 / aspectRatio) * safeZoom;
 
@@ -34,7 +37,10 @@ export const PanelistPhotoImage: React.FC<PanelistPhotoImageProps> = ({
   onImageAspectChange,
 }) => {
   const [aspectRatio, setAspectRatio] = useState(1);
-  const zoom = Math.max(0.25, Math.min(3.5, crop?.zoom ?? 1.5));
+  const zoom = Math.max(
+    MIN_PANELIST_PHOTO_ZOOM,
+    Math.min(MAX_PANELIST_PHOTO_ZOOM, crop?.zoom ?? 1.5)
+  );
   const panLimits = getPanelistPhotoPanLimits(zoom, aspectRatio);
   const offsetX = Math.max(-panLimits.x, Math.min(panLimits.x, crop?.offsetX ?? 0));
   const offsetY = Math.max(-panLimits.y, Math.min(panLimits.y, crop?.offsetY ?? 0));

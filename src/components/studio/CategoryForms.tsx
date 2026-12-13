@@ -41,7 +41,12 @@ import type {
 } from '../../types';
 import { DateCalendarField } from './DateCalendarField';
 import { ImageFrameStyleControls } from './ImageFrameStyleControls';
-import { getPanelistPhotoPanLimits, PanelistPhotoImage } from './PanelistPhotoImage';
+import {
+  getPanelistPhotoPanLimits,
+  MAX_PANELIST_PHOTO_ZOOM,
+  MIN_PANELIST_PHOTO_ZOOM,
+  PanelistPhotoImage,
+} from './PanelistPhotoImage';
 import { PhotoUploadField } from './PhotoUploadField';
 
 export interface SpeakerFlyerPayload {
@@ -75,7 +80,10 @@ const normalizePanelistCrop = (
   crop?: PosterImageCrop,
   imageAspectRatio = 1
 ): PosterImageCrop => {
-  const zoom = Math.max(0.25, Math.min(3.5, crop?.zoom ?? 1.5));
+  const zoom = Math.max(
+    MIN_PANELIST_PHOTO_ZOOM,
+    Math.min(MAX_PANELIST_PHOTO_ZOOM, crop?.zoom ?? 1.5)
+  );
   const panLimits = getPanelistPhotoPanLimits(zoom, imageAspectRatio);
   return {
     zoom,
@@ -113,16 +121,16 @@ const PanelistPhotoCropEditor: React.FC<{
     previewCropRef.current = nextCrop;
     setPreviewCrop(nextCrop);
   }, [crop, imageAspectRatio]);
-  useEffect(() => {
-    setImageAspectRatio(1);
-  }, [photo]);
   const updatePreview = (nextCrop: PosterImageCrop) => {
     const normalized = normalizePanelistCrop(nextCrop, imageAspectRatio);
     previewCropRef.current = normalized;
     setPreviewCrop(normalized);
   };
   const setZoom = (nextZoom: number) => {
-    const boundedZoom = Math.max(0.25, Math.min(3.5, nextZoom));
+    const boundedZoom = Math.max(
+      MIN_PANELIST_PHOTO_ZOOM,
+      Math.min(MAX_PANELIST_PHOTO_ZOOM, nextZoom)
+    );
     const panLimits = getPanelistPhotoPanLimits(boundedZoom, imageAspectRatio);
     const nextCrop = {
       ...currentCrop,
@@ -147,7 +155,7 @@ const PanelistPhotoCropEditor: React.FC<{
   };
   const fitPhoto = () => {
     const fitZoom = Math.max(
-      0.25,
+      MIN_PANELIST_PHOTO_ZOOM,
       Math.min(1, imageAspectRatio, 1 / imageAspectRatio)
     );
     const nextCrop = { ...currentCrop, zoom: fitZoom, offsetX: 0, offsetY: 0 };
@@ -204,8 +212,20 @@ const PanelistPhotoCropEditor: React.FC<{
           const bounds = event.currentTarget.getBoundingClientRect();
           const requestedOffsetX = drag.crop.offsetX + ((event.clientX - drag.x) / bounds.width) * 100;
           const requestedOffsetY = drag.crop.offsetY + ((event.clientY - drag.y) / bounds.height) * 100;
-          const zoom = drag.crop.zoom;
-          updatePreview({ ...drag.crop, zoom, offsetX: requestedOffsetX, offsetY: requestedOffsetY });
+          const aspectRatio =
+            Number.isFinite(imageAspectRatio) && imageAspectRatio > 0 ? imageAspectRatio : 1;
+          const requiredZoomX =
+            (1 + (2 * Math.abs(requestedOffsetX)) / 100) / Math.max(1, aspectRatio);
+          const requiredZoomY =
+            (1 + (2 * Math.abs(requestedOffsetY)) / 100) / Math.max(1, 1 / aspectRatio);
+          const zoom = Math.min(
+            MAX_PANELIST_PHOTO_ZOOM,
+            Math.max(drag.crop.zoom, requiredZoomX, requiredZoomY)
+          );
+          const panLimits = getPanelistPhotoPanLimits(zoom, aspectRatio);
+          const offsetX = Math.max(-panLimits.x, Math.min(panLimits.x, requestedOffsetX));
+          const offsetY = Math.max(-panLimits.y, Math.min(panLimits.y, requestedOffsetY));
+          updatePreview({ ...drag.crop, zoom, offsetX, offsetY });
         }}
         onPointerUp={finishDrag}
         onPointerCancel={finishDrag}
@@ -224,15 +244,15 @@ const PanelistPhotoCropEditor: React.FC<{
           onImageAspectChange={setImageAspectRatio}
         />
         <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#06133D]/85 px-2.5 py-1 text-[10px] font-semibold text-white">
-          Drag to reposition · zoom remains separate
+          Drag to reposition · zoom expands at the edge
         </span>
       </div>
       <label className="mt-3 block text-[11px] font-semibold text-[#071B57]">
         Zoom · {Math.round(currentCrop.zoom * 100)}%
         <input
           type="range"
-          min={0.25}
-          max={3.5}
+          min={MIN_PANELIST_PHOTO_ZOOM}
+          max={MAX_PANELIST_PHOTO_ZOOM}
           step={0.05}
           value={currentCrop.zoom}
           onChange={(event) => setZoom(Number(event.target.value))}
@@ -3155,6 +3175,7 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
                   />
                   {panelist.photo && (
                     <PanelistPhotoCropEditor
+                      key={panelist.photo}
                       photo={panelist.photo}
                       crop={panelist.photoCrop}
                       frameShape={getPanelistFrameShape(layoutVariant)}
