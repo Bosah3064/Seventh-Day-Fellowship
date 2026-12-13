@@ -158,13 +158,7 @@ const PanelistPhotoCropEditor: React.FC<{
           const bounds = event.currentTarget.getBoundingClientRect();
           const requestedOffsetX = drag.crop.offsetX + ((event.clientX - drag.x) / bounds.width) * 100;
           const requestedOffsetY = drag.crop.offsetY + ((event.clientY - drag.y) / bounds.height) * 100;
-          const zoom = Math.min(
-            3,
-            Math.max(
-              drag.crop.zoom,
-              1 + (2 * Math.max(Math.abs(requestedOffsetX), Math.abs(requestedOffsetY))) / 100
-            )
-          );
+          const zoom = drag.crop.zoom;
           const maxOffset = ((zoom - 1) / 2) * 100;
           const offsetX = Math.max(
             -maxOffset,
@@ -195,7 +189,7 @@ const PanelistPhotoCropEditor: React.FC<{
           }}
         />
         <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#06133D]/85 px-2.5 py-1 text-[10px] font-semibold text-white">
-          Drag to pan · zoom auto-adjusts
+          Drag to reposition · zoom separately
         </span>
       </div>
       <label className="mt-3 block text-[11px] font-semibold text-[#071B57]">
