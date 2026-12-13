@@ -1438,6 +1438,7 @@ export const PosterStudio: React.FC = () => {
                   autoLayout={autoLayout}
                   officialLogoUrl={churchSettings.officialLogoUrl}
                   churchName={churchSettings.churchName}
+                  previewMotion
                   onFramingChange={(nextFraming) =>
                     setDraft((prev) =>
                       prev

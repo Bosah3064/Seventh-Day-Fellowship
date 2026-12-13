@@ -38,6 +38,7 @@ interface PosterRendererProps {
   autoLayout: AutoLayoutResult;
   officialLogoUrl: string;
   churchName: string;
+  previewMotion?: boolean;
   onFramingChange?: (next: ImageFraming) => void;
   onImageDrop?: (file: File) => void;
   onLogoOffsetChange?: (x: number, y: number) => void;
@@ -59,6 +60,7 @@ export const PosterRenderer: React.FC<PosterRendererProps> = ({
   autoLayout,
   officialLogoUrl,
   churchName,
+  previewMotion = false,
   onFramingChange,
   onImageDrop,
   onLogoOffsetChange,
@@ -98,7 +100,15 @@ export const PosterRenderer: React.FC<PosterRendererProps> = ({
     removingBg,
   });
   if (specialty) {
-    return <PosterDragProvider callbacks={dragCallbacks}>{specialty}</PosterDragProvider>;
+    return (
+      <PosterDragProvider callbacks={dragCallbacks}>
+        {previewMotion ? (
+          <div className="sdf-live-poster-motion">{specialty}</div>
+        ) : (
+          specialty
+        )}
+      </PosterDragProvider>
+    );
   }
 
   const light = isLightBackground(editorConfig);
@@ -1108,7 +1118,7 @@ export const PosterRenderer: React.FC<PosterRendererProps> = ({
         }}
         className={`relative overflow-hidden flex flex-col ${
           editorConfig.autoResizePage === false ? 'justify-between' : 'justify-start'
-        } gap-3 select-none`}
+        } gap-3 select-none ${previewMotion ? 'sdf-live-poster-motion' : ''}`}
       >
         {renderDecorativeSvg()}
 

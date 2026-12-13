@@ -39,6 +39,93 @@ body {
   box-shadow: 0 10px 24px rgba(6, 19, 61, 0.24);
 }
 
+.sdf-live-poster-motion {
+  position: relative;
+  isolation: isolate;
+}
+
+.sdf-live-poster-motion::before,
+.sdf-live-poster-motion::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.sdf-live-poster-motion::before {
+  background:
+    radial-gradient(ellipse at 18% 22%, rgba(244, 197, 66, 0.18), transparent 34%),
+    radial-gradient(ellipse at 82% 76%, rgba(7, 84, 200, 0.16), transparent 38%);
+  animation: sdf-poster-atmosphere 18s ease-in-out infinite alternate;
+}
+
+.sdf-live-poster-motion::after {
+  inset: 0;
+  background: linear-gradient(
+    112deg,
+    transparent 44%,
+    rgba(255, 255, 255, 0.12) 50%,
+    transparent 56%
+  );
+  background-size: 240% 100%;
+  animation: sdf-poster-sheen 24s ease-in-out infinite;
+}
+
+.sdf-live-poster-motion img {
+  transition: transform 420ms ease, filter 420ms ease;
+}
+
+.sdf-live-poster-motion > * {
+  animation: sdf-poster-enter 700ms ease-out both;
+}
+
+@keyframes sdf-poster-atmosphere {
+  from {
+    transform: translate3d(-1.5%, -1%, 0) scale(0.98);
+    opacity: 0.65;
+  }
+  to {
+    transform: translate3d(1.5%, 1%, 0) scale(1.02);
+    opacity: 1;
+  }
+}
+
+@keyframes sdf-poster-sheen {
+  0% {
+    background-position: 0 50%;
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.55;
+  }
+  100% {
+    background-position: 100% 50%;
+    opacity: 0.15;
+  }
+}
+
+@keyframes sdf-poster-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sdf-live-poster-motion::before,
+  .sdf-live-poster-motion::after,
+  .sdf-live-poster-motion > * {
+    animation: none;
+  }
+  .sdf-live-poster-motion img {
+    transition: none;
+  }
+}
+
 /* Custom sleek scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
