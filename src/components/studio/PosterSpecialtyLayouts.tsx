@@ -68,8 +68,7 @@ const YouthDiscussionFooter: React.FC<{
   surface: string;
   note?: string;
   scripture?: string;
-  platform?: string;
-}> = ({ px, accent, text, surface, note, scripture, platform }) => (
+}> = ({ px, accent, text, surface, note, scripture }) => (
   <footer
     className="relative z-10 overflow-hidden rounded-2xl border px-4 py-3 shadow-lg"
     style={{
@@ -107,14 +106,23 @@ const YouthDiscussionFooter: React.FC<{
           </p>
         )}
       </div>
-      {platform && (
-        <span
-          className="shrink-0 rounded-full px-3 py-1.5 font-extrabold"
-          style={{ background: accent, color: '#071B57', fontSize: px(12, 10) }}
-        >
-          {platform}
-        </span>
-      )}
+      <div
+        className="shrink-0 rounded-xl border px-2.5 py-2 text-center"
+        style={{ borderColor: `${accent}88`, background: `${accent}18` }}
+      >
+        <div className="flex items-center justify-center gap-1.5">
+          <BrandTikTokIcon size={18} badge />
+          <span
+            className="rounded-full bg-[#FE2C55] px-2 py-1 font-black uppercase tracking-wider text-white"
+            style={{ fontSize: px(10, 8) }}
+          >
+            Live
+          </span>
+        </div>
+        <p className="mt-1 whitespace-nowrap font-extrabold" style={{ fontSize: px(11, 9) }}>
+          Seventhday Fellowship
+        </p>
+      </div>
     </div>
   </footer>
 );
@@ -7191,7 +7199,6 @@ export const SocialSundayYouthLayout: React.FC<SpecialtyLayoutProps> = ({
         surface="#0B1F44"
         note={c.footerNote}
         scripture={c.bibleQuote}
-        platform={c.platform}
       />
     </div>
   );
