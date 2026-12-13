@@ -130,6 +130,16 @@ export function refineBackgroundMaskAlpha(
   return refined;
 }
 
+export function hasVisibleSubjectAlpha(alpha: Uint8ClampedArray): boolean {
+  if (alpha.length === 0) return false;
+  const minimumVisiblePixels = Math.max(16, Math.ceil(alpha.length * 0.0005));
+  let visiblePixels = 0;
+  for (const value of alpha) {
+    if (value >= 24 && ++visiblePixels >= minimumVisiblePixels) return true;
+  }
+  return false;
+}
+
 async function loadDrawableImage(src: string): Promise<HTMLImageElement> {
   const tryLoad = (url: string, withCors: boolean) =>
     new Promise<HTMLImageElement>((resolve, reject) => {
@@ -211,6 +221,9 @@ async function applyMaskToSourceImage(
     maskCtx.drawImage(mask, 0, 0);
     const maskPixels = maskCtx.getImageData(0, 0, maskWidth, maskHeight);
     const refinedAlpha = refineBackgroundMaskAlpha(maskPixels.data, maskWidth, maskHeight);
+    if (!hasVisibleSubjectAlpha(refinedAlpha)) {
+      throw new Error('Background removal would hide the subject. The original photo was left unchanged.');
+    }
     for (let i = 0; i < refinedAlpha.length; i++) {
       maskPixels.data[i * 4 + 3] = refinedAlpha[i];
     }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   getBackgroundRemovalOutputSize,
+  hasVisibleSubjectAlpha,
   refineBackgroundMaskAlpha,
 } from './backgroundRemoval';
 
@@ -45,5 +46,18 @@ describe('refineBackgroundMaskAlpha', () => {
     expect(refined[0]).toBe(0);
     expect(refined[5 * width + 3]).toBeGreaterThan(0);
     expect(refined[5 * width + 5]).toBe(255);
+  });
+});
+
+describe('hasVisibleSubjectAlpha', () => {
+  it('rejects empty or nearly transparent cutout masks', () => {
+    expect(hasVisibleSubjectAlpha(new Uint8ClampedArray(128 * 128))).toBe(false);
+  });
+
+  it('accepts a cutout with a visible subject region', () => {
+    const alpha = new Uint8ClampedArray(128 * 128);
+    alpha.fill(255, 40 * 128 + 40, 88 * 128 + 88);
+
+    expect(hasVisibleSubjectAlpha(alpha)).toBe(true);
   });
 });
