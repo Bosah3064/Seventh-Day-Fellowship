@@ -71,7 +71,7 @@ const inputCls =
 const labelCls = 'block text-xs font-semibold text-[#071B57] mb-1';
 
 const normalizePanelistCrop = (crop?: PosterImageCrop): PosterImageCrop => {
-  const zoom = Math.max(1.25, Math.min(3, crop?.zoom ?? 1.25));
+  const zoom = Math.max(1.5, Math.min(3.5, crop?.zoom ?? 1.5));
   const maxOffset = ((zoom - 1) / 2) * 100;
   return {
     zoom,
@@ -114,7 +114,7 @@ const PanelistPhotoCropEditor: React.FC<{
     setPreviewCrop(normalized);
   };
   const setZoom = (nextZoom: number) => {
-    const boundedZoom = Math.max(1.25, Math.min(3, nextZoom));
+    const boundedZoom = Math.max(1.5, Math.min(3.5, nextZoom));
     const offsetLimit = ((boundedZoom - 1) / 2) * 100;
     const nextCrop = {
       ...currentCrop,
@@ -138,7 +138,7 @@ const PanelistPhotoCropEditor: React.FC<{
     onChange(previewCropRef.current);
   };
   const fitPhoto = () => {
-    const nextCrop = { ...currentCrop, zoom: 1.25, offsetX: 0, offsetY: 0 };
+    const nextCrop = { ...currentCrop, zoom: 1.5, offsetX: 0, offsetY: 0 };
     updatePreview(nextCrop);
     onChange(nextCrop);
   };
@@ -230,8 +230,8 @@ const PanelistPhotoCropEditor: React.FC<{
         Zoom · {Math.round(currentCrop.zoom * 100)}%
         <input
           type="range"
-          min={1.25}
-          max={3}
+          min={1.5}
+          max={3.5}
           step={0.05}
           value={currentCrop.zoom}
           onChange={(event) => setZoom(Number(event.target.value))}
