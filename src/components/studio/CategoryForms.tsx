@@ -69,7 +69,7 @@ const inputCls =
 const labelCls = 'block text-xs font-semibold text-[#071B57] mb-1';
 
 const normalizePanelistCrop = (crop?: PosterImageCrop): PosterImageCrop => {
-  const zoom = Math.max(1, Math.min(3, crop?.zoom ?? 1));
+  const zoom = Math.max(1.25, Math.min(3, crop?.zoom ?? 1.25));
   const maxOffset = ((zoom - 1) / 2) * 100;
   return {
     zoom,
@@ -101,7 +101,7 @@ const PanelistPhotoCropEditor: React.FC<{
     setPreviewCrop(normalized);
   };
   const setZoom = (nextZoom: number) => {
-    const boundedZoom = Math.max(1, Math.min(3, nextZoom));
+    const boundedZoom = Math.max(1.25, Math.min(3, nextZoom));
     const offsetLimit = ((boundedZoom - 1) / 2) * 100;
     const nextCrop = {
       ...currentCrop,
@@ -125,7 +125,7 @@ const PanelistPhotoCropEditor: React.FC<{
     onChange(previewCropRef.current);
   };
   const fitPhoto = () => {
-    const nextCrop = { ...currentCrop, zoom: 1, offsetX: 0, offsetY: 0 };
+    const nextCrop = { ...currentCrop, zoom: 1.25, offsetX: 0, offsetY: 0 };
     updatePreview(nextCrop);
     onChange(nextCrop);
   };
@@ -147,7 +147,7 @@ const PanelistPhotoCropEditor: React.FC<{
           type="button"
           onClick={fitPhoto}
           className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-[#0754C8] hover:bg-blue-50"
-          title="Center and fit the portrait to its frame"
+          title="Center the portrait and restore the minimum pan-ready zoom"
         >
           <Maximize2 className="h-3.5 w-3.5" />
           <span>Fit to frame</span>
@@ -210,14 +210,14 @@ const PanelistPhotoCropEditor: React.FC<{
           }}
         />
         <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#06133D]/85 px-2.5 py-1 text-[10px] font-semibold text-white">
-          Zoom in, then drag to reposition without cutting edges
+          Drag to reposition · zoom remains separate
         </span>
       </div>
       <label className="mt-3 block text-[11px] font-semibold text-[#071B57]">
         Zoom · {Math.round(currentCrop.zoom * 100)}%
         <input
           type="range"
-          min={1}
+          min={1.25}
           max={3}
           step={0.05}
           value={currentCrop.zoom}
