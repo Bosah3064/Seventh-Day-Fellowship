@@ -42,6 +42,7 @@ import {
 } from './PosterContentBlocks';
 import { extractCalendarBadge } from './DateCalendarField';
 import { LuxuryShowcaseLayout } from './LuxuryLayouts';
+import { PanelistPhotoImage } from './PanelistPhotoImage';
 
 export interface SpecialtyLayoutProps {
   c: NormalizedPosterContent;
@@ -56,14 +57,6 @@ export interface SpecialtyLayoutProps {
   onAutoRemoveBg?: () => void;
   removingBg?: boolean;
 }
-
-const getPanelistPhotoTransform = (crop?: PosterImageCrop): string => {
-  const zoom = Math.max(1.5, Math.min(3.5, crop?.zoom ?? 1.5));
-  const maxOffset = ((zoom - 1) / 2) * 100;
-  const offsetX = Math.max(-maxOffset, Math.min(maxOffset, crop?.offsetX ?? 0));
-  const offsetY = Math.max(-maxOffset, Math.min(maxOffset, crop?.offsetY ?? 0));
-  return `translate(${offsetX}%, ${offsetY}%) scale(${zoom})`;
-};
 
 const getPanelistFrameScale = (crop?: PosterImageCrop): number =>
   Math.max(0.65, Math.min(1.8, crop?.frameScale ?? 1));
@@ -6855,21 +6848,18 @@ export const YouthPanelSpotlightLayout: React.FC<
                   >
                     {panelist.photo ? (
                       <div
-                        className={`shrink-0 overflow-hidden border-[4px] shadow-md ${portraitShape}`}
+                        className={`relative shrink-0 overflow-hidden border-[4px] shadow-md ${portraitShape}`}
                         style={{
                           width: portraitSize,
                           height: portraitSize,
                           borderColor: theme.accent,
                         }}
                       >
-                        <img
+                        <PanelistPhotoImage
+                          key={panelist.photo}
                           src={panelist.photo}
                           alt={panelist.title}
-                          className="h-full w-full object-cover"
-                          style={{
-                            transform: getPanelistPhotoTransform(panelist.photoCrop),
-                            transformOrigin: 'center center',
-                          }}
+                          crop={panelist.photoCrop}
                         />
                       </div>
                     ) : (
@@ -7049,17 +7039,14 @@ export const SocialSundayYouthLayout: React.FC<SpecialtyLayoutProps> = ({
                   <article className="flex min-h-[188px] items-center gap-3 rounded-2xl border border-[#D9A441]/60 bg-white p-3 text-left shadow-lg">
                     {panelist.photo ? (
                       <div
-                        className="shrink-0 overflow-hidden rounded-xl border-4 border-[#D9A441] shadow-md"
+                        className="relative shrink-0 overflow-hidden rounded-xl border-4 border-[#D9A441] shadow-md"
                         style={{ width: portraitSize, height: portraitSize }}
                       >
-                        <img
+                        <PanelistPhotoImage
+                          key={panelist.photo}
                           src={panelist.photo}
                           alt={panelist.title}
-                          className="h-full w-full object-cover"
-                          style={{
-                            transform: getPanelistPhotoTransform(panelist.photoCrop),
-                            transformOrigin: 'center center',
-                          }}
+                          crop={panelist.photoCrop}
                         />
                       </div>
                     ) : (
