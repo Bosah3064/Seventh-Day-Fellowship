@@ -6,6 +6,7 @@ import {
   FilePlus2,
   GripVertical,
   Layers,
+  Maximize2,
   Plus,
   RotateCcw,
   Sparkles,
@@ -30,6 +31,7 @@ import type {
   MorningMannaData,
   PerformanceReportData,
   PanelistItem,
+  PosterImageCrop,
   PosterCategory,
   PosterCustomExtras,
   SabbathAnnouncementsData,
@@ -65,6 +67,92 @@ interface CategoryFormsProps {
 const inputCls =
   'w-full px-3 py-2 rounded-xl border border-[#C5CEDB] bg-white text-xs sm:text-sm text-[#06133D] focus:outline-none focus:ring-2 focus:ring-[#0754C8]';
 const labelCls = 'block text-xs font-semibold text-[#071B57] mb-1';
+
+const PanelistPhotoCropEditor: React.FC<{
+  photo: string;
+  crop?: PosterImageCrop;
+  onChange: (crop: PosterImageCrop) => void;
+}> = ({ photo, crop, onChange }) => {
+  const dragRef = useRef<{ pointerId: number; x: number; y: number; crop: PosterImageCrop } | null>(null);
+  const currentCrop = crop ?? { zoom: 1, offsetX: 0, offsetY: 0 };
+  const updateCrop = (next: Partial<PosterImageCrop>) =>
+    onChange({ ...currentCrop, ...next });
+
+  return (
+    <div className="rounded-xl border border-[#C5CEDB] bg-white p-3">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[11px] font-bold text-[#071B57]">Position this portrait</span>
+        <button
+          type="button"
+          onClick={() => onChange({ zoom: 1, offsetX: 0, offsetY: 0 })}
+          className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-[#0754C8] hover:bg-blue-50"
+          title="Center and fit the portrait to its frame"
+        >
+          <Maximize2 className="h-3.5 w-3.5" />
+          <span>Fit to frame</span>
+        </button>
+      </div>
+      <div
+        className="relative mx-auto aspect-square w-full max-w-[220px] touch-none cursor-grab overflow-hidden rounded-xl border-2 border-[#D9A441] bg-slate-100 active:cursor-grabbing"
+        onPointerDown={(event) => {
+          if (event.button !== 0) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          dragRef.current = {
+            pointerId: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            crop: currentCrop,
+          };
+        }}
+        onPointerMove={(event) => {
+          const drag = dragRef.current;
+          if (!drag || drag.pointerId !== event.pointerId) return;
+          const bounds = event.currentTarget.getBoundingClientRect();
+          const offsetX = Math.max(-80, Math.min(80, drag.crop.offsetX + ((event.clientX - drag.x) / bounds.width) * 100));
+          const offsetY = Math.max(-80, Math.min(80, drag.crop.offsetY + ((event.clientY - drag.y) / bounds.height) * 100));
+          updateCrop({ offsetX, offsetY });
+        }}
+        onPointerUp={(event) => {
+          if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
+        }}
+        onPointerCancel={() => {
+          dragRef.current = null;
+        }}
+        onWheel={(event) => {
+          event.preventDefault();
+          updateCrop({ zoom: Math.max(1, Math.min(3, currentCrop.zoom - Math.sign(event.deltaY) * 0.1)) });
+        }}
+      >
+        <img
+          src={photo}
+          alt="Portrait crop preview"
+          draggable={false}
+          className="pointer-events-none h-full w-full select-none object-cover"
+          style={{
+            objectPosition: `${50 - currentCrop.offsetX}% ${50 - currentCrop.offsetY}%`,
+            transform: `scale(${currentCrop.zoom})`,
+          }}
+        />
+        <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#06133D]/85 px-2.5 py-1 text-[10px] font-semibold text-white">
+          Drag to reposition · use slider to zoom
+        </span>
+      </div>
+      <label className="mt-3 block text-[11px] font-semibold text-[#071B57]">
+        Zoom · {Math.round(currentCrop.zoom * 100)}%
+        <input
+          type="range"
+          min={1}
+          max={3}
+          step={0.05}
+          value={currentCrop.zoom}
+          onChange={(event) => updateCrop({ zoom: Number(event.target.value) })}
+          className="mt-1.5 w-full accent-[#0754C8]"
+          aria-label="Portrait zoom"
+        />
+      </label>
+    </div>
+  );
+};
 
 function reorderItems<T>(list: T[], fromIdx: number, toIdx: number): T[] {
   if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= list.length || toIdx >= list.length) {
@@ -2953,11 +3041,24 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
                     onChange={(url) =>
                       set({
                         panelists: youthPanelists.map((entry) =>
-                          entry.id === panelist.id ? { ...entry, photo: url } : entry
+                          entry.id === panelist.id ? { ...entry, photo: url, photoCrop: undefined } : entry
                         ),
                       })
                     }
                   />
+                  {panelist.photo && (
+                    <PanelistPhotoCropEditor
+                      photo={panelist.photo}
+                      crop={panelist.photoCrop}
+                      onChange={(photoCrop) =>
+                        set({
+                          panelists: youthPanelists.map((entry) =>
+                            entry.id === panelist.id ? { ...entry, photoCrop } : entry
+                          ),
+                        })
+                      }
+                    />
+                  )}
                 </div>
               ))}
             </div>

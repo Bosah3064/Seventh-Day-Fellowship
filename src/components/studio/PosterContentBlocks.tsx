@@ -24,6 +24,7 @@ import type {
   PosterCategory,
   PosterCustomExtras,
   PosterEditorConfig,
+  PosterImageCrop,
   SabbathAnnouncementsData,
   SabbathProgrammeData,
   WeekOfPrayerData,
@@ -204,6 +205,7 @@ export interface NormalizedPosterContent {
     subtitle?: string;
     assignee: string;
     photo?: string;
+    photoCrop?: PosterImageCrop;
     time?: string;
     column?: 'left' | 'right';
     offsetX?: number;
@@ -658,6 +660,7 @@ function normalizeCategoryCore(
             title: panelist.name,
             assignee: panelist.roleOrChurch || 'Panelist',
             photo: panelist.photo,
+            photoCrop: panelist.photoCrop,
           }))
         : [],
     cardsTitle: supportCards.length ? 'Food & Essential Items' : undefined,

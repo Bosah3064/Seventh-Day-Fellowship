@@ -225,6 +225,13 @@ export interface PanelistItem {
   name: string;
   roleOrChurch?: string;
   photo?: string;
+  photoCrop?: PosterImageCrop;
+}
+
+export interface PosterImageCrop {
+  zoom: number;
+  offsetX: number;
+  offsetY: number;
 }
 
 export interface DailyLeaderItem {

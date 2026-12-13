@@ -6849,6 +6849,8 @@ export const YouthPanelSpotlightLayout: React.FC<
                           width: portraitSize,
                           height: portraitSize,
                           borderColor: theme.accent,
+                          objectPosition: `${50 - (panelist.photoCrop?.offsetX ?? 0)}% ${50 - (panelist.photoCrop?.offsetY ?? 0)}%`,
+                          transform: `scale(${panelist.photoCrop?.zoom ?? 1})`,
                         }}
                       />
                     ) : (
@@ -7029,7 +7031,12 @@ export const SocialSundayYouthLayout: React.FC<SpecialtyLayoutProps> = ({
                       src={panelist.photo}
                       alt={panelist.title}
                       className="shrink-0 rounded-xl border-4 border-[#D9A441] object-cover shadow-md"
-                      style={{ width: 164, height: 164 }}
+                      style={{
+                        width: 164,
+                        height: 164,
+                        objectPosition: `${50 - (panelist.photoCrop?.offsetX ?? 0)}% ${50 - (panelist.photoCrop?.offsetY ?? 0)}%`,
+                        transform: `scale(${panelist.photoCrop?.zoom ?? 1})`,
+                      }}
                     />
                   ) : (
                     <div className="flex shrink-0 items-center justify-center rounded-xl border-4 border-[#D9A441] bg-gradient-to-br from-[#0754C8] to-[#071B57] text-3xl font-black text-white shadow-md"
