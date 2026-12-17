@@ -58,6 +58,163 @@ export interface SpecialtyLayoutProps {
   removingBg?: boolean;
 }
 
+export const SabbathProgrammeRedesignLayout: React.FC<SpecialtyLayoutProps> = ({
+  c,
+  dimensions,
+  editorConfig,
+  autoLayout,
+  logoSrc,
+  churchName,
+  onFramingChange,
+  onImageDrop,
+  onLogoOffsetChange,
+  onAutoRemoveBg,
+  removingBg,
+}) => {
+  const px = (base: number, minimum = 12) =>
+    Math.max(minimum, Math.round(computeSabbathReadableText(base, editorConfig, autoLayout, minimum)));
+  const palette = getThemePalette(editorConfig);
+  const accent = palette.accent;
+  const rows = c.scheduleRows.slice(0, 10);
+  const calBadge = extractCalendarBadge(c.date || '');
+  const compact = rows.length > 7;
+
+  return (
+    <div
+      style={{
+        width: dimensions.width,
+        height: dimensions.height,
+        ...getBackgroundCss(editorConfig),
+        color: palette.text,
+        padding: Math.round(34 * autoLayout.computedSpacingScale),
+      }}
+      className="relative overflow-hidden flex flex-col gap-3 select-none"
+    >
+      <div className="absolute inset-x-0 top-0 h-[470px]" style={{ background: palette.bannerGradient, opacity: 0.96 }} />
+      <div className="absolute -right-24 top-20 w-72 h-72 rounded-full border-[34px] opacity-[0.10]" style={{ borderColor: accent }} />
+      <div className="absolute -left-20 top-[350px] w-56 h-56 rounded-full border-[26px] opacity-[0.08]" style={{ borderColor: accent }} />
+
+      <header className="relative z-10 flex items-start justify-between gap-4 pt-2 text-white">
+        <div className="min-w-0 flex-1">
+          {c.superTitle && (
+            <p style={{ fontSize: px(15, 11), color: accent }} className="font-black uppercase tracking-[0.28em]">
+              {c.superTitle}
+            </p>
+          )}
+          <h1
+            style={{
+              fontFamily: getFontFamilyCss(editorConfig.fontFamily),
+              fontSize: px(58, 32),
+              ...getHeadlineStyleProps(editorConfig),
+            }}
+            className="mt-2 font-black uppercase leading-[0.94]"
+          >
+            {c.title || 'Sabbath Programme'}
+          </h1>
+          {c.subtitle && (
+            <p style={{ fontSize: px(20, 14), color: '#F8FAFC' }} className="mt-3 font-semibold leading-snug">
+              {c.subtitle}
+            </p>
+          )}
+        </div>
+        {editorConfig.logoPlacement !== 'bottom-center' && (
+          <PosterLogoSlot
+            logoSrc={logoSrc}
+            churchName={churchName}
+            config={editorConfig}
+            baseSize={112}
+            onLogoOffsetChange={onLogoOffsetChange}
+          />
+        )}
+      </header>
+
+      <section className="relative z-10 grid grid-cols-[1fr_112px] gap-3">
+        <div className="rounded-[24px] border bg-white/95 px-5 py-4 text-[#06133D] shadow-xl" style={{ borderColor: `${accent}88` }}>
+          <div className="flex items-center gap-3">
+            <Calendar className="w-6 h-6 shrink-0" style={{ color: accent }} />
+            <div className="min-w-0">
+              <p style={{ fontSize: px(13, 10), color: palette.primaryBright }} className="font-black uppercase tracking-widest">Sabbath gathering</p>
+              <p style={{ fontSize: px(22, 16) }} className="font-black leading-tight truncate">{c.date || 'Date to be announced'}</p>
+              {c.time && <p style={{ fontSize: px(17, 13) }} className="mt-1 font-bold text-slate-600">{c.time}</p>}
+            </div>
+          </div>
+        </div>
+        <div className="rounded-[24px] border-2 bg-white text-center shadow-xl overflow-hidden" style={{ borderColor: accent, color: palette.primaryDeep }}>
+          <div className="py-1.5 text-[11px] font-black uppercase tracking-widest text-white" style={{ backgroundColor: palette.primaryMid }}>
+            {calBadge?.month || 'Sabbath'}
+          </div>
+          <div className="text-4xl font-black leading-none py-2">{calBadge?.day || '★'}</div>
+          <div className="pb-2 text-[10px] font-black uppercase tracking-wider">{calBadge?.weekday || 'Worship'}</div>
+        </div>
+      </section>
+
+      {c.speakerName && (
+        <section className="relative z-10 flex items-center gap-4 rounded-[26px] border bg-white/95 px-4 py-3 shadow-xl" style={{ borderColor: `${accent}88` }}>
+          {c.speakerPhoto && (
+            <FramedSpeakerPhoto
+              src={c.speakerPhoto}
+              alt={c.speakerName}
+              framing={editorConfig.speakerFraming}
+              sizePx={computeAdaptivePhotoSize(compact ? 118 : 138, editorConfig.speakerFraming, autoLayout, dimensions)}
+              borderColor={accent}
+              backdropGradient={palette.photoBackdrop}
+              fallbackInitials={c.speakerName}
+              onFramingChange={onFramingChange}
+              onImageDrop={onImageDrop}
+              onAutoRemoveBg={onAutoRemoveBg}
+              removingBg={removingBg}
+            />
+          )}
+          <div className="min-w-0 flex-1">
+            <p style={{ fontSize: px(12, 10), color: palette.primaryBright }} className="font-black uppercase tracking-[0.22em]">Featured speaker</p>
+            <p style={{ fontSize: px(28, 18) }} className="font-black leading-tight text-[#06133D]">{c.speakerName}</p>
+            {c.introText && <p style={{ fontSize: px(15, 12) }} className="mt-1 line-clamp-2 font-semibold leading-snug text-slate-600">{c.introText}</p>}
+          </div>
+        </section>
+      )}
+
+      <main className={`relative z-10 grid min-h-0 flex-1 ${rows.length > 6 ? 'grid-cols-2 gap-2.5' : 'grid-cols-1 gap-2.5'}`}>
+        {rows.map((row, index) => (
+          <article
+            key={row.id || index}
+            className="flex min-h-0 items-stretch rounded-[20px] border bg-white/96 shadow-md overflow-hidden"
+            style={{ borderColor: palette.borderTint }}
+          >
+            <div
+              className="flex w-[94px] shrink-0 flex-col items-center justify-center px-2 text-center"
+              style={{ background: palette.bannerGradient, color: '#FFFFFF' }}
+            >
+              {row.time && <span style={{ fontSize: px(15, 11) }} className="font-black leading-tight">{row.time}</span>}
+              <span style={{ color: accent, fontSize: px(11, 9) }} className="mt-1 font-black">{String(index + 1).padStart(2, '0')}</span>
+            </div>
+            <div className="min-w-0 flex-1 px-3 py-2.5 text-[#06133D]">
+              <p style={{ fontSize: px(18, 13) }} className="font-black leading-tight">{row.title}</p>
+              {row.subtitle && <p style={{ fontSize: px(14, 11), color: palette.primaryBright }} className="mt-1 font-bold leading-tight">{row.subtitle}</p>}
+              {row.assignee && <p style={{ fontSize: px(13, 10) }} className="mt-1 font-semibold leading-tight text-slate-600">{row.assignee}</p>}
+            </div>
+          </article>
+        ))}
+      </main>
+
+      <footer className="relative z-10">
+        {editorConfig.logoPlacement === 'bottom-center' && (
+          <div className="mb-2 flex justify-center">
+            <PosterLogoSlot logoSrc={logoSrc} churchName={churchName} config={editorConfig} baseSize={78} onLogoOffsetChange={onLogoOffsetChange} />
+          </div>
+        )}
+        <PosterBrandFooter
+          churchName={churchName}
+          platform={c.platform}
+          dateOrTime={[c.date, c.time].filter(Boolean).join(' • ')}
+          accentColor={accent}
+          palette={palette}
+          compact
+        />
+      </footer>
+    </div>
+  );
+};
+
 const getPanelistFrameScale = (crop?: PosterImageCrop): number =>
   Math.max(0.65, Math.min(1.8, crop?.frameScale ?? 1));
 
@@ -7811,19 +7968,15 @@ export const TikTokStageSpotlightLayout: React.FC<SpecialtyLayoutProps> = ({
 export function renderSpecialtyLayout(props: SpecialtyLayoutProps & { layoutVariant: string }): React.ReactNode | null {
   switch (props.layoutVariant) {
     case 'sabbath-royal-gold':
-      return <CombinedSabbathLayout {...props} />;
     case 'sabbath-advanced-executive':
-      return <SabbathExecutiveSuiteLayout {...props} />;
     case 'sabbath-three-session':
-      return <SabbathThreeSessionLayout {...props} />;
     case 'sabbath-cathedral-columns':
-      return <SabbathCathedralColumnsLayout {...props} />;
     case 'sabbath-modern-bulletin':
-      return <SabbathModernBulletinLayout {...props} />;
     case 'sabbath-timeline-ladder':
-      return <SabbathTimelineLadderLayout {...props} />;
     case 'sabbath-mosaic-dashboard':
-      return <SabbathMosaicDashboardLayout {...props} />;
+      return <SabbathProgrammeRedesignLayout {...props} />;
+    case 'sabbath-school-ribbon':
+      return <SabbathProgrammeRedesignLayout {...props} />;
     case 'lesson-timeline-study':
       return <LessonTimelineStudyLayout {...props} />;
     case 'lesson-spotlight-cards':
@@ -7848,8 +8001,6 @@ export function renderSpecialtyLayout(props: SpecialtyLayoutProps & { layoutVari
       return <DivineServiceArchLayout {...props} />;
     case 'morning-manna-sunrise':
       return <MorningMannaLayout {...props} />;
-    case 'sabbath-school-ribbon':
-      return <SabbathSchoolRibbonLayout {...props} />;
     case 'lesson-panel-cards':
       return <LessonDiscussionLayout {...props} />;
     case 'performance-metrics-board':
