@@ -129,7 +129,6 @@ export const SabbathProgrammeRedesignLayout: React.FC<SpecialtyLayoutProps> = ({
     <div
       style={{
         width: dimensions.width,
-        minHeight: dimensions.height,
         height: 'auto',
         ...getBackgroundCss(editorConfig),
         color: palette.text,
