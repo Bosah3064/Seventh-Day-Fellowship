@@ -122,6 +122,12 @@ export const SabbathProgrammeRedesignLayout: React.FC<SpecialtyLayoutProps> = ({
   const palette = getThemePalette(editorConfig);
   const accent = palette.accent;
   const rows = c.scheduleRows;
+  const leftRows = rows.filter((row, index) =>
+    row.column ? row.column === 'left' : index % 2 === 0
+  );
+  const rightRows = rows.filter((row, index) =>
+    row.column ? row.column === 'right' : index % 2 === 1
+  );
   const calBadge = extractCalendarBadge(c.date || '');
   const compact = rows.length > 7;
 
@@ -162,6 +168,7 @@ export const SabbathProgrammeRedesignLayout: React.FC<SpecialtyLayoutProps> = ({
                   churchName={churchName}
                   config={editorConfig}
                   baseSize={104}
+                  showSubtitleText={false}
                   onLogoOffsetChange={onLogoOffsetChange}
                 />
               </div>
@@ -252,49 +259,50 @@ export const SabbathProgrammeRedesignLayout: React.FC<SpecialtyLayoutProps> = ({
         </section>
       )}
 
-      <main
-        className={`relative z-10 grid content-start items-start ${
-          rows.length > 6 ? 'grid-cols-2 gap-2.5' : 'grid-cols-1 gap-2.5'
-        }`}
-      >
-        {rows.map((row, index) => (
-          <article
-            key={row.id || index}
-            className="flex h-auto self-start items-stretch rounded-[20px] border bg-white/96 shadow-md overflow-hidden"
-            style={{ borderColor: palette.borderTint }}
-          >
-            <div
-              className="flex w-[94px] shrink-0 flex-col items-center justify-center px-2 text-center"
-              style={{ background: palette.bannerGradient, color: '#FFFFFF' }}
-            >
-              {row.time && <span style={{ fontSize: px(16, 12) }} className="font-black leading-tight text-white">{row.time}</span>}
-              <span style={{ color: '#FDE68A', fontSize: px(12, 10) }} className="mt-1 font-black">{String(index + 1).padStart(2, '0')}</span>
-            </div>
-            <div className="min-w-0 flex-1 px-3.5 py-3 text-[#06133D]">
-              <p style={{ fontSize: px(21, 14) }} className="font-black leading-[1.12] text-[#06133D]">{row.title}</p>
-              {row.subtitle && <p style={{ fontSize: px(16, 12), color: palette.primaryMid }} className="mt-1.5 font-extrabold leading-[1.16]">{row.subtitle}</p>}
-              {row.assignee && (
-                <p style={{ fontSize: px(15, 11) }} className="mt-1.5 font-bold leading-[1.18] text-slate-700">
-                  {row.assignee}
-                </p>
-              )}
-              {row.subItems?.some((item) => item && item !== row.assignee) && (
-                <div className="mt-2 space-y-1 border-t border-slate-200 pt-2">
-                  {row.subItems
-                    .filter((item) => item && item !== row.assignee)
-                    .map((item, itemIndex) => (
-                      <p
-                        key={`${row.id || index}-${itemIndex}`}
-                        style={{ fontSize: px(14, 11) }}
-                        className="font-semibold leading-[1.18] text-slate-700"
-                      >
-                        {item}
+      <main className="relative z-10 grid grid-cols-2 items-start gap-3">
+        {[leftRows, rightRows].map((columnRows, columnIndex) => (
+          <div key={columnIndex} className="flex min-w-0 flex-col gap-3">
+            {columnRows.map((row, index) => (
+              <DraggableScheduleSection key={row.id || `${columnIndex}-${index}`} row={row}>
+                <article
+                  className="flex h-auto items-stretch overflow-hidden rounded-[20px] border bg-white/96 shadow-md"
+                  style={{ borderColor: palette.borderTint }}
+                >
+                  <div
+                    className="flex w-[94px] shrink-0 flex-col items-center justify-center px-2 text-center"
+                    style={{ background: palette.bannerGradient, color: '#FFFFFF' }}
+                  >
+                    {row.time && <span style={{ fontSize: px(16, 12) }} className="font-black leading-tight text-white">{row.time}</span>}
+                    <span style={{ color: '#FDE68A', fontSize: px(12, 10) }} className="mt-1 font-black">{String(rows.indexOf(row) + 1).padStart(2, '0')}</span>
+                  </div>
+                  <div className="min-w-0 flex-1 px-3.5 py-3 text-[#06133D]">
+                    <p style={{ fontSize: px(21, 14) }} className="font-black leading-[1.12] text-[#06133D]">{row.title}</p>
+                    {row.subtitle && <p style={{ fontSize: px(16, 12), color: palette.primaryMid }} className="mt-1.5 font-extrabold leading-[1.16]">{row.subtitle}</p>}
+                    {row.assignee && (
+                      <p style={{ fontSize: px(15, 11) }} className="mt-1.5 font-bold leading-[1.18] text-slate-700">
+                        {row.assignee}
                       </p>
-                    ))}
-                </div>
-              )}
-            </div>
-          </article>
+                    )}
+                    {row.subItems?.some((item) => item && item !== row.assignee) && (
+                      <div className="mt-2 space-y-1 border-t border-slate-200 pt-2">
+                        {row.subItems
+                          .filter((item) => item && item !== row.assignee)
+                          .map((item, itemIndex) => (
+                            <p
+                              key={`${row.id || index}-${itemIndex}`}
+                              style={{ fontSize: px(14, 11) }}
+                              className="font-semibold leading-[1.18] text-slate-700"
+                            >
+                              {item}
+                            </p>
+                          ))}
+                      </div>
+                    )}
+                  </div>
+                </article>
+              </DraggableScheduleSection>
+            ))}
+          </div>
         ))}
       </main>
 
