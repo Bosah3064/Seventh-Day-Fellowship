@@ -129,7 +129,8 @@ export const SabbathProgrammeRedesignLayout: React.FC<SpecialtyLayoutProps> = ({
     <div
       style={{
         width: dimensions.width,
-        height: dimensions.height,
+        minHeight: dimensions.height,
+        height: 'auto',
         ...getBackgroundCss(editorConfig),
         color: palette.text,
         padding: Math.round(34 * autoLayout.computedSpacingScale),

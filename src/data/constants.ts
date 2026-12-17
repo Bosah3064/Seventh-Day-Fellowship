@@ -209,7 +209,7 @@ export function getPosterEditorConfigForFormat(
   const isVerticalSocialCanvas =
     Math.abs(dimensions.width / dimensions.height - 9 / 16) < 0.01;
   return category === 'sabbath_programme' && isVerticalSocialCanvas
-    ? { ...config, autoResizePage: false }
+    ? { ...config, autoResizePage: true }
     : config;
 }
 

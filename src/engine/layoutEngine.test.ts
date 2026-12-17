@@ -34,14 +34,14 @@ describe('Automatic Layout Engine', () => {
     ).toBeGreaterThanOrEqual(20);
   });
 
-  it('keeps Sabbath social posters on a fixed 9:16 canvas', () => {
+  it('lets Sabbath social posters grow with their content', () => {
     const config = getPosterEditorConfigForFormat(
       'sabbath_programme',
       DIMENSION_PRESETS.tiktok_live,
       DEFAULT_EDITOR_CONFIG
     );
 
-    expect(config.autoResizePage).toBe(false);
+    expect(config.autoResizePage).toBe(true);
     expect(
       getPosterEditorConfigForFormat(
         'divine_service',
