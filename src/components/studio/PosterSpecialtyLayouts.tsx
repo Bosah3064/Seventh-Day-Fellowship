@@ -58,6 +58,52 @@ export interface SpecialtyLayoutProps {
   removingBg?: boolean;
 }
 
+const SabbathFloralSprig: React.FC<{ side: 'left' | 'right'; accent: string }> = ({
+  side,
+  accent,
+}) => {
+  const flower = (top: number, left: number, scale: number, key: string) => (
+    <span
+      key={key}
+      className="absolute"
+      style={{ top, left, width: 58 * scale, height: 58 * scale, transform: `scale(${scale})` }}
+    >
+      {[0, 72, 144, 216, 288].map((rotation) => (
+        <span
+          key={rotation}
+          className="absolute left-[19px] top-0 h-[30px] w-[20px] origin-[10px_29px] rounded-[50%]"
+          style={{ backgroundColor: accent, opacity: 0.92, transform: `rotate(${rotation}deg)` }}
+        />
+      ))}
+      <span className="absolute left-[21px] top-[21px] h-[16px] w-[16px] rounded-full border-2 border-white/80 bg-[#F4C542]" />
+    </span>
+  );
+
+  return (
+    <div
+      className={`absolute z-[8] h-[210px] w-[150px] ${side === 'left' ? 'left-[-18px]' : 'right-[-18px] scale-x-[-1]'}`}
+      style={{ top: 318 }}
+      aria-hidden="true"
+    >
+      <span className="absolute left-[68px] top-[38px] h-[170px] w-[5px] rotate-[18deg] rounded-full bg-[#D8B84E]/80" />
+      {[[-18, 52, 0.72], [48, 96, 0.58], [14, 18, 0.48]].map(([top, left, scale], index) => (
+        <span key={index}>
+          {flower(Number(top), Number(left), Number(scale), `flower-${index}`)}
+          <span
+            className="absolute h-[48px] w-[24px] rounded-[100%_0_100%_0]"
+            style={{
+              top: Number(top) + 50,
+              left: Number(left) + (index % 2 === 0 ? 42 : -8),
+              background: 'linear-gradient(135deg, #9BCB78, #315C3A)',
+              transform: `rotate(${index % 2 === 0 ? 38 : -38}deg)`,
+            }}
+          />
+        </span>
+      ))}
+    </div>
+  );
+};
+
 export const SabbathProgrammeRedesignLayout: React.FC<SpecialtyLayoutProps> = ({
   c,
   dimensions,
@@ -91,8 +137,8 @@ export const SabbathProgrammeRedesignLayout: React.FC<SpecialtyLayoutProps> = ({
       className="relative overflow-hidden flex flex-col gap-3 select-none"
     >
       <div className="absolute inset-x-0 top-0 h-[470px]" style={{ background: palette.bannerGradient, opacity: 0.96 }} />
-      <div className="absolute -right-24 top-20 w-72 h-72 rounded-full border-[34px] opacity-[0.10]" style={{ borderColor: accent }} />
-      <div className="absolute -left-20 top-[350px] w-56 h-56 rounded-full border-[26px] opacity-[0.08]" style={{ borderColor: accent }} />
+      <SabbathFloralSprig side="left" accent={accent} />
+      <SabbathFloralSprig side="right" accent={accent} />
 
       <header className="relative z-10 flex items-start justify-between gap-4 pt-2 text-white">
         <div className="min-w-0 flex-1">
@@ -202,6 +248,13 @@ export const SabbathProgrammeRedesignLayout: React.FC<SpecialtyLayoutProps> = ({
             <PosterLogoSlot logoSrc={logoSrc} churchName={churchName} config={editorConfig} baseSize={78} onLogoOffsetChange={onLogoOffsetChange} />
           </div>
         )}
+        <PosterOrnateRibbon
+          text="All Are Welcome"
+          subText="Worship • Grow • Serve"
+          palette={palette}
+          variant="gold"
+          fontSize={px(21, 14)}
+        />
         <PosterBrandFooter
           churchName={churchName}
           platform={c.platform}
