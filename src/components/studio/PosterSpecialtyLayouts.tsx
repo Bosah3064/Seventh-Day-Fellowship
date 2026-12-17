@@ -171,11 +171,11 @@ export const SabbathProgrammeRedesignLayout: React.FC<SpecialtyLayoutProps> = ({
               <div className="flex items-center gap-3">
                 <span className="h-px w-10 shrink-0" style={{ backgroundColor: accent }} />
                 {c.superTitle ? (
-                  <p style={{ fontSize: px(14, 10), color: accent }} className="font-black uppercase tracking-[0.28em]">
+                  <p style={{ fontSize: px(15, 11), color: '#FDE68A' }} className="font-black uppercase tracking-[0.22em]">
                     {c.superTitle}
                   </p>
                 ) : (
-                  <p style={{ fontSize: px(14, 10), color: accent }} className="font-black uppercase tracking-[0.28em]">
+                  <p style={{ fontSize: px(15, 11), color: '#FDE68A' }} className="font-black uppercase tracking-[0.22em]">
                     Seventh Day Fellowship
                   </p>
                 )}
@@ -185,8 +185,10 @@ export const SabbathProgrammeRedesignLayout: React.FC<SpecialtyLayoutProps> = ({
                   fontFamily: getFontFamilyCss(editorConfig.fontFamily),
                   fontSize: px(60, 34),
                   ...getHeadlineStyleProps(editorConfig),
+                  color: '#FFFFFF',
+                  textShadow: '0 3px 16px rgba(0,0,0,0.48)',
                 }}
-                className="mt-2.5 break-words font-black uppercase leading-[0.92]"
+                className="mt-2.5 break-words font-black uppercase leading-[0.94]"
               >
                 {c.title || 'Sabbath Programme'}
               </h1>
@@ -265,13 +267,13 @@ export const SabbathProgrammeRedesignLayout: React.FC<SpecialtyLayoutProps> = ({
               className="flex w-[94px] shrink-0 flex-col items-center justify-center px-2 text-center"
               style={{ background: palette.bannerGradient, color: '#FFFFFF' }}
             >
-              {row.time && <span style={{ fontSize: px(15, 11) }} className="font-black leading-tight">{row.time}</span>}
-              <span style={{ color: accent, fontSize: px(11, 9) }} className="mt-1 font-black">{String(index + 1).padStart(2, '0')}</span>
+              {row.time && <span style={{ fontSize: px(16, 12) }} className="font-black leading-tight text-white">{row.time}</span>}
+              <span style={{ color: '#FDE68A', fontSize: px(12, 10) }} className="mt-1 font-black">{String(index + 1).padStart(2, '0')}</span>
             </div>
-            <div className="min-w-0 flex-1 px-3 py-2.5 text-[#06133D]">
-              <p style={{ fontSize: px(18, 13) }} className="font-black leading-tight">{row.title}</p>
-              {row.subtitle && <p style={{ fontSize: px(14, 11), color: palette.primaryBright }} className="mt-1 font-bold leading-tight">{row.subtitle}</p>}
-              {row.assignee && <p style={{ fontSize: px(13, 10) }} className="mt-1 font-semibold leading-tight text-slate-600">{row.assignee}</p>}
+            <div className="min-w-0 flex-1 px-3.5 py-3 text-[#06133D]">
+              <p style={{ fontSize: px(21, 14) }} className="font-black leading-[1.12] text-[#06133D]">{row.title}</p>
+              {row.subtitle && <p style={{ fontSize: px(16, 12), color: palette.primaryMid }} className="mt-1.5 font-extrabold leading-[1.16]">{row.subtitle}</p>}
+              {row.assignee && <p style={{ fontSize: px(15, 11) }} className="mt-1.5 font-bold leading-[1.18] text-slate-700">{row.assignee}</p>}
             </div>
           </article>
         ))}
