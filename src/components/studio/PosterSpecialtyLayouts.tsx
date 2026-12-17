@@ -219,11 +219,15 @@ export const SabbathProgrammeRedesignLayout: React.FC<SpecialtyLayoutProps> = ({
         </section>
       )}
 
-      <main className={`relative z-10 grid min-h-0 flex-1 ${rows.length > 6 ? 'grid-cols-2 gap-2.5' : 'grid-cols-1 gap-2.5'}`}>
+      <main
+        className={`relative z-10 grid content-start items-start ${
+          rows.length > 6 ? 'grid-cols-2 gap-2.5' : 'grid-cols-1 gap-2.5'
+        }`}
+      >
         {rows.map((row, index) => (
           <article
             key={row.id || index}
-            className="flex min-h-0 items-stretch rounded-[20px] border bg-white/96 shadow-md overflow-hidden"
+            className="flex h-auto self-start items-stretch rounded-[20px] border bg-white/96 shadow-md overflow-hidden"
             style={{ borderColor: palette.borderTint }}
           >
             <div
@@ -242,7 +246,7 @@ export const SabbathProgrammeRedesignLayout: React.FC<SpecialtyLayoutProps> = ({
         ))}
       </main>
 
-      <footer className="relative z-10">
+      <footer className="relative z-10 mt-auto">
         {editorConfig.logoPlacement === 'bottom-center' && (
           <div className="mb-2 flex justify-center">
             <PosterLogoSlot logoSrc={logoSrc} churchName={churchName} config={editorConfig} baseSize={78} onLogoOffsetChange={onLogoOffsetChange} />
