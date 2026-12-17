@@ -413,7 +413,7 @@ export const SAMPLE_CATEGORY_DATA: CategoryFormDataMap = {
       { id: 'youth-panel-onyuro', name: 'Pastor Onyuro', roleOrChurch: 'Panelist', photo: '' },
       { id: 'youth-panel-lady', name: 'Lady Panelist', roleOrChurch: 'To be added', photo: '' },
     ],
-    highlights: ['Marriage / Relationship', 'Basic Lifestyle Challenges'],
+    highlights: ['Marriage / Relationship', 'Everyday Lifestyle Challenges'],
     footerNote: 'Guests are welcome to ask questions—bring a friend!',
     customFields: [],
   },

@@ -1078,7 +1078,7 @@ export const PosterBrandFooter: React.FC<{
       >
       <div
         className={`${
-          compact ? 'px-5 py-2.5' : 'px-6 py-3'
+          compact ? 'px-5 py-2' : 'px-6 py-3'
         } flex flex-wrap items-center justify-between gap-2.5`}
       >
         <div className="flex items-center gap-2.5 text-left min-w-0">
@@ -1088,7 +1088,9 @@ export const PosterBrandFooter: React.FC<{
           />
           <span
             style={{ fontFamily: '"Montserrat", "Plus Jakarta Sans", sans-serif' }}
-            className="text-xs sm:text-[13px] font-bold text-[#DCE7F9] tracking-wide truncate"
+            className={`${
+              compact ? 'text-[13px]' : 'text-xs sm:text-[13px]'
+            } font-bold text-[#DCE7F9] tracking-wide truncate`}
           >
             {showTagline ? footerNote : 'Worship • Grow • Serve • All Are Welcome'}
           </span>
@@ -1100,7 +1102,7 @@ export const PosterBrandFooter: React.FC<{
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#25F4EE]">
             Live
           </span>
-          <span className="text-xs font-extrabold text-[#F4C542] tracking-wide">
+          <span className={`${compact ? 'text-[12px]' : 'text-xs'} font-extrabold text-[#F4C542] tracking-wide`}>
             {handle}
           </span>
         </div>

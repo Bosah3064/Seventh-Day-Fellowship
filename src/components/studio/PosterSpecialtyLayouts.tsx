@@ -596,31 +596,24 @@ export const CombinedSabbathLayout: React.FC<SpecialtyLayoutProps> = ({
 
       {/* Bottom Ribbons & Logo (when bottom-center) */}
       <CustomFieldChips c={c} px={px} accent={accent} palette={pal} />
-      <div className={`relative z-10 ${compactSocialScreen ? 'space-y-1.5' : 'space-y-2.5'}`}>
+      <div className="relative z-10 space-y-1.5">
         {editorConfig.logoPlacement === 'bottom-center' && (
           <PosterLogoSlot
             logoSrc={logoSrc}
             churchName={churchName}
             config={editorConfig}
-            baseSize={145}
+            baseSize={72}
             onLogoOffsetChange={onLogoOffsetChange}
           />
         )}
-        <PosterOrnateRibbon
-          text="All Are Welcome"
-          subText="Worship • Fellowship • Grace"
-          palette={pal}
-          variant="gold"
-          fontSize={px(28, 17)}
-        />
-        <div className={`grid grid-cols-2 ${compactSocialScreen ? 'gap-2' : 'gap-3.5'}`}>
+        <div className={`grid grid-cols-2 ${compactSocialScreen ? 'gap-2' : 'gap-2.5'}`}>
         <div className={`rounded-2xl bg-gradient-to-r from-[#F4C542] to-[#E3AE20] text-[#06133D] ${
-          compactSocialScreen ? 'py-1.5 px-3' : 'py-3 px-5'
+          compactSocialScreen ? 'py-1.5 px-3' : 'py-1.5 px-5'
         } text-center font-extrabold shadow-md border border-white/70`}>
             <p style={{ fontSize: px(22, 15) }}>{c.footerNote || 'Tithes & Offering'}</p>
           </div>
           <div className={`rounded-2xl bg-gradient-to-r from-[#F4C542] to-[#E3AE20] text-[#06133D] ${
-            compactSocialScreen ? 'py-1.5 px-3' : 'py-3 px-5'
+            compactSocialScreen ? 'py-1.5 px-3' : 'py-1.5 px-5'
           } text-center font-extrabold shadow-md border border-white/70`}>
             <p style={{ fontSize: px(19, 13) }}>{c.bibleQuote}</p>
           </div>
@@ -892,7 +885,7 @@ export const SabbathExecutiveSuiteLayout: React.FC<SpecialtyLayoutProps> = ({
 
       {editorConfig.logoPlacement === 'bottom-center' && (
         <div className="relative z-10">
-          <PosterLogoSlot logoSrc={logoSrc} churchName={churchName} config={editorConfig} baseSize={125} onLogoOffsetChange={onLogoOffsetChange} />
+          <PosterLogoSlot logoSrc={logoSrc} churchName={churchName} config={editorConfig} baseSize={72} onLogoOffsetChange={onLogoOffsetChange} />
         </div>
       )}
 
@@ -1104,7 +1097,7 @@ export const SabbathThreeSessionLayout: React.FC<SpecialtyLayoutProps> = ({
 
       {editorConfig.logoPlacement === 'bottom-center' && (
         <div className="relative z-10">
-          <PosterLogoSlot logoSrc={logoSrc} churchName={churchName} config={editorConfig} baseSize={120} onLogoOffsetChange={onLogoOffsetChange} />
+          <PosterLogoSlot logoSrc={logoSrc} churchName={churchName} config={editorConfig} baseSize={72} onLogoOffsetChange={onLogoOffsetChange} />
         </div>
       )}
 
@@ -1447,7 +1440,7 @@ export const SabbathModernBulletinLayout: React.FC<SpecialtyLayoutProps> = ({
 
       {editorConfig.logoPlacement === 'bottom-center' && (
         <div className="relative z-10">
-          <PosterLogoSlot logoSrc={logoSrc} churchName={churchName} config={editorConfig} baseSize={120} onLogoOffsetChange={onLogoOffsetChange} />
+          <PosterLogoSlot logoSrc={logoSrc} churchName={churchName} config={editorConfig} baseSize={72} onLogoOffsetChange={onLogoOffsetChange} />
         </div>
       )}
 
@@ -6751,7 +6744,7 @@ export const YouthPanelSpotlightLayout: React.FC<
   const topics =
     c.highlights.length > 0
       ? c.highlights
-      : ['Marriage / Relationship', 'Basic Lifestyle Challenges'];
+      : ['Marriage / Relationship', 'Everyday Lifestyle Challenges'];
 
   return (
     <div
