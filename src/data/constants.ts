@@ -215,7 +215,7 @@ export function getPosterEditorConfigForFormat(
 
 export function normalizePosterDimensionsForCategory(
   category: PosterCategory,
-  _dimensions: PosterDimensions
+  dimensions: PosterDimensions
 ): PosterDimensions {
   if (category !== 'sabbath_programme') return dimensions;
   return {
