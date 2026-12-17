@@ -121,7 +121,7 @@ export const SabbathProgrammeRedesignLayout: React.FC<SpecialtyLayoutProps> = ({
     Math.max(minimum, Math.round(computeSabbathReadableText(base, editorConfig, autoLayout, minimum)));
   const palette = getThemePalette(editorConfig);
   const accent = palette.accent;
-  const rows = c.scheduleRows.slice(0, 10);
+  const rows = c.scheduleRows;
   const calBadge = extractCalendarBadge(c.date || '');
   const compact = rows.length > 7;
 
@@ -273,7 +273,26 @@ export const SabbathProgrammeRedesignLayout: React.FC<SpecialtyLayoutProps> = ({
             <div className="min-w-0 flex-1 px-3.5 py-3 text-[#06133D]">
               <p style={{ fontSize: px(21, 14) }} className="font-black leading-[1.12] text-[#06133D]">{row.title}</p>
               {row.subtitle && <p style={{ fontSize: px(16, 12), color: palette.primaryMid }} className="mt-1.5 font-extrabold leading-[1.16]">{row.subtitle}</p>}
-              {row.assignee && <p style={{ fontSize: px(15, 11) }} className="mt-1.5 font-bold leading-[1.18] text-slate-700">{row.assignee}</p>}
+              {row.assignee && (
+                <p style={{ fontSize: px(15, 11) }} className="mt-1.5 font-bold leading-[1.18] text-slate-700">
+                  {row.assignee}
+                </p>
+              )}
+              {row.subItems?.some((item) => item && item !== row.assignee) && (
+                <div className="mt-2 space-y-1 border-t border-slate-200 pt-2">
+                  {row.subItems
+                    .filter((item) => item && item !== row.assignee)
+                    .map((item, itemIndex) => (
+                      <p
+                        key={`${row.id || index}-${itemIndex}`}
+                        style={{ fontSize: px(14, 11) }}
+                        className="font-semibold leading-[1.18] text-slate-700"
+                      >
+                        {item}
+                      </p>
+                    ))}
+                </div>
+              )}
             </div>
           </article>
         ))}
