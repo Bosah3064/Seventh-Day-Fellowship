@@ -137,41 +137,70 @@ export const SabbathProgrammeRedesignLayout: React.FC<SpecialtyLayoutProps> = ({
       className="relative overflow-hidden flex flex-col gap-3 select-none"
     >
       <div className="relative z-[9] -mx-[34px] -mt-[34px] overflow-hidden">
-        <div className="px-[34px] pt-[34px] pb-5" style={{ background: palette.bannerGradient }}>
-          <header className="relative z-10 flex items-start justify-between gap-4 text-white">
+        <header
+          className="relative px-[34px] pt-[34px] pb-6 text-white"
+          style={{ background: palette.bannerGradient }}
+        >
+          <div
+            className="absolute inset-x-0 bottom-0 h-[1px]"
+            style={{ background: `linear-gradient(90deg, transparent, ${accent}, transparent)` }}
+          />
+          <div
+            className="absolute -right-16 -top-24 h-56 w-56 rounded-full border-[28px]"
+            style={{ borderColor: accent, opacity: 0.12 }}
+          />
+          <div
+            className="absolute -left-20 bottom-[-92px] h-44 w-44 rounded-full border-[22px]"
+            style={{ borderColor: accent, opacity: 0.09 }}
+          />
+
+          <div className="relative flex items-start gap-5">
+            {editorConfig.logoPlacement !== 'bottom-center' && (
+              <div className="shrink-0 pt-1">
+                <PosterLogoSlot
+                  logoSrc={logoSrc}
+                  churchName={churchName}
+                  config={editorConfig}
+                  baseSize={104}
+                  onLogoOffsetChange={onLogoOffsetChange}
+                />
+              </div>
+            )}
+
             <div className="min-w-0 flex-1">
-              {c.superTitle && (
-                <p style={{ fontSize: px(15, 11), color: accent }} className="font-black uppercase tracking-[0.28em]">
-                  {c.superTitle}
-                </p>
-              )}
+              <div className="flex items-center gap-3">
+                <span className="h-px w-10 shrink-0" style={{ backgroundColor: accent }} />
+                {c.superTitle ? (
+                  <p style={{ fontSize: px(14, 10), color: accent }} className="font-black uppercase tracking-[0.28em]">
+                    {c.superTitle}
+                  </p>
+                ) : (
+                  <p style={{ fontSize: px(14, 10), color: accent }} className="font-black uppercase tracking-[0.28em]">
+                    Seventh Day Fellowship
+                  </p>
+                )}
+              </div>
               <h1
                 style={{
                   fontFamily: getFontFamilyCss(editorConfig.fontFamily),
-                  fontSize: px(58, 32),
+                  fontSize: px(60, 34),
                   ...getHeadlineStyleProps(editorConfig),
                 }}
-                className="mt-2 font-black uppercase leading-[0.94]"
+                className="mt-2.5 break-words font-black uppercase leading-[0.92]"
               >
                 {c.title || 'Sabbath Programme'}
               </h1>
               {c.subtitle && (
-                <p style={{ fontSize: px(20, 14), color: '#F8FAFC' }} className="mt-3 font-semibold leading-snug">
+                <p
+                  style={{ fontSize: px(19, 13), color: '#F8FAFC', borderColor: accent }}
+                  className="mt-3 border-l-2 pl-3 font-semibold leading-snug"
+                >
                   {c.subtitle}
                 </p>
               )}
             </div>
-            {editorConfig.logoPlacement !== 'bottom-center' && (
-              <PosterLogoSlot
-                logoSrc={logoSrc}
-                churchName={churchName}
-                config={editorConfig}
-                baseSize={112}
-                onLogoOffsetChange={onLogoOffsetChange}
-              />
-            )}
-          </header>
-        </div>
+          </div>
+        </header>
       </div>
       <SabbathFloralSprig side="left" accent={accent} />
       <SabbathFloralSprig side="right" accent={accent} />
