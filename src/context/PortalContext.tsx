@@ -4,6 +4,7 @@ import {
   createId,
   DIMENSION_PRESETS,
   getPosterEditorConfigForFormat,
+  normalizePosterDimensionsForCategory,
 } from '../data/constants';
 import {
   DEFAULT_CHURCH_SETTINGS,
@@ -216,7 +217,10 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if ('eventDates' in mutable) mutable.eventDates = initialDate;
       }
 
-      const dimensions = structuredClone(DIMENSION_PRESETS[chosenTpl.recommendedDimensions]);
+      const dimensions = normalizePosterDimensionsForCategory(
+        category,
+        structuredClone(DIMENSION_PRESETS[chosenTpl.recommendedDimensions])
+      );
       const now = new Date().toISOString();
       const draft: PosterDesign = {
         id: createId('design'),
@@ -275,8 +279,9 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
 
       const firstTemplate = selectedTemplates[0];
-      const dimensions = structuredClone(
-        DIMENSION_PRESETS[firstTemplate.recommendedDimensions]
+      const dimensions = normalizePosterDimensionsForCategory(
+        firstTemplate.category,
+        structuredClone(DIMENSION_PRESETS[firstTemplate.recommendedDimensions])
       );
       const now = new Date().toISOString();
       const draft: PosterDesign = {
@@ -319,7 +324,10 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         templates.find((t) => t.category === category && t.isApproved) ||
         templates[0];
 
-      const dimensions = structuredClone(DIMENSION_PRESETS[chosenTpl.recommendedDimensions]);
+      const dimensions = normalizePosterDimensionsForCategory(
+        category,
+        structuredClone(DIMENSION_PRESETS[chosenTpl.recommendedDimensions])
+      );
       const now = new Date().toISOString();
       const draft: PosterDesign = {
         id: createId('design'),
@@ -348,6 +356,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const openDesignInStudio = useCallback((design: PosterDesign) => {
     setActiveStudioTemplateIds([]);
     const copy = structuredClone(design);
+    copy.dimensions = normalizePosterDimensionsForCategory(copy.category, copy.dimensions);
     copy.editorConfig = getPosterEditorConfigForFormat(
       copy.category,
       copy.dimensions,

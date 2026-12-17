@@ -213,6 +213,16 @@ export function getPosterEditorConfigForFormat(
     : config;
 }
 
+export function normalizePosterDimensionsForCategory(
+  category: PosterCategory,
+  _dimensions: PosterDimensions
+): PosterDimensions {
+  if (category !== 'sabbath_programme') return dimensions;
+  return {
+    ...DIMENSION_PRESETS.tiktok_live,
+  };
+}
+
 export function createId(prefix = 'id'): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 9)}_${Date.now().toString(36)}`;
 }

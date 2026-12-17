@@ -23,6 +23,7 @@ import {
   createId,
   DIMENSION_PRESETS,
   getPosterEditorConfigForFormat,
+  normalizePosterDimensionsForCategory,
   POSTER_CATEGORIES,
 } from '../../data/constants';
 import { getInitialFormData } from '../../data/sampleData';
@@ -273,6 +274,10 @@ export const PosterStudio: React.FC = () => {
     batchExportReadyRef.current = null;
   }, [batchExportTemplateId, draft?.formData]);
 
+  const normalizedDraftDimensions = draft
+    ? normalizePosterDimensionsForCategory(draft.category, draft.dimensions)
+    : null;
+
   const autoLayout = useMemo(() => {
     if (!draft) {
       return {
@@ -288,7 +293,7 @@ export const PosterStudio: React.FC = () => {
     return runAutoLayoutEngine(
       draft.category,
       draft.formData,
-      draft.dimensions,
+      normalizePosterDimensionsForCategory(draft.category, draft.dimensions),
       draft.templateId
     );
   }, [draft]);
@@ -308,10 +313,13 @@ export const PosterStudio: React.FC = () => {
   }, [draft]);
 
   if (!draft) return null;
+  const canvasDimensions =
+    normalizedDraftDimensions ??
+    normalizePosterDimensionsForCategory(draft.category, draft.dimensions);
 
   const currentEditorConfig: PosterEditorConfig = getPosterEditorConfigForFormat(
     draft.category,
-    draft.dimensions,
+    canvasDimensions,
     isBatchMode && selectedBatchPalette
       ? {
           ...draft.editorConfig,
@@ -791,10 +799,10 @@ export const PosterStudio: React.FC = () => {
   const effectiveHeight =
     currentEditorConfig.autoResizePage !== false && measuredPosterHeight
       ? measuredPosterHeight
-      : draft.dimensions.height;
+      : canvasDimensions.height;
 
   const effectiveDimensions = {
-    ...draft.dimensions,
+    ...canvasDimensions,
     height: effectiveHeight,
   };
 
@@ -1267,7 +1275,7 @@ export const PosterStudio: React.FC = () => {
               <EditorControls
                 templateId={draft.templateId}
                 onTemplateChange={handleTemplateSwitch}
-                dimensions={draft.dimensions}
+                dimensions={canvasDimensions}
                 onDimensionsChange={(dim) =>
                   pushSnapshotAndUpdate((prev) => ({
                     ...prev,
@@ -1425,7 +1433,7 @@ export const PosterStudio: React.FC = () => {
               <div
                 ref={livePosterInnerRef}
                 style={{
-                  width: draft.dimensions.width,
+                  width: canvasDimensions.width,
                   transform: `scale(${scale})`,
                   transformOrigin: 'top left',
                 }}
@@ -1433,7 +1441,7 @@ export const PosterStudio: React.FC = () => {
                 <PosterRenderer
                   category={draft.category}
                   layoutVariant={currentTemplate.layoutVariant}
-                  dimensions={draft.dimensions}
+                  dimensions={canvasDimensions}
                   formData={draft.formData}
                   editorConfig={currentEditorConfig}
                   autoLayout={autoLayout}
