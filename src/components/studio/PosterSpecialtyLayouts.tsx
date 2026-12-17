@@ -136,43 +136,45 @@ export const SabbathProgrammeRedesignLayout: React.FC<SpecialtyLayoutProps> = ({
       }}
       className="relative overflow-hidden flex flex-col gap-3 select-none"
     >
-      <div className="absolute inset-x-0 top-0 h-[470px]" style={{ background: palette.bannerGradient, opacity: 0.96 }} />
+      <div className="relative z-[9] -mx-[34px] -mt-[34px] overflow-hidden">
+        <div className="px-[34px] pt-[34px] pb-5" style={{ background: palette.bannerGradient }}>
+          <header className="relative z-10 flex items-start justify-between gap-4 text-white">
+            <div className="min-w-0 flex-1">
+              {c.superTitle && (
+                <p style={{ fontSize: px(15, 11), color: accent }} className="font-black uppercase tracking-[0.28em]">
+                  {c.superTitle}
+                </p>
+              )}
+              <h1
+                style={{
+                  fontFamily: getFontFamilyCss(editorConfig.fontFamily),
+                  fontSize: px(58, 32),
+                  ...getHeadlineStyleProps(editorConfig),
+                }}
+                className="mt-2 font-black uppercase leading-[0.94]"
+              >
+                {c.title || 'Sabbath Programme'}
+              </h1>
+              {c.subtitle && (
+                <p style={{ fontSize: px(20, 14), color: '#F8FAFC' }} className="mt-3 font-semibold leading-snug">
+                  {c.subtitle}
+                </p>
+              )}
+            </div>
+            {editorConfig.logoPlacement !== 'bottom-center' && (
+              <PosterLogoSlot
+                logoSrc={logoSrc}
+                churchName={churchName}
+                config={editorConfig}
+                baseSize={112}
+                onLogoOffsetChange={onLogoOffsetChange}
+              />
+            )}
+          </header>
+        </div>
+      </div>
       <SabbathFloralSprig side="left" accent={accent} />
       <SabbathFloralSprig side="right" accent={accent} />
-
-      <header className="relative z-10 flex items-start justify-between gap-4 pt-2 text-white">
-        <div className="min-w-0 flex-1">
-          {c.superTitle && (
-            <p style={{ fontSize: px(15, 11), color: accent }} className="font-black uppercase tracking-[0.28em]">
-              {c.superTitle}
-            </p>
-          )}
-          <h1
-            style={{
-              fontFamily: getFontFamilyCss(editorConfig.fontFamily),
-              fontSize: px(58, 32),
-              ...getHeadlineStyleProps(editorConfig),
-            }}
-            className="mt-2 font-black uppercase leading-[0.94]"
-          >
-            {c.title || 'Sabbath Programme'}
-          </h1>
-          {c.subtitle && (
-            <p style={{ fontSize: px(20, 14), color: '#F8FAFC' }} className="mt-3 font-semibold leading-snug">
-              {c.subtitle}
-            </p>
-          )}
-        </div>
-        {editorConfig.logoPlacement !== 'bottom-center' && (
-          <PosterLogoSlot
-            logoSrc={logoSrc}
-            churchName={churchName}
-            config={editorConfig}
-            baseSize={112}
-            onLogoOffsetChange={onLogoOffsetChange}
-          />
-        )}
-      </header>
 
       <section className="relative z-10 grid grid-cols-[1fr_112px] gap-3">
         <div className="rounded-[24px] border bg-white/95 px-5 py-4 text-[#06133D] shadow-xl" style={{ borderColor: `${accent}88` }}>
