@@ -485,6 +485,7 @@ export type BackgroundStyleOption =
   | 'custom-image';
 
 export type ImageFrameShape =
+  | 'free'
   | 'circle'
   | 'portrait'
   | 'rounded'
@@ -506,6 +507,12 @@ export interface ImageFraming {
   offsetY: number;
   shape: ImageFrameShape;
   frameScale?: number;
+  widthScale?: number;
+  heightScale?: number;
+  frameX?: number;
+  frameY?: number;
+  unclipped?: boolean;
+  stretchImage?: boolean;
   adaptiveSize?: boolean;
   borderStyle?: ImageFrameBorderStyle;
 }

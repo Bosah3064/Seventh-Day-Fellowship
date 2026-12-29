@@ -125,46 +125,60 @@ const CrossoverFlameLogo: React.FC<{ size: number; color?: string }> = ({
   <svg
     width={size}
     height={size}
-    viewBox="0 0 120 120"
+    viewBox="0 0 120 108"
     fill="none"
     aria-hidden="true"
-    className="shrink-0 drop-shadow-[0_4px_14px_rgba(0,0,0,0.45)]"
+    className="shrink-0 drop-shadow-[0_4px_14px_rgba(0,0,0,0.48)]"
   >
-    {/* Outer flame arcs echoing Adventist crest silhouette */}
+    {/* Crisp official-style open Bible + sweeping 3-tongue flame with clean negative-space cross */}
+    {/* Open Bible foundation - left curved double pages */}
     <path
-      d="M58 10C48 22 44 37 52 50C56 56 60 61 62 68C68 58 76 47 74 32C72 22 65 15 58 10Z"
+      d="M6 94C18 76 38 71 57 82L57 90C39 80 21 84 6 101V94Z"
       fill={color}
     />
     <path
-      d="M39 30C33 41 34 55 42 64C46 68 51 72 56 75C50 64 47 52 49 41C47 36 43 32 39 30Z"
+      d="M14 82C26 67 43 64 58 75L58 80C44 70 28 73 14 87V82Z"
+      fill={color}
+    />
+    {/* Open Bible foundation - right curved double pages */}
+    <path
+      d="M114 94C102 76 82 71 63 82L63 90C81 80 99 84 114 101V94Z"
       fill={color}
     />
     <path
-      d="M84 30C78 39 76 52 74 62C71 67 68 72 64 76C73 72 82 65 86 55C90 45 89 36 84 30Z"
+      d="M106 82C94 67 77 64 62 75L62 80C76 70 92 73 106 87V82Z"
       fill={color}
     />
-    {/* Open Bible curved wings */}
+    {/* Center subtle spine bar anchoring the open Bible */}
     <path
-      d="M14 96C26 78 44 74 58 84L58 93C44 83 28 86 14 102V96Z"
+      d="M57.5 76C58.8 75 61.2 75 62.5 76L62.5 92C61.2 90.8 58.8 90.8 57.5 92Z"
       fill={color}
     />
+    {/* Left sweeping tongue curving inward-right */}
     <path
-      d="M106 96C94 78 76 74 62 84L62 93C76 83 92 86 106 102V96Z"
+      d="M55 69C44 63 36 53 38 39C39.5 29 46 21 56 15C50 24 47 32 48 42C49 51 53 60 55 69Z"
       fill={color}
     />
+    {/* Upper-center main tall curling flame tongue */}
     <path
-      d="M22 84C35 72 48 70 59 79V84C48 75 35 77 22 89V84Z"
+      d="M62 3C55 15 49 26 51 39C52.5 47 56.5 53 58 58C59.5 52 60.5 44 59 35C57.5 25 60 15 67 6C65.5 4.8 63.8 3.8 62 3Z"
       fill={color}
-      fillOpacity="0.92"
     />
+    {/* Right-upper flowing outer tongue */}
     <path
-      d="M98 84C85 72 72 70 61 79V84C72 75 85 77 98 89V84Z"
+      d="M78 14C71 23 66 34 65 46C64.5 54 62.5 62 61 68C69 60 76 50 77 38C78 29 77 21 78 14Z"
       fill={color}
-      fillOpacity="0.92"
     />
-    {/* Center subtle cross highlight */}
-    <rect x="57.5" y="42" width="5" height="33" rx="1.5" fill="rgba(0,0,0,0.22)" />
-    <rect x="46" y="53" width="28" height="4.5" rx="1.5" fill="rgba(0,0,0,0.22)" />
+    {/* Outer right delicate curved flame plume */}
+    <path
+      d="M89 29C84 37 80 46 77 55C74 62 69 68 65 72C75 67 84 58 88 47C90.5 40 90.5 34 89 29Z"
+      fill={color}
+    />
+    {/* Inner left delicate base ribbon separating clean cross beam */}
+    <path
+      d="M28 47C29.5 57 36 65 49 71C42 64 38 56 37 46C36.5 41 37 36 39 32C32 36 27.5 41 28 47Z"
+      fill={color}
+    />
   </svg>
 );
 
@@ -201,6 +215,30 @@ const VenueIcon: React.FC<{ type?: 'tiktok' | 'video' | 'pin' | 'none'; size?: n
   }
   return <BrandTikTokIcon size={size} badge={false} />;
 };
+
+const UsFlagIcon: React.FC<{ width?: number; height?: number }> = ({
+  width = 30,
+  height = 20,
+}) => (
+  <svg
+    width={width}
+    height={height}
+    viewBox="0 0 38 24"
+    aria-hidden="true"
+    className="inline-block shrink-0 rounded-[3px] shadow-sm ring-1 ring-white/40"
+  >
+    <rect width="38" height="24" fill="#FFFFFF" />
+    {[0, 4, 8, 12, 16, 20].map((y) => (
+      <rect key={y} y={y} width="38" height="2" fill="#B22234" />
+    ))}
+    <rect width="16" height="14" fill="#3C3B6E" />
+    {[3, 6, 9, 12].map((x) =>
+      [3, 7, 11].map((y) => (
+        <circle key={`${x}-${y}`} cx={x} cy={y} r="0.85" fill="#FFFFFF" />
+      ))
+    )}
+  </svg>
+);
 
 function splitChurchLines(name: string): string[] {
   const clean = (name || 'Seventhday Fellowship Church').trim();
@@ -240,9 +278,22 @@ const CrossoverBrandLockup: React.FC<{
   const lines = splitChurchLines(churchLabel);
   const scale = editorConfig.logoScale || 1;
   const useVector = editorConfig.logoUseVector !== false;
-  const logoSize = Math.round((layout === 'horizontal' ? 118 : 108) * scale);
+  const logoColor =
+    editorConfig.logoColorMode === 'custom' && editorConfig.logoTintColor
+      ? editorConfig.logoTintColor
+      : '#FFFFFF';
+  const logoSize = Math.round((layout === 'horizontal' ? 126 : 114) * scale);
   const ox = editorConfig.logoOffsetX ?? 0;
   const oy = editorConfig.logoOffsetY ?? 0;
+  const imgRadius =
+    editorConfig.logoShape === 'circle'
+      ? 'rounded-full'
+      : editorConfig.logoShape === 'square'
+      ? 'rounded-lg'
+      : 'rounded-2xl';
+  const imgCls = editorConfig.logoTransparentBg
+    ? 'object-contain drop-shadow-[0_4px_14px_rgba(0,0,0,0.5)]'
+    : `${imgRadius} bg-white/95 object-contain p-1.5 shadow-xl`;
 
   return (
     <DraggablePosterBlock
@@ -255,13 +306,13 @@ const CrossoverBrandLockup: React.FC<{
       {layout === 'horizontal' ? (
         <div className="flex items-center gap-4">
           {useVector ? (
-            <CrossoverFlameLogo size={logoSize} color="#FFFFFF" />
+            <CrossoverFlameLogo size={logoSize} color={logoColor} />
           ) : (
             <img
               src={logoSrc}
               alt={churchLabel}
               style={{ width: logoSize, height: logoSize }}
-              className="rounded-2xl bg-white/95 object-contain p-1.5 shadow-xl"
+              className={imgCls}
             />
           )}
           <div className="h-24 w-[4px] rounded-full bg-white/90 shadow-lg" />
@@ -283,13 +334,13 @@ const CrossoverBrandLockup: React.FC<{
       ) : (
         <div className="flex flex-col items-center text-center">
           {useVector ? (
-            <CrossoverFlameLogo size={logoSize} color="#FFFFFF" />
+            <CrossoverFlameLogo size={logoSize} color={logoColor} />
           ) : (
             <img
               src={logoSrc}
               alt={churchLabel}
               style={{ width: logoSize, height: logoSize }}
-              className="rounded-2xl bg-white/95 object-contain p-1.5 shadow-xl"
+              className={imgCls}
             />
           )}
           <div className="mt-1.5 flex flex-col leading-[1.05]">
@@ -493,11 +544,15 @@ export const CrossoverNightServiceLayout: React.FC<CrossoverLayoutProps> = ({
 
   const photoFraming: ImageFraming = {
     ...editorConfig.speakerFraming,
-    shape: editorConfig.speakerFraming.shape || 'portrait',
+    shape:
+      !editorConfig.speakerFraming.shape || editorConfig.speakerFraming.shape === 'portrait'
+        ? 'free'
+        : editorConfig.speakerFraming.shape,
     borderStyle: editorConfig.speakerFraming.borderStyle || 'seamless-cutout',
+    unclipped: editorConfig.speakerFraming.unclipped ?? true,
   };
   const speakerSize = computeAdaptivePhotoSize(
-    540,
+    590,
     photoFraming,
     autoLayout,
     dimensions
@@ -511,7 +566,10 @@ export const CrossoverNightServiceLayout: React.FC<CrossoverLayoutProps> = ({
   const footerLine2 =
     footerLine.length > 34 ? footerWords.slice(mid).join(' ') : '';
 
-  const textScale = Math.max(0.78, Math.min(1.22, editorConfig.fontSizeScale || 1));
+  const aspect = dimensions.height / Math.max(1, dimensions.width);
+  const isCompact = aspect <= 1.42; // 4:5 or square
+  const textScale =
+    Math.max(0.76, Math.min(1.22, editorConfig.fontSizeScale || 1)) * (isCompact ? 0.84 : 1);
 
   return (
     <div
@@ -521,7 +579,9 @@ export const CrossoverNightServiceLayout: React.FC<CrossoverLayoutProps> = ({
         height: editorConfig.autoResizePage === false ? dimensions.height : 'auto',
         ...getBackgroundCss(editorConfig),
       }}
-      className="relative isolate flex flex-col justify-between overflow-hidden px-11 pt-12 pb-10 text-white select-none"
+      className={`relative isolate flex flex-col justify-between overflow-hidden px-11 ${
+        isCompact ? 'pt-7 pb-6' : 'pt-12 pb-10'
+      } text-white select-none`}
     >
       {/* Dramatic smoky fiery left/bottom glow overlays */}
       <div
@@ -529,7 +589,7 @@ export const CrossoverNightServiceLayout: React.FC<CrossoverLayoutProps> = ({
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse at 0% 55%, rgba(255,140,0,0.34) 0%, transparent 45%), radial-gradient(ellipse at 50% 100%, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.55) 28%, transparent 56%)',
+            'radial-gradient(ellipse at 0% 48%, rgba(255,140,0,0.34) 0%, transparent 45%)',
         }}
       />
 
@@ -563,13 +623,13 @@ export const CrossoverNightServiceLayout: React.FC<CrossoverLayoutProps> = ({
 
       {/* Golden Roman-numeral clock dial on top right */}
       {showClock && (
-        <div className="pointer-events-none absolute -right-24 -top-20 h-[620px] w-[620px]">
-          <CrossoverClockDial accent={accent} opacity={0.82} className="h-full w-full" />
+        <div className="pointer-events-none absolute -right-24 -top-20 h-[640px] w-[640px]">
+          <CrossoverClockDial accent={accent} opacity={0.85} className="h-full w-full" />
         </div>
       )}
 
       {/* TOP: Logo Lockup */}
-      <div className="relative z-20 flex items-start justify-between">
+      <div className="relative z-25 flex items-start justify-between">
         <CrossoverBrandLockup
           logoSrc={logoSrc}
           churchLabel={churchLabel}
@@ -580,10 +640,14 @@ export const CrossoverNightServiceLayout: React.FC<CrossoverLayoutProps> = ({
       </div>
 
       {/* MIDDLE: Left Stacked Metallic Gold Title + Right Cutout Speaker Portrait */}
-      <div className="relative z-10 my-auto flex flex-1 items-center py-6">
-        {/* Speaker Cutout positioned right-side bleeding behind bottom bar */}
+      <div
+        className={`relative z-10 flex flex-1 items-start pb-6 ${
+          isCompact ? 'mt-5 pt-2' : 'mt-14 pt-4'
+        }`}
+      >
+        {/* Speaker Cutout positioned right-side bleeding cleanly behind bottom dark fade & bars */}
         {editorConfig.visibleSections.speaker !== false && (
-          <div className="pointer-events-auto absolute -right-14 bottom-[-110px] z-10 flex flex-col items-end">
+          <div className="pointer-events-auto absolute -right-10 -bottom-8 z-10 flex flex-col items-end">
             <FramedSpeakerPhoto
               src={raw?.speakerPhoto || c.speakerPhoto}
               alt={raw?.imageName || raw?.featuredSpeaker || c.speakerName || 'Guest Speaker'}
@@ -606,7 +670,7 @@ export const CrossoverNightServiceLayout: React.FC<CrossoverLayoutProps> = ({
             raw?.imageName ||
             raw?.imageRoleLabel ||
             raw?.featuredSpeaker) && (
-            <div className="pointer-events-none absolute right-2 bottom-3 z-30 flex justify-end">
+            <div className="pointer-events-none absolute right-2 bottom-4 z-30 flex justify-end">
               <CrossoverPhotoNameplate
                 name={raw?.imageName || raw?.featuredSpeaker}
                 role={raw?.imageRoleLabel}
@@ -623,7 +687,7 @@ export const CrossoverNightServiceLayout: React.FC<CrossoverLayoutProps> = ({
         <DraggablePosterBlock
           blockId="crossover-headline"
           label="Drag headline block to reposition"
-          className="relative z-20 w-[64%] text-left"
+          className="relative z-25 w-[64%] text-left"
         >
           {eyebrow && (
             <p
@@ -750,8 +814,18 @@ export const CrossoverNightServiceLayout: React.FC<CrossoverLayoutProps> = ({
         </div>
       )}
 
+      {/* Dark fade scrim behind bottom bars so portrait blends seamlessly behind Date/Time & Venue */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[480px]"
+        style={{
+          background:
+            'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.68) 28%, rgba(0,0,0,0.96) 56%, rgba(0,0,0,1) 100%)',
+        }}
+      />
+
       {/* BOTTOM: Dual Stacked Date/Time & Venue Pill Bars */}
-      <div className="relative z-20 space-y-4">
+      <div className="relative z-30 space-y-4">
         <DraggablePosterBlock blockId="crossover-datetime" label="Drag date & time bar to reposition">
           <div
             className="grid grid-cols-12 items-stretch overflow-hidden rounded-[26px] border-[3px] shadow-[0_18px_42px_rgba(0,0,0,0.75)]"
@@ -921,17 +995,24 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
 
   const photoFraming: ImageFraming = {
     ...editorConfig.speakerFraming,
-    shape: editorConfig.speakerFraming.shape || 'portrait',
+    shape:
+      !editorConfig.speakerFraming.shape || editorConfig.speakerFraming.shape === 'portrait'
+        ? 'free'
+        : editorConfig.speakerFraming.shape,
     borderStyle: editorConfig.speakerFraming.borderStyle || 'seamless-cutout',
+    unclipped: editorConfig.speakerFraming.unclipped ?? true,
   };
   const speakerSize = computeAdaptivePhotoSize(
-    520,
+    560,
     photoFraming,
     autoLayout,
     dimensions
   );
 
-  const textScale = Math.max(0.78, Math.min(1.22, editorConfig.fontSizeScale || 1));
+  const aspect = dimensions.height / Math.max(1, dimensions.width);
+  const isTall = aspect >= 1.55; // 9:16 vertical TikTok/WhatsApp format
+  const textScale =
+    Math.max(0.78, Math.min(1.22, editorConfig.fontSizeScale || 1)) * (isTall ? 1.06 : 0.96);
 
   return (
     <div
@@ -945,16 +1026,28 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
     >
       {/* Top-right golden Roman numeral clock dial */}
       {showClock && (
-        <div className="pointer-events-none absolute -right-28 -top-24 h-[590px] w-[590px]">
+        <div
+          className={`pointer-events-none absolute -right-28 -top-24 ${
+            isTall ? 'h-[660px] w-[660px]' : 'h-[580px] w-[580px]'
+          }`}
+        >
           <CrossoverClockDial accent={accent} opacity={0.86} className="h-full w-full" />
         </div>
       )}
 
       {/* UPPER HERO REGION: Left Speaker Cutout + Right Brand/Speaker/Headline */}
-      <div className="relative z-10 flex flex-1 items-start px-9 pt-7">
-        {/* Left Speaker Portrait */}
+      <div
+        className={`relative z-10 flex flex-1 items-start px-9 ${
+          isTall ? 'pt-12 pb-16' : 'pt-5 pb-6'
+        }`}
+      >
+        {/* Left Speaker Portrait — drops behind curved white & gold wave so NO floating gap appears */}
         {editorConfig.visibleSections.speaker !== false && (
-          <div className="pointer-events-auto absolute -left-8 top-4 z-10">
+          <div
+            className={`pointer-events-auto absolute -left-6 z-10 ${
+              isTall ? '-bottom-36' : '-bottom-24'
+            }`}
+          >
             <FramedSpeakerPhoto
               src={raw?.speakerPhoto || c.speakerPhoto}
               alt={raw?.imageName || speakerName}
@@ -974,7 +1067,7 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
         {/* Optional Nameplate & "I WILL BE ATTENDING" badge directly on the left portrait image */}
         {raw?.showPhotoNameplate !== false &&
           (raw?.showAttendingBadge || raw?.imageName || raw?.imageRoleLabel) && (
-            <div className="pointer-events-none absolute left-4 bottom-2 z-30 flex justify-start">
+            <div className="pointer-events-none absolute left-4 bottom-8 z-30 flex justify-start">
               <CrossoverPhotoNameplate
                 name={raw?.imageName}
                 role={raw?.imageRoleLabel}
@@ -999,13 +1092,13 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
           <DraggablePosterBlock
             blockId="crossover-speaker-info"
             label="Drag speaker name & badge to reposition"
-            className="mt-4 w-full"
+            className="mt-2.5 w-full"
           >
             {eyebrow && (
               <p
                 style={{
                   fontFamily: '"Yellowtail", "Cormorant Garamond", cursive',
-                  fontSize: Math.round(58 * textScale),
+                  fontSize: Math.round(52 * textScale),
                   color: accent,
                   textShadow: '0 4px 12px rgba(0,0,0,0.75)',
                 }}
@@ -1017,20 +1110,20 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
             <p
               style={{
                 fontFamily: '"Montserrat", "Plus Jakarta Sans", sans-serif',
-                fontSize: Math.round(50 * textScale),
+                fontSize: Math.round(46 * textScale),
                 textShadow: '0 4px 14px rgba(0,0,0,0.78)',
               }}
-              className="mt-0.5 font-extrabold leading-[1.06] text-white"
+              className="mt-0.5 font-extrabold leading-[1.04] text-white"
             >
               {speakerName}
             </p>
             {speakerSubtitle && (
               <span
-                className="mt-2 inline-block rounded-full px-5 py-1.5 font-extrabold shadow-lg"
+                className="mt-1.5 inline-block rounded-full px-5 py-1 font-extrabold shadow-lg"
                 style={{
                   backgroundColor: accent,
                   color: '#052E16',
-                  fontSize: Math.round(23 * textScale),
+                  fontSize: Math.round(21 * textScale),
                 }}
               >
                 {speakerSubtitle}
@@ -1038,7 +1131,7 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
             )}
           </DraggablePosterBlock>
 
-          <GoldFlareLine className="my-5 w-[96%]" />
+          <GoldFlareLine className="my-3.5 w-[96%]" />
 
           {/* 3D Extruded "Crossing over with God" Headline */}
           <DraggablePosterBlock
@@ -1049,7 +1142,7 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
             <h1
               style={{
                 fontFamily: '"Playfair Display", "Cinzel", Georgia, serif',
-                fontSize: Math.round(108 * textScale),
+                fontSize: Math.round(102 * textScale),
                 backgroundImage: 'linear-gradient(180deg, #FFF7B2 0%, #FACC15 55%, #CA8A04 100%)',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
@@ -1065,7 +1158,7 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
               <span
                 style={{
                   fontFamily: '"Playfair Display", "Cinzel", Georgia, serif',
-                  fontSize: Math.round(98 * textScale),
+                  fontSize: Math.round(92 * textScale),
                   backgroundImage: 'linear-gradient(180deg, #FFF7B2 0%, #FACC15 55%, #CA8A04 100%)',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
@@ -1080,7 +1173,7 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
                 <span
                   style={{
                     fontFamily: '"Yellowtail", "Cormorant Garamond", cursive',
-                    fontSize: Math.round(80 * textScale),
+                    fontSize: Math.round(74 * textScale),
                     textShadow: '0 6px 14px rgba(0,0,0,0.82)',
                   }}
                   className="text-white"
@@ -1093,7 +1186,7 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
             <div
               style={{
                 fontFamily: '"Archivo Black", "Playfair Display", serif',
-                fontSize: Math.round(154 * textScale),
+                fontSize: Math.round(142 * textScale),
                 textShadow: '0 8px 0 rgba(0,0,0,0.45), 0 18px 26px rgba(0,0,0,0.75)',
                 letterSpacing: '-0.02em',
               }}
@@ -1104,7 +1197,7 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
 
             {/* Rough Yellow Brush Stroke Verse Banner */}
             {verseText && (
-              <div className="relative mx-auto mt-5 inline-flex items-center justify-center px-10 py-2.5">
+              <div className="relative mx-auto mt-3.5 inline-flex items-center justify-center px-9 py-2">
                 <svg
                   viewBox="0 0 460 72"
                   preserveAspectRatio="none"
@@ -1119,7 +1212,7 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
                 <span
                   style={{
                     fontFamily: '"Montserrat", "Plus Jakarta Sans", sans-serif',
-                    fontSize: Math.round(42 * textScale),
+                    fontSize: Math.round(38 * textScale),
                     color: '#062012',
                   }}
                   className="relative z-10 font-black italic tracking-tight"
@@ -1133,7 +1226,7 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
       </div>
 
       {/* CURVED WHITE & GOLD SWEEPING WAVE RIBBON */}
-      <div className="relative z-20 -mt-12 h-[108px] w-full">
+      <div className="relative z-20 -mt-14 h-[90px] w-full">
         <svg viewBox="0 0 1080 140" preserveAspectRatio="none" className="h-full w-full">
           {/* Dark bottom base matching theme */}
           <path
@@ -1153,9 +1246,11 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
         </svg>
       </div>
 
-      {/* LOWER INFO PANEL */}
+      {/* LOWER INFO PANEL — compact vertical rhythm for 4:5, airy spacing for 9:16 */}
       <div
-        className="relative z-20 flex flex-col gap-4 px-9 pt-2 pb-8"
+        className={`relative z-20 flex flex-col px-9 ${
+          isTall ? 'gap-5 pt-4 pb-12' : 'gap-2.5 pt-1 pb-6'
+        }`}
         style={{
           background: `linear-gradient(180deg, ${pal.primaryDeep} 0%, ${pal.primaryMid} 52%, ${pal.primaryDeep} 100%)`,
         }}
@@ -1164,22 +1259,22 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
         <DraggablePosterBlock blockId="crossover-god-datetime" label="Drag date & time row to reposition">
           <div className="grid grid-cols-12 items-center gap-3">
             {/* Left Date */}
-            <div className="col-span-6 flex items-center gap-4">
+            <div className="col-span-6 flex items-center gap-3.5">
               <Calendar
-                className="h-20 w-20 shrink-0 drop-shadow"
+                className="h-16 w-16 shrink-0 drop-shadow"
                 style={{ color: accent }}
                 strokeWidth={2.2}
               />
               <div className="text-left leading-[1.06]">
                 <p
-                  style={{ fontSize: Math.round(44 * textScale) }}
+                  style={{ fontSize: Math.round(40 * textScale) }}
                   className="font-extrabold text-white"
                 >
                   {dateParts.line1}
                 </p>
                 {dateParts.line2 && (
                   <p
-                    style={{ color: accent, fontSize: Math.round(44 * textScale) }}
+                    style={{ color: accent, fontSize: Math.round(40 * textScale) }}
                     className="font-black"
                   >
                     {dateParts.line2}
@@ -1190,30 +1285,30 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
 
             {/* Vertical Divider */}
             <div className="col-span-1 flex justify-center">
-              <span className="h-28 w-[3px] rounded-full bg-white/85" />
+              <span className="h-24 w-[3px] rounded-full bg-white/85" />
             </div>
 
             {/* Right TikTok + Red Pill Time */}
-            <div className="col-span-5 flex flex-col items-center gap-2">
-              <div className="flex items-center gap-3">
-                <VenueIcon type={venueIconType} size={58} />
+            <div className="col-span-5 flex flex-col items-center gap-1.5">
+              <div className="flex items-center gap-2.5">
+                <VenueIcon type={venueIconType} size={50} />
                 <span
-                  style={{ fontSize: Math.round(54 * textScale) }}
+                  style={{ fontSize: Math.round(48 * textScale) }}
                   className="font-black tracking-tight text-white"
                 >
                   {venueText}
                 </span>
               </div>
-              <div className="w-full rounded-[22px] bg-[#D91C1C] px-4 py-2 text-center shadow-[0_8px_20px_rgba(217,28,28,0.45)]">
+              <div className="w-full rounded-[20px] bg-[#D91C1C] px-4 py-1.5 text-center shadow-[0_8px_20px_rgba(217,28,28,0.45)]">
                 <p
-                  style={{ fontSize: Math.round(31 * textScale) }}
+                  style={{ fontSize: Math.round(28 * textScale) }}
                   className="font-black leading-tight text-white"
                 >
                   {timeText}
                 </p>
                 {timeZoneBadge && (
                   <p
-                    style={{ fontSize: Math.round(22 * textScale) }}
+                    style={{ fontSize: Math.round(20 * textScale) }}
                     className="font-extrabold leading-tight text-white/95"
                   >
                     {timeZoneBadge}
@@ -1231,7 +1326,7 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
         {showTimezones && tzRows.length > 0 && (
           <DraggablePosterBlock blockId="crossover-timezones" label="Drag timezone box to reposition">
             <div
-              className="grid grid-cols-12 items-stretch rounded-[28px] border-[3px] px-5 py-3.5 shadow-xl"
+              className="grid grid-cols-12 items-stretch rounded-[24px] border-[3px] px-4 py-2.5 shadow-xl"
               style={{
                 borderColor: accent,
                 backgroundColor: 'rgba(0, 0, 0, 0.34)',
@@ -1240,22 +1335,24 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
               {/* Left Sermon Time section */}
               <div className="col-span-8 pr-4">
                 <p
-                  style={{ fontSize: Math.round(26 * textScale) }}
-                  className="mb-2 text-center font-extrabold tracking-wide text-white"
+                  style={{ fontSize: Math.round(23 * textScale) }}
+                  className="mb-1.5 flex items-center justify-center gap-2 text-center font-extrabold tracking-wide text-white"
                 >
-                  🇺🇸 {tzLeftTitle} 🇺🇸
+                  <UsFlagIcon width={28} height={18} />
+                  <span>{tzLeftTitle}</span>
+                  <UsFlagIcon width={28} height={18} />
                 </p>
                 <div className="grid grid-cols-2 divide-x divide-white/60">
                   {tzLeft.map((item) => (
                     <div key={item.id} className="px-2 text-center leading-tight">
                       <p
-                        style={{ fontSize: Math.round(20 * textScale) }}
+                        style={{ fontSize: Math.round(18 * textScale) }}
                         className="font-bold text-white/95"
                       >
                         {item.label}
                       </p>
                       <p
-                        style={{ color: accent, fontSize: Math.round(29 * textScale) }}
+                        style={{ color: accent, fontSize: Math.round(27 * textScale) }}
                         className="mt-0.5 font-black"
                       >
                         {item.value}
@@ -1271,15 +1368,17 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
                 style={{ borderColor: accent }}
               >
                 <p
-                  style={{ fontSize: Math.round(26 * textScale) }}
-                  className="mb-1.5 font-extrabold tracking-wide text-white"
+                  style={{ fontSize: Math.round(23 * textScale) }}
+                  className="mb-1 flex items-center justify-center gap-2 font-extrabold tracking-wide text-white"
                 >
-                  🇺🇸 {tzRightTitle} 🇺🇸
+                  <UsFlagIcon width={28} height={18} />
+                  <span>{tzRightTitle}</span>
+                  <UsFlagIcon width={28} height={18} />
                 </p>
                 {tzRight.map((item) => (
                   <p
                     key={item.id}
-                    style={{ fontSize: Math.round(26 * textScale) }}
+                    style={{ fontSize: Math.round(23 * textScale) }}
                     className="font-black leading-snug"
                   >
                     <span className="text-white">{item.label} </span>
@@ -1303,12 +1402,12 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
         {/* Row 3: Centered Venue Pill */}
         <DraggablePosterBlock blockId="crossover-god-venue" label="Drag venue pill to reposition" className="mx-auto">
           <div
-            className="inline-flex items-center justify-center gap-4 rounded-full border-[3px] bg-black/75 px-12 py-2.5 shadow-2xl"
+            className="inline-flex items-center justify-center gap-3.5 rounded-full border-[3px] bg-black/75 px-10 py-1.5 shadow-2xl"
             style={{ borderColor: accent }}
           >
-            <Video className="h-10 w-10 text-white" fill="currentColor" />
+            <Video className="h-8 w-8 text-white" fill="currentColor" />
             <span
-              style={{ fontSize: Math.round(42 * textScale) }}
+              style={{ fontSize: Math.round(36 * textScale) }}
               className="font-black italic text-white"
             >
               Venue:{' '}
@@ -1319,19 +1418,19 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
 
         {/* Bottom glowing footer */}
         {footerLine && (
-          <div className="relative z-10 flex items-center justify-center gap-4 pt-1">
-            <span className="h-[3px] w-14 rounded-full bg-white/85" />
+          <div className="relative z-10 flex items-center justify-center gap-4 pt-0.5">
+            <span className="h-[3px] w-12 rounded-full bg-white/85" />
             <p
               style={{
                 fontFamily: '"Montserrat", "Plus Jakarta Sans", sans-serif',
-                fontSize: Math.round(26 * textScale),
+                fontSize: Math.round(22 * textScale),
                 letterSpacing: '0.16em',
               }}
               className="text-center font-extrabold italic uppercase text-white drop-shadow"
             >
               {footerLine}
             </p>
-            <span className="h-[3px] w-14 rounded-full bg-white/85" />
+            <span className="h-[3px] w-12 rounded-full bg-white/85" />
           </div>
         )}
       </div>

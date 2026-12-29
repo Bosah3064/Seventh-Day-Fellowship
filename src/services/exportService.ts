@@ -314,6 +314,8 @@ async function captureElementWithFallback(
   clone.style.transformOrigin = 'top left';
   clone.style.width = `${width}px`;
   clone.style.height = `${height}px`;
+  // Strip interactive editor-only handles, outlines & toolbars before exporting
+  clone.querySelectorAll('[data-editor-only="true"]').forEach((node) => node.remove());
   host.appendChild(clone);
   document.body.appendChild(host);
 

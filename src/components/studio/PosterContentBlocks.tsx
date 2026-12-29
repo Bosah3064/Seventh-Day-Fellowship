@@ -1556,12 +1556,26 @@ export const FramedSpeakerPhoto: React.FC<{
     origX: number;
     origY: number;
   } | null>(null);
+  const resizeStartRef = useRef<{
+    handle: 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'move';
+    clientX: number;
+    clientY: number;
+    scaleX: number;
+    scaleY: number;
+    baseW: number;
+    baseH: number;
+    origWScale: number;
+    origHScale: number;
+    origFX: number;
+    origFY: number;
+  } | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const framingRef = useRef(framing);
   const onFramingChangeRef = useRef(onFramingChange);
   framingRef.current = framing;
   onFramingChangeRef.current = onFramingChange;
   const [dragging, setDragging] = useState(false);
+  const [resizingHandle, setResizingHandle] = useState<string | null>(null);
   const [dropActive, setDropActive] = useState(false);
   const [natSize, setNatSize] = useState<{ w: number; h: number } | null>(null);
 
@@ -1576,7 +1590,7 @@ export const FramedSpeakerPhoto: React.FC<{
       const currentFraming = framingRef.current;
       const delta = event.deltaY < 0 ? 0.08 : -0.08;
       const nextZoom = Number(
-        Math.max(0.45, Math.min(2.6, currentFraming.zoom + delta)).toFixed(2)
+        Math.max(0.35, Math.min(3.5, currentFraming.zoom + delta)).toFixed(2)
       );
       updateFraming({ ...currentFraming, zoom: nextZoom });
     };
@@ -1585,19 +1599,38 @@ export const FramedSpeakerPhoto: React.FC<{
     return () => frame.removeEventListener('wheel', handleWheel);
   }, [src]);
 
-  const frameW =
+  const bStyle = framing.borderStyle ?? 'double';
+  const isSeamless = bStyle === 'seamless-cutout';
+  const isFreeShape = framing.shape === 'free';
+  const isUnclipped = Boolean(framing.unclipped || (isFreeShape && isSeamless));
+  const isStretched = Boolean(framing.stretchImage);
+
+  // Base un-stretched frame dimensions before user width/height stretch factors
+  const natRatio = natSize && natSize.w > 0 && natSize.h > 0 ? natSize.w / natSize.h : 0.8;
+  const baseShapeW =
     framing.shape === 'banner-cutout' ? Math.round(sizePx * 1.45) : sizePx;
-  const frameH =
-    framing.shape === 'portrait'
-      ? Math.round(sizePx * 1.22)
-      : framing.shape === 'soft-square'
-      ? Math.round(sizePx * 1.06)
-      : framing.shape === 'banner-cutout'
-      ? Math.round(sizePx * 1.12)
-      : sizePx;
+  const baseShapeH = isFreeShape
+    ? Math.max(160, Math.round(sizePx / Math.max(0.45, Math.min(2.2, natRatio))))
+    : framing.shape === 'portrait'
+    ? Math.round(sizePx * 1.22)
+    : framing.shape === 'soft-square'
+    ? Math.round(sizePx * 1.06)
+    : framing.shape === 'banner-cutout'
+    ? Math.round(sizePx * 1.12)
+    : sizePx;
+
+  const wScale = framing.widthScale ?? 1;
+  const hScale = framing.heightScale ?? 1;
+  const frameX = framing.frameX ?? 0;
+  const frameY = framing.frameY ?? 0;
+
+  const frameW = Math.max(80, Math.round(baseShapeW * wScale));
+  const frameH = Math.max(80, Math.round(baseShapeH * hScale));
 
   const radiusClass =
-    framing.shape === 'circle'
+    isFreeShape
+      ? ''
+      : framing.shape === 'circle'
       ? 'rounded-full'
       : framing.shape === 'rounded'
       ? 'rounded-3xl'
@@ -1613,8 +1646,6 @@ export const FramedSpeakerPhoto: React.FC<{
       : undefined;
 
   const interactive = Boolean(onFramingChange || onImageDrop || onAutoRemoveBg);
-  const bStyle = framing.borderStyle ?? 'double';
-  const isSeamless = bStyle === 'seamless-cutout';
   const boxShadowCss = isSeamless
     ? 'none'
     : bStyle === 'glow'
@@ -1638,15 +1669,24 @@ export const FramedSpeakerPhoto: React.FC<{
   // and dragging smoothly reveals head/shoulders without ever clipping the source!
   let baseW = frameW;
   let baseH = frameH;
-  if (natSize && natSize.w > 0 && natSize.h > 0) {
-    const natRatio = natSize.w / natSize.h;
+  if (!isStretched && natSize && natSize.w > 0 && natSize.h > 0) {
+    const imgRatio = natSize.w / natSize.h;
     const frameRatio = frameW / frameH;
-    if (natRatio > frameRatio) {
+    if (isFreeShape || isUnclipped) {
+      // Fit cleanly inside width/height without cropping any edge
+      if (imgRatio > frameRatio) {
+        baseW = frameW;
+        baseH = Math.round(frameW / imgRatio);
+      } else {
+        baseH = frameH;
+        baseW = Math.round(frameH * imgRatio);
+      }
+    } else if (imgRatio > frameRatio) {
       baseH = frameH;
-      baseW = Math.round(frameH * natRatio);
+      baseW = Math.round(frameH * imgRatio);
     } else {
       baseW = frameW;
-      baseH = Math.round(frameW / natRatio);
+      baseH = Math.round(frameW / imgRatio);
     }
   }
 
@@ -1668,10 +1708,9 @@ export const FramedSpeakerPhoto: React.FC<{
     if (!dragging || !dragStartRef.current || !onFramingChange) return;
     const dx = e.clientX - dragStartRef.current.clientX;
     const dy = e.clientY - dragStartRef.current.clientY;
-    // Scale drag smoothly relative to displayed preview size
     const stepX = (dx / Math.max(80, baseW * 0.45)) * 100;
     const stepY = (dy / Math.max(80, baseH * 0.45)) * 100;
-    const clamp = (v: number) => Math.max(-120, Math.min(120, Math.round(v)));
+    const clamp = (v: number) => Math.max(-180, Math.min(180, Math.round(v)));
     onFramingChange({
       ...framing,
       offsetX: clamp(dragStartRef.current.origX + stepX),
@@ -1684,11 +1723,97 @@ export const FramedSpeakerPhoto: React.FC<{
     dragStartRef.current = null;
   };
 
+  const startFrameResize = (
+    handle: 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'move',
+    e: React.PointerEvent<HTMLElement>
+  ) => {
+    if (!onFramingChange || !frameRef.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const rect = frameRef.current.getBoundingClientRect();
+    const scaleX = rect.width / Math.max(1, frameRef.current.offsetWidth);
+    const scaleY = rect.height / Math.max(1, frameRef.current.offsetHeight);
+    setResizingHandle(handle);
+    resizeStartRef.current = {
+      handle,
+      clientX: e.clientX,
+      clientY: e.clientY,
+      scaleX: scaleX || 1,
+      scaleY: scaleY || 1,
+      baseW: baseShapeW,
+      baseH: baseShapeH,
+      origWScale: wScale,
+      origHScale: hScale,
+      origFX: frameX,
+      origFY: frameY,
+    };
+  };
+
+  const moveFrameResize = (e: React.PointerEvent<HTMLElement>) => {
+    const st = resizeStartRef.current;
+    if (!st || !onFramingChange) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const dx = (e.clientX - st.clientX) / st.scaleX;
+    const dy = (e.clientY - st.clientY) / st.scaleY;
+    const clampScale = (v: number) => Number(Math.max(0.35, Math.min(2.8, v)).toFixed(2));
+    const clampPos = (v: number) => Math.max(-700, Math.min(700, Math.round(v)));
+
+    if (st.handle === 'move') {
+      onFramingChange({
+        ...framingRef.current,
+        frameX: clampPos(st.origFX + dx),
+        frameY: clampPos(st.origFY + dy),
+      });
+      return;
+    }
+
+    let nextW = st.origWScale;
+    let nextH = st.origHScale;
+    let nextFX = st.origFX;
+    let nextFY = st.origFY;
+
+    const dwRatio = dx / Math.max(40, st.baseW);
+    const dhRatio = dy / Math.max(40, st.baseH);
+
+    if (st.handle.includes('e')) {
+      nextW = clampScale(st.origWScale + dwRatio);
+    }
+    if (st.handle.includes('w')) {
+      nextW = clampScale(st.origWScale - dwRatio);
+      const actualDeltaW = (nextW - st.origWScale) * st.baseW;
+      nextFX = clampPos(st.origFX - actualDeltaW);
+    }
+    if (st.handle.includes('s')) {
+      nextH = clampScale(st.origHScale + dhRatio);
+    }
+    if (st.handle.includes('n')) {
+      nextH = clampScale(st.origHScale - dhRatio);
+      const actualDeltaH = (nextH - st.origHScale) * st.baseH;
+      nextFY = clampPos(st.origFY - actualDeltaH);
+    }
+
+    onFramingChange({
+      ...framingRef.current,
+      widthScale: nextW,
+      heightScale: nextH,
+      frameX: nextFX,
+      frameY: nextFY,
+      unclipped: true,
+    });
+  };
+
+  const endFrameResize = () => {
+    setResizingHandle(null);
+    resizeStartRef.current = null;
+  };
+
   const adjustFrameScale = (delta: number, e: React.MouseEvent) => {
     e.stopPropagation();
     if (!onFramingChange) return;
     const cur = framing.frameScale ?? 1;
-    const next = Number(Math.max(0.65, Math.min(1.85, cur + delta)).toFixed(2));
+    const next = Number(Math.max(0.5, Math.min(2.2, cur + delta)).toFixed(2));
     onFramingChange({ ...framing, frameScale: next });
   };
 
@@ -1698,14 +1823,31 @@ export const FramedSpeakerPhoto: React.FC<{
     const fitZoom =
       natSize && baseW > 0 && baseH > 0
         ? Number(Math.max(0.45, Math.min(1, Math.min(frameW / baseW, frameH / baseH))).toFixed(2))
-        : 0.78;
+        : 1;
     onFramingChange({
       ...framing,
       zoom: fitZoom,
       offsetX: 0,
       offsetY: 0,
+      unclipped: true,
     });
   };
+
+  const resizeHandleDefs: Array<{
+    id: 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
+    posCls: string;
+    cursor: string;
+    shapeCls: string;
+  }> = [
+    { id: 'nw', posCls: '-top-2.5 -left-2.5', cursor: 'nwse-resize', shapeCls: 'w-5 h-5 rounded-full' },
+    { id: 'n', posCls: '-top-2 left-1/2 -translate-x-1/2', cursor: 'ns-resize', shapeCls: 'w-9 h-3.5 rounded-full' },
+    { id: 'ne', posCls: '-top-2.5 -right-2.5', cursor: 'nesw-resize', shapeCls: 'w-5 h-5 rounded-full' },
+    { id: 'e', posCls: 'top-1/2 -right-2 -translate-y-1/2', cursor: 'ew-resize', shapeCls: 'w-3.5 h-9 rounded-full' },
+    { id: 'se', posCls: '-bottom-2.5 -right-2.5', cursor: 'nwse-resize', shapeCls: 'w-5 h-5 rounded-full' },
+    { id: 's', posCls: '-bottom-2 left-1/2 -translate-x-1/2', cursor: 'ns-resize', shapeCls: 'w-9 h-3.5 rounded-full' },
+    { id: 'sw', posCls: '-bottom-2.5 -left-2.5', cursor: 'nesw-resize', shapeCls: 'w-5 h-5 rounded-full' },
+    { id: 'w', posCls: 'top-1/2 -left-2 -translate-y-1/2', cursor: 'ew-resize', shapeCls: 'w-3.5 h-9 rounded-full' },
+  ];
 
   return (
     <DraggablePosterBlock
@@ -1713,6 +1855,9 @@ export const FramedSpeakerPhoto: React.FC<{
       dragHandleOnly
       label="Drag speaker photo to reposition on poster"
       className="relative z-10 shrink-0"
+      style={{
+        transform: frameX || frameY ? `translate(${frameX}px, ${frameY}px)` : undefined,
+      }}
     >
       <div
         ref={frameRef}
@@ -1738,11 +1883,13 @@ export const FramedSpeakerPhoto: React.FC<{
         title={
           interactive
             ? src
-              ? 'Drag anywhere to reposition uncropped photo • Scroll to zoom • Drop new image to replace'
+              ? 'Drag inside to move photo • Drag corner/edge points to expand or stretch frame • Scroll to zoom'
               : 'Drop speaker photo here'
             : undefined
         }
-        className={`group relative overflow-hidden shrink-0 flex items-center justify-center ${radiusClass} ${
+        className={`group relative shrink-0 flex items-center justify-center ${
+          isUnclipped ? 'overflow-visible' : 'overflow-hidden'
+        } ${radiusClass} ${
           interactive && src ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : ''
         } ${dropActive ? 'ring-8 ring-[#F4C542]' : ''}`}
         style={{
@@ -1753,7 +1900,7 @@ export const FramedSpeakerPhoto: React.FC<{
             ? 'none'
             : `${bStyle === 'gold-crown' ? 7 : bStyle === 'double' ? 6 : 5}px solid ${effectiveBorderColor}`,
           boxShadow: boxShadowCss,
-          clipPath: clipPathCss,
+          clipPath: isUnclipped ? undefined : clipPathCss,
           filter: isSeamless ? 'drop-shadow(0 18px 26px rgba(6, 19, 61, 0.48))' : undefined,
           touchAction: interactive ? 'none' : undefined,
         }}
@@ -1774,10 +1921,11 @@ export const FramedSpeakerPhoto: React.FC<{
             position: 'absolute',
             left: '50%',
             top: '50%',
-            width: baseW,
-            height: baseH,
+            width: isStretched ? frameW : baseW,
+            height: isStretched ? frameH : baseH,
             maxWidth: 'none',
             maxHeight: 'none',
+            objectFit: isStretched ? 'fill' : undefined,
             transform: `translate(calc(-50% + ${framing.offsetX}%), calc(-50% + ${framing.offsetY}%)) scale(${framing.zoom})`,
             transformOrigin: 'center center',
           }}
@@ -1802,16 +1950,57 @@ export const FramedSpeakerPhoto: React.FC<{
         </div>
       )}
 
+      {/* Interactive 8-Point Resize & Stretch Handles (Editor Only — Hidden on Export) */}
+      {interactive && onFramingChange && (
+        <div
+          data-editor-only="true"
+          className={`pointer-events-none absolute inset-0 z-30 border-2 border-dashed border-[#FACC15]/90 transition-opacity ${
+            resizingHandle ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+          } ${radiusClass}`}
+        >
+          {resizeHandleDefs.map((h) => (
+            <div
+              key={h.id}
+              onPointerDown={(e) => startFrameResize(h.id, e)}
+              onPointerMove={moveFrameResize}
+              onPointerUp={endFrameResize}
+              onPointerCancel={endFrameResize}
+              title={`Drag to resize (${h.id.toUpperCase()})`}
+              style={{ cursor: h.cursor, touchAction: 'none' }}
+              className={`pointer-events-auto absolute ${h.posCls} ${h.shapeCls} bg-[#FACC15] border-2 border-[#06133D] shadow-[0_2px_10px_rgba(0,0,0,0.65)] hover:scale-125 transition-transform`}
+            />
+          ))}
+        </div>
+      )}
+
       {interactive && (
-        <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute inset-x-0 bottom-2.5 flex flex-wrap items-center justify-center gap-1 px-2 z-20">
+        <div
+          data-editor-only="true"
+          className={`transition-opacity absolute inset-x-0 bottom-2.5 flex flex-wrap items-center justify-center gap-1 px-2 z-40 ${
+            resizingHandle ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+          }`}
+        >
           {onFramingChange && (
             <>
+              <button
+                type="button"
+                onPointerDown={(e) => startFrameResize('move', e)}
+                onPointerMove={moveFrameResize}
+                onPointerUp={endFrameResize}
+                onPointerCancel={endFrameResize}
+                className="px-2.5 py-1 rounded-full bg-[#0754C8] text-white text-xs font-bold shadow cursor-move inline-flex items-center gap-1"
+                title="Drag to move the whole photo frame anywhere"
+                style={{ touchAction: 'none' }}
+              >
+                <Move className="w-3 h-3" />
+                <span>Move</span>
+              </button>
               <button
                 type="button"
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => adjustFrameScale(-0.1, e)}
                 className="px-2 py-1 rounded-full bg-[#06133D]/92 text-white text-xs font-bold shadow hover:bg-[#0754C8]"
-                title="Smaller circle"
+                title="Smaller frame"
               >
                 −
               </button>
@@ -1821,7 +2010,7 @@ export const FramedSpeakerPhoto: React.FC<{
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={fitFullPhoto}
                   className="px-2.5 py-1 rounded-full bg-[#06133D]/92 text-[#F4C542] text-xs font-bold shadow hover:bg-[#0754C8] inline-flex items-center gap-1"
-                  title="Fit full uncropped photo inside frame"
+                  title="Show whole uncropped photo"
                 >
                   <Maximize2 className="w-3 h-3" />
                   <span>Fit</span>
@@ -1833,10 +2022,19 @@ export const FramedSpeakerPhoto: React.FC<{
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={(e) => {
                     e.stopPropagation();
-                    onFramingChange({ ...framing, zoom: 1, offsetX: 0, offsetY: 0 });
+                    onFramingChange({
+                      ...framing,
+                      zoom: 1,
+                      offsetX: 0,
+                      offsetY: 0,
+                      widthScale: 1,
+                      heightScale: 1,
+                      frameX: 0,
+                      frameY: 0,
+                    });
                   }}
                   className="px-2 py-1 rounded-full bg-[#06133D]/92 text-white text-xs font-bold shadow hover:bg-[#0754C8]"
-                  title="Reset photo position"
+                  title="Reset photo & frame size"
                 >
                   <RotateCcw className="w-3 h-3" />
                 </button>
@@ -1846,7 +2044,7 @@ export const FramedSpeakerPhoto: React.FC<{
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => adjustFrameScale(0.1, e)}
                 className="px-2 py-1 rounded-full bg-[#06133D]/92 text-white text-xs font-bold shadow hover:bg-[#0754C8]"
-                title="Bigger circle"
+                title="Bigger frame"
               >
                 +
               </button>
