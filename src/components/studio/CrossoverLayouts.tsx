@@ -318,11 +318,100 @@ const CrossoverBrandLockup: React.FC<{
   );
 };
 
+const CrossoverPhotoNameplate: React.FC<{
+  name?: string;
+  role?: string;
+  subtitle?: string;
+  attendingText?: string;
+  showAttendingBadge?: boolean;
+  accent: string;
+  textScale?: number;
+  className?: string;
+}> = ({
+  name,
+  role,
+  subtitle,
+  attendingText,
+  showAttendingBadge = false,
+  accent,
+  textScale = 1,
+  className = '',
+}) => {
+  const cleanName = (name || '').trim();
+  const cleanRole = (role || '').trim();
+  const cleanSub = (subtitle || '').trim();
+  const cleanAttend = showAttendingBadge ? (attendingText || 'I WILL BE ATTENDING').trim() : '';
+  if (!cleanName && !cleanRole && !cleanAttend) return null;
+
+  return (
+    <DraggablePosterBlock
+      blockId="crossover-photo-nameplate"
+      label="Drag image nameplate to reposition"
+      className={`pointer-events-auto inline-flex flex-col items-center ${className}`}
+    >
+      {cleanAttend && (
+        <span
+          className="relative z-20 -mb-2 rounded-full border-2 border-white/90 px-5 py-1.5 font-black uppercase tracking-[0.14em] text-white shadow-[0_8px_22px_rgba(0,0,0,0.72)]"
+          style={{
+            background: 'linear-gradient(90deg, #B91C1C 0%, #EA580C 52%, #D97706 100%)',
+            fontSize: Math.round(18 * textScale),
+          }}
+        >
+          ✦ {cleanAttend} ✦
+        </span>
+      )}
+      {cleanRole && (
+        <span
+          className={`relative z-10 -mb-2.5 rounded-full px-5 py-1 font-black uppercase tracking-[0.18em] shadow-[0_6px_16px_rgba(0,0,0,0.6)] ${
+            cleanAttend ? 'mt-1' : ''
+          }`}
+          style={{
+            backgroundColor: accent,
+            color: '#0B130B',
+            fontSize: Math.round(19 * textScale),
+          }}
+        >
+          {cleanRole}
+        </span>
+      )}
+      {(cleanName || (cleanSub && cleanSub.toLowerCase() !== cleanRole.toLowerCase())) && (
+        <div
+          className="rounded-2xl border-2 bg-black/82 px-6 py-2.5 text-center shadow-[0_14px_32px_rgba(0,0,0,0.75)] backdrop-blur-md"
+          style={{ borderColor: accent }}
+        >
+          {cleanName && (
+            <p
+              style={{
+                fontFamily: '"Montserrat", "Plus Jakarta Sans", sans-serif',
+                fontSize: Math.round(28 * textScale),
+              }}
+              className="whitespace-nowrap font-extrabold leading-tight tracking-wide text-white drop-shadow"
+            >
+              {cleanName}
+            </p>
+          )}
+          {cleanSub && cleanSub.toLowerCase() !== cleanRole.toLowerCase() && (
+            <p
+              style={{
+                color: accent,
+                fontSize: Math.round(17 * textScale),
+              }}
+              className="mt-0.5 whitespace-nowrap font-bold leading-tight"
+            >
+              {cleanSub}
+            </p>
+          )}
+        </div>
+      )}
+    </DraggablePosterBlock>
+  );
+};
+
 const CrossoverGalleryStrip: React.FC<{
   raw?: CustomPosterData;
   accent: string;
 }> = ({ raw, accent }) => {
-  const imgs = (raw?.galleryImages ?? []).filter((g) => g.url);
+  const imgs = (raw?.galleryImages ?? []).filter((g) => g.url || g.caption || g.role);
   if (imgs.length === 0) return null;
   return (
     <DraggablePosterBlock
@@ -330,21 +419,35 @@ const CrossoverGalleryStrip: React.FC<{
       label="Drag extra images strip to reposition"
       className="relative z-20 w-full"
     >
-      <div className="flex flex-wrap items-center justify-center gap-3 px-2">
+      <div className="flex flex-wrap items-start justify-center gap-3.5 px-2">
         {imgs.map((img) => (
           <figure
             key={img.id}
-            className="overflow-hidden rounded-2xl border-2 bg-black/55 p-1 shadow-2xl backdrop-blur-sm"
+            className="flex w-[166px] flex-col items-center overflow-hidden rounded-2xl border-2 bg-black/72 p-1.5 shadow-2xl backdrop-blur-md"
             style={{ borderColor: accent }}
           >
-            <img
-              src={img.url}
-              alt={img.caption || 'Poster image'}
-              className="sdf-poster-photo h-28 w-28 rounded-xl object-cover"
-            />
-            {img.caption && (
-              <figcaption className="mt-1 max-w-[112px] truncate text-center text-[11px] font-bold text-white">
-                {img.caption}
+            {img.url && (
+              <img
+                src={img.url}
+                alt={img.caption || img.role || 'Poster image'}
+                className="sdf-poster-photo h-36 w-full rounded-xl object-cover"
+              />
+            )}
+            {(img.role || img.caption) && (
+              <figcaption className="mt-1.5 flex w-full flex-col items-center gap-0.5 px-1 pb-0.5 text-center">
+                {img.role && (
+                  <span
+                    className="rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider shadow"
+                    style={{ backgroundColor: accent, color: '#0B130B' }}
+                  >
+                    {img.role}
+                  </span>
+                )}
+                {img.caption && (
+                  <span className="mt-0.5 break-words text-[15px] font-extrabold leading-tight text-white">
+                    {img.caption}
+                  </span>
+                )}
               </figcaption>
             )}
           </figure>
@@ -483,12 +586,12 @@ export const CrossoverNightServiceLayout: React.FC<CrossoverLayoutProps> = ({
           <div className="pointer-events-auto absolute -right-14 bottom-[-110px] z-10 flex flex-col items-end">
             <FramedSpeakerPhoto
               src={raw?.speakerPhoto || c.speakerPhoto}
-              alt={raw?.featuredSpeaker || c.speakerName || 'Guest Speaker'}
+              alt={raw?.imageName || raw?.featuredSpeaker || c.speakerName || 'Guest Speaker'}
               framing={photoFraming}
               sizePx={speakerSize}
               borderColor={accent}
               backdropGradient="transparent"
-              fallbackInitials={raw?.featuredSpeaker || c.speakerName || 'GS'}
+              fallbackInitials={raw?.imageName || raw?.featuredSpeaker || c.speakerName || 'GS'}
               onFramingChange={onFramingChange}
               onImageDrop={onImageDrop}
               onAutoRemoveBg={onAutoRemoveBg}
@@ -496,6 +599,25 @@ export const CrossoverNightServiceLayout: React.FC<CrossoverLayoutProps> = ({
             />
           </div>
         )}
+
+        {/* Image Nameplate & Optional "I WILL BE ATTENDING" badge directly on the portrait side */}
+        {raw?.showPhotoNameplate !== false &&
+          (raw?.showAttendingBadge ||
+            raw?.imageName ||
+            raw?.imageRoleLabel ||
+            raw?.featuredSpeaker) && (
+            <div className="pointer-events-none absolute right-2 bottom-3 z-30 flex justify-end">
+              <CrossoverPhotoNameplate
+                name={raw?.imageName || raw?.featuredSpeaker}
+                role={raw?.imageRoleLabel}
+                subtitle={raw?.speakerSubtitle}
+                showAttendingBadge={Boolean(raw?.showAttendingBadge)}
+                attendingText={raw?.attendingBadgeText}
+                accent={accent}
+                textScale={textScale}
+              />
+            </div>
+          )}
 
         {/* Left Main Title Stack */}
         <DraggablePosterBlock
@@ -602,26 +724,11 @@ export const CrossoverNightServiceLayout: React.FC<CrossoverLayoutProps> = ({
             </div>
           )}
 
-          {/* Optional Speaker Name & Verse Pill (shown when user enters them) */}
-          {(raw?.featuredSpeaker || raw?.speakerSubtitle) && (
-            <div className="mt-5 inline-flex flex-col rounded-2xl border border-white/25 bg-black/55 px-5 py-2.5 backdrop-blur-sm">
-              {raw?.featuredSpeaker && (
-                <span
-                  style={{ color: accent, fontSize: Math.round(28 * textScale) }}
-                  className="font-extrabold tracking-wide drop-shadow"
-                >
-                  {raw.featuredSpeaker}
-                </span>
-              )}
-              {raw?.speakerSubtitle && (
-                <span className="text-base font-bold text-white/90">{raw.speakerSubtitle}</span>
-              )}
-            </div>
-          )}
+          {/* Optional Bible Verse under headline */}
           {raw?.bibleVerse && (
             <p
               style={{ color: '#FEF08A', fontSize: Math.round(24 * textScale) }}
-              className="mt-3 max-w-[540px] font-bold italic drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]"
+              className="mt-4 max-w-[540px] font-bold italic drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]"
             >
               {raw.bibleVerse}
             </p>
@@ -850,12 +957,12 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
           <div className="pointer-events-auto absolute -left-8 top-4 z-10">
             <FramedSpeakerPhoto
               src={raw?.speakerPhoto || c.speakerPhoto}
-              alt={speakerName}
+              alt={raw?.imageName || speakerName}
               framing={photoFraming}
               sizePx={speakerSize}
               borderColor={accent}
               backdropGradient="transparent"
-              fallbackInitials={speakerName}
+              fallbackInitials={raw?.imageName || speakerName}
               onFramingChange={onFramingChange}
               onImageDrop={onImageDrop}
               onAutoRemoveBg={onAutoRemoveBg}
@@ -863,6 +970,21 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
             />
           </div>
         )}
+
+        {/* Optional Nameplate & "I WILL BE ATTENDING" badge directly on the left portrait image */}
+        {raw?.showPhotoNameplate !== false &&
+          (raw?.showAttendingBadge || raw?.imageName || raw?.imageRoleLabel) && (
+            <div className="pointer-events-none absolute left-4 bottom-2 z-30 flex justify-start">
+              <CrossoverPhotoNameplate
+                name={raw?.imageName}
+                role={raw?.imageRoleLabel}
+                showAttendingBadge={Boolean(raw?.showAttendingBadge)}
+                attendingText={raw?.attendingBadgeText}
+                accent={accent}
+                textScale={textScale}
+              />
+            </div>
+          )}
 
         {/* Right Side Column */}
         <div className="relative z-20 ml-auto flex w-[56%] flex-col items-center text-center">

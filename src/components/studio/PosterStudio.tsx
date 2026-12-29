@@ -433,7 +433,7 @@ export const PosterStudio: React.FC = () => {
           : prev.dimensions;
       let nextFormData = prev.formData;
       if (
-        prev.category === 'custom' &&
+        (prev.category === 'crossover' || prev.category === 'custom') &&
         (tpl.layoutVariant === 'crossover-night-service' ||
           tpl.layoutVariant === 'crossover-with-god')
       ) {
@@ -447,10 +447,18 @@ export const PosterStudio: React.FC = () => {
           (tpl.layoutVariant === 'crossover-with-god' && isNightDefaults) ||
           (tpl.layoutVariant === 'crossover-night-service' && isGodDefaults)
         ) {
-          const fresh = getInitialFormData('custom', tpl.layoutVariant);
+          const fresh = getInitialFormData(prev.category, tpl.layoutVariant);
           nextFormData = {
             ...fresh,
             speakerPhoto: cur.speakerPhoto ? String(cur.speakerPhoto) : '',
+            imageName: cur.imageName ? String(cur.imageName) : '',
+            imageRoleLabel: cur.imageRoleLabel ? String(cur.imageRoleLabel) : '',
+            showPhotoNameplate:
+              typeof cur.showPhotoNameplate === 'boolean' ? cur.showPhotoNameplate : true,
+            showAttendingBadge: Boolean(cur.showAttendingBadge),
+            attendingBadgeText: cur.attendingBadgeText
+              ? String(cur.attendingBadgeText)
+              : 'I WILL BE ATTENDING',
             galleryImages: Array.isArray(cur.galleryImages) ? cur.galleryImages : [],
           };
         }

@@ -53,16 +53,23 @@ export function getActiveBackendMode(): BackendMode {
 
 function normalizeSampleDesigns(designs: PosterDesign[]): PosterDesign[] {
   const normalized = designs.map((d) => {
+    let next = d;
     if (d.isSample && d.editorConfig?.logoColorMode === 'auto-theme') {
-      return {
-        ...d,
+      next = {
+        ...next,
         editorConfig: {
-          ...d.editorConfig,
+          ...next.editorConfig,
           logoColorMode: 'original' as const,
         },
       };
     }
-    return d;
+    if (
+      (d.id === 'design_sample_crossover_night' || d.id === 'design_sample_crossover_god') &&
+      d.category !== 'crossover'
+    ) {
+      next = { ...next, category: 'crossover' as const };
+    }
+    return next;
   });
 
   // Ensure newly added showcase sample designs are discoverable even when older designs are cached

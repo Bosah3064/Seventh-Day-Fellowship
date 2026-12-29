@@ -25,6 +25,7 @@ export type PosterCategory =
   | 'performance_report'
   | 'thanksgiving_support'
   | 'youth_social'
+  | 'crossover'
   | 'custom';
 
 export type TemplateCategory =
@@ -385,6 +386,7 @@ export interface PosterGalleryImage {
   id: string;
   url: string;
   caption?: string;
+  role?: string;
 }
 
 export interface CustomPosterData extends PosterCustomExtras {
@@ -419,6 +421,11 @@ export interface CustomPosterData extends PosterCustomExtras {
   timezoneRows?: CrossoverTimezoneItem[];
   showClockGraphic?: boolean;
   showVenueIcon?: 'tiktok' | 'video' | 'pin' | 'none';
+  imageName?: string;
+  imageRoleLabel?: string;
+  showPhotoNameplate?: boolean;
+  showAttendingBadge?: boolean;
+  attendingBadgeText?: string;
   galleryImages?: PosterGalleryImage[];
 }
 
@@ -435,6 +442,7 @@ export type CategoryFormDataMap = {
   performance_report: PerformanceReportData;
   thanksgiving_support: CustomPosterData;
   youth_social: CustomPosterData;
+  crossover: CustomPosterData;
   custom: CustomPosterData;
 };
 

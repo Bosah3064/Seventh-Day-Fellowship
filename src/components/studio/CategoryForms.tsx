@@ -2962,7 +2962,7 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
     const isYouthSocial = category === 'youth_social';
     const isCrossoverNight = layoutVariant === 'crossover-night-service';
     const isCrossoverGod = layoutVariant === 'crossover-with-god';
-    const isCrossover = isCrossoverNight || isCrossoverGod;
+    const isCrossover = category === 'crossover' || isCrossoverNight || isCrossoverGod;
     const youthPanelists = d.panelists ?? [];
     const galleryImages = d.galleryImages ?? [];
     const timezoneRows =
@@ -3306,22 +3306,145 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
                   : isYouthSocial
                   ? 'Real Youth / Fellowship Photo (Upload Here)'
                   : isCrossover
-                  ? 'Main Speaker Cutout Portrait (Upload & Remove Background)'
+                  ? 'Main Portrait Photo — Speaker / Usher / Host (Upload & Remove Background)'
                   : 'Featured Photograph (Optional)'
               }
               value={d.speakerPhoto}
               onChange={(url) => set({ speakerPhoto: url })}
             />
           </div>
+          {isCrossover && (
+            <div className="sm:col-span-2 rounded-2xl border border-[#F4C542]/80 bg-[#FFFDF4] p-3 space-y-2.5">
+              {/* "I Will Be Attending" Personal Poster Toggle */}
+              <div className="rounded-xl border border-[#0754C8]/25 bg-white p-2.5 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#0754C8]">
+                      &ldquo;I Will Be Attending&rdquo; Banner Badge
+                    </h4>
+                    <p className="text-[11px] text-slate-600">
+                      Turn this poster into a shareable attending card! Type your own badge message and edit anytime.
+                    </p>
+                  </div>
+                  <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#071B57] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(d.showAttendingBadge)}
+                      onChange={(e) =>
+                        set({
+                          showAttendingBadge: e.target.checked,
+                          attendingBadgeText:
+                            d.attendingBadgeText || 'I WILL BE ATTENDING',
+                          showPhotoNameplate: true,
+                        })
+                      }
+                      className="accent-[#0754C8]"
+                    />
+                    <span>Show Badge</span>
+                  </label>
+                </div>
+                {d.showAttendingBadge && (
+                  <div className="space-y-1.5">
+                    <input
+                      className={inputCls}
+                      placeholder="I WILL BE ATTENDING"
+                      value={d.attendingBadgeText ?? 'I WILL BE ATTENDING'}
+                      onChange={(e) => set({ attendingBadgeText: e.target.value })}
+                    />
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        'I WILL BE ATTENDING',
+                        "I'M ATTENDING",
+                        'JOIN ME LIVE',
+                        'COUNT ME IN',
+                        'INVITED TO SERVE',
+                      ].map((msg) => (
+                        <button
+                          key={msg}
+                          type="button"
+                          onClick={() => set({ attendingBadgeText: msg })}
+                          className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
+                            d.attendingBadgeText === msg
+                              ? 'border-[#0754C8] bg-[#0754C8] text-white'
+                              : 'border-[#C5CEDB] bg-[#F8FAFF] text-[#071B57] hover:bg-[#EAF3FF]'
+                          }`}
+                        >
+                          {msg}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div>
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#071B57]">
+                    Name &amp; Role Label on Main Image
+                  </h4>
+                  <p className="text-[11px] text-slate-600">
+                    Label the person in the photo (e.g., Usher, Guest Speaker, Host, Elder) and drag the nameplate anywhere on the poster.
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#071B57] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={d.showPhotoNameplate !== false}
+                    onChange={(e) => set({ showPhotoNameplate: e.target.checked })}
+                    className="accent-[#0754C8]"
+                  />
+                  <span>Show on Image</span>
+                </label>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {['Usher', 'Attending', 'Guest Speaker', 'Host', 'Elder', 'Moderator', 'Choir Leader', 'MC'].map(
+                  (preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => set({ imageRoleLabel: preset, showPhotoNameplate: true })}
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition ${
+                        d.imageRoleLabel === preset
+                          ? 'border-[#0754C8] bg-[#0754C8] text-white'
+                          : 'border-[#C5CEDB] bg-white text-[#071B57] hover:bg-[#EAF3FF]'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  )
+                )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label className={labelCls}>Role / Title Badge</label>
+                  <input
+                    className={inputCls}
+                    placeholder="e.g. Usher, Attending, Guest Speaker, Host"
+                    value={d.imageRoleLabel ?? ''}
+                    onChange={(e) => set({ imageRoleLabel: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Full Name on Image</label>
+                  <input
+                    className={inputCls}
+                    placeholder={d.featuredSpeaker || 'e.g. Bro. John / Pst. Ezra Okioma'}
+                    value={d.imageName ?? ''}
+                    onChange={(e) => set({ imageName: e.target.value })}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
           <div className="sm:col-span-2">
             <div className="rounded-2xl border border-[#C5CEDB] bg-[#F8FAFF] p-3 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57]">
-                    Extra Images &amp; Badges ({galleryImages.length})
+                    Extra Images &amp; Names ({galleryImages.length})
                   </h4>
                   <p className="text-[11px] text-slate-500">
-                    Add extra photos (second speaker, choir, church photo, sponsor logo) directly onto the poster.
+                    Add all your people — ushers, speakers, hosts, choir, elders — with each person&apos;s photo, role badge, and full name.
                   </p>
                 </div>
                 <button
@@ -3330,20 +3453,22 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
                     set({
                       galleryImages: [
                         ...galleryImages,
-                        { id: createId('gimg'), url: '', caption: '' },
+                        { id: createId('gimg'), url: '', caption: '', role: '' },
                       ],
                     })
                   }
                   className="inline-flex items-center gap-1 rounded-lg bg-[#0754C8] px-2.5 py-1.5 text-xs font-semibold text-white"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  <span>Add Image</span>
+                  <span>Add Person / Image</span>
                 </button>
               </div>
               {galleryImages.map((img, idx) => (
                 <div key={img.id} className="rounded-xl border border-[#C5CEDB] bg-white p-2.5 space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-[#0754C8]">Image #{idx + 1}</span>
+                    <span className="text-[11px] font-bold text-[#0754C8]">
+                      Person / Image #{idx + 1}
+                    </span>
                     <button
                       type="button"
                       onClick={() =>
@@ -3357,18 +3482,32 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                  <input
-                    className={inputCls}
-                    placeholder="Caption (Optional)"
-                    value={img.caption ?? ''}
-                    onChange={(e) =>
-                      set({
-                        galleryImages: galleryImages.map((g) =>
-                          g.id === img.id ? { ...g, caption: e.target.value } : g
-                        ),
-                      })
-                    }
-                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      className={inputCls}
+                      placeholder="Role (e.g. Usher, Speaker, Host)"
+                      value={img.role ?? ''}
+                      onChange={(e) =>
+                        set({
+                          galleryImages: galleryImages.map((g) =>
+                            g.id === img.id ? { ...g, role: e.target.value } : g
+                          ),
+                        })
+                      }
+                    />
+                    <input
+                      className={inputCls}
+                      placeholder="Full Name (e.g. Bro. James Mwangi)"
+                      value={img.caption ?? ''}
+                      onChange={(e) =>
+                        set({
+                          galleryImages: galleryImages.map((g) =>
+                            g.id === img.id ? { ...g, caption: e.target.value } : g
+                          ),
+                        })
+                      }
+                    />
+                  </div>
                   <PhotoUploadField
                     label={`Upload Image #${idx + 1}`}
                     value={img.url}

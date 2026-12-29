@@ -2541,7 +2541,7 @@ export const INITIAL_TEMPLATES: PosterTemplate[] = [
   {
     id: 'tpl-crossover-night-fire',
     name: 'Crossover Night Service – Fire & Gold (9:16)',
-    category: 'custom',
+    category: 'crossover',
     templateCategory: 'church_anniversary',
     layoutVariant: 'crossover-night-service',
     description:
@@ -2575,7 +2575,7 @@ export const INITIAL_TEMPLATES: PosterTemplate[] = [
   {
     id: 'tpl-crossover-night-cobalt',
     name: 'Crossover Night Service – Royal Cobalt & Gold (9:16)',
-    category: 'custom',
+    category: 'crossover',
     templateCategory: 'church_anniversary',
     layoutVariant: 'crossover-night-service',
     description:
@@ -2609,7 +2609,7 @@ export const INITIAL_TEMPLATES: PosterTemplate[] = [
   {
     id: 'tpl-crossover-night-emerald',
     name: 'Crossover Night Service – Emerald Rays & Gold (9:16)',
-    category: 'custom',
+    category: 'crossover',
     templateCategory: 'church_anniversary',
     layoutVariant: 'crossover-night-service',
     description:
@@ -2643,7 +2643,7 @@ export const INITIAL_TEMPLATES: PosterTemplate[] = [
   {
     id: 'tpl-crossover-night-crimson',
     name: 'Crossover Night Service – Crimson Flame & Gold (9:16)',
-    category: 'custom',
+    category: 'crossover',
     templateCategory: 'church_anniversary',
     layoutVariant: 'crossover-night-service',
     description:
@@ -2677,7 +2677,7 @@ export const INITIAL_TEMPLATES: PosterTemplate[] = [
   {
     id: 'tpl-crossover-night-purple',
     name: 'Crossover Night Service – Purple Reign & Gold (9:16)',
-    category: 'custom',
+    category: 'crossover',
     templateCategory: 'church_anniversary',
     layoutVariant: 'crossover-night-service',
     description:
@@ -2711,7 +2711,7 @@ export const INITIAL_TEMPLATES: PosterTemplate[] = [
   {
     id: 'tpl-crossover-night-obsidian',
     name: 'Crossover Night Service – Midnight Obsidian & Gold (9:16)',
-    category: 'custom',
+    category: 'crossover',
     templateCategory: 'church_anniversary',
     layoutVariant: 'crossover-night-service',
     description:
@@ -2745,7 +2745,7 @@ export const INITIAL_TEMPLATES: PosterTemplate[] = [
   {
     id: 'tpl-crossover-god-emerald',
     name: 'Crossing Over With God – Emerald & Gold (4:5)',
-    category: 'custom',
+    category: 'crossover',
     templateCategory: 'church_anniversary',
     layoutVariant: 'crossover-with-god',
     description:
@@ -2779,7 +2779,7 @@ export const INITIAL_TEMPLATES: PosterTemplate[] = [
   {
     id: 'tpl-crossover-god-cobalt',
     name: 'Crossing Over With God – Royal Cobalt & Gold (4:5)',
-    category: 'custom',
+    category: 'crossover',
     templateCategory: 'church_anniversary',
     layoutVariant: 'crossover-with-god',
     description:
@@ -2813,7 +2813,7 @@ export const INITIAL_TEMPLATES: PosterTemplate[] = [
   {
     id: 'tpl-crossover-god-purple',
     name: 'Crossing Over With God – Purple Reign & Gold (4:5)',
-    category: 'custom',
+    category: 'crossover',
     templateCategory: 'church_anniversary',
     layoutVariant: 'crossover-with-god',
     description:
@@ -2847,7 +2847,7 @@ export const INITIAL_TEMPLATES: PosterTemplate[] = [
   {
     id: 'tpl-crossover-god-burgundy',
     name: 'Crossing Over With God – Burgundy Wine & Gold (4:5)',
-    category: 'custom',
+    category: 'crossover',
     templateCategory: 'church_anniversary',
     layoutVariant: 'crossover-with-god',
     description:
@@ -2881,7 +2881,7 @@ export const INITIAL_TEMPLATES: PosterTemplate[] = [
   {
     id: 'tpl-crossover-god-teal',
     name: 'Crossing Over With God – Teal Eclipse & Gold (4:5)',
-    category: 'custom',
+    category: 'crossover',
     templateCategory: 'church_anniversary',
     layoutVariant: 'crossover-with-god',
     description:
@@ -2915,7 +2915,7 @@ export const INITIAL_TEMPLATES: PosterTemplate[] = [
   {
     id: 'tpl-crossover-god-fire',
     name: 'Crossing Over With God – Fire Amber & Gold (4:5)',
-    category: 'custom',
+    category: 'crossover',
     templateCategory: 'church_anniversary',
     layoutVariant: 'crossover-with-god',
     description:

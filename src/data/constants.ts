@@ -151,6 +151,13 @@ export const POSTER_CATEGORIES: CategoryMeta[] = [
     defaultDimensions: 'instagram_portrait',
   },
   {
+    id: 'crossover',
+    label: 'Crossover & New Year',
+    shortLabel: 'Crossover',
+    description: 'Cross Over Night Service & Crossing Over With God posters with timezones, image nameplates & attending badges.',
+    defaultDimensions: 'tiktok_live',
+  },
+  {
     id: 'custom',
     label: 'Custom Church Poster',
     shortLabel: 'Custom Poster',
