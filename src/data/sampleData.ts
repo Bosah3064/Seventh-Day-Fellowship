@@ -3,9 +3,11 @@ import type {
   AppUser,
   CategoryFormDataMap,
   ChurchSettings,
+  CustomPosterData,
   MediaItem,
   PosterCategory,
   PosterDesign,
+  PosterLayoutVariant,
 } from '../types';
 import { DIMENSION_PRESETS } from './constants';
 import { INITIAL_TEMPLATES } from './templates';
@@ -440,7 +442,69 @@ export const SAMPLE_CATEGORY_DATA: CategoryFormDataMap = {
   },
 };
 
+export const CROSSOVER_NIGHT_FORM_DATA: CustomPosterData = {
+  headline: 'CROSS OVER NIGHT Service',
+  subheadline: 'Prayer, Praise and Victory',
+  churchDisplayName: 'Seventhday Fellowship Church',
+  eyebrowText: 'PRESENTS',
+  headlineLine1: 'CROSS',
+  headlineLine2: 'OVER',
+  headlineLine3: 'NIGHT',
+  headlineScript: 'Service',
+  date: 'THURSDAY, 31ST DEC. 2026',
+  time: '8:00PM - 1:00AM',
+  venueOrPlatform: 'TIKTOK',
+  bodyText: '',
+  bibleVerse: '',
+  featuredSpeaker: '',
+  speakerSubtitle: '',
+  speakerPhoto: '',
+  highlights: [],
+  footerNote: "LET'S WELCOME THE NEW YEAR IN PRAYER, PRAISE AND VICTORY",
+  showClockGraphic: true,
+  showVenueIcon: 'tiktok',
+  galleryImages: [],
+  customFields: [],
+};
+
+export const CROSSOVER_GOD_FORM_DATA: CustomPosterData = {
+  headline: 'Crossing over with God',
+  subheadline: 'Joshua 3:4-5',
+  churchDisplayName: 'Seventhday Fellowship Church',
+  eyebrowText: 'Guest Speaker',
+  headlineLine1: 'Crossing',
+  headlineLine2: 'over',
+  headlineLine3: 'God',
+  headlineScript: 'with',
+  date: 'Thursday, 31st Dec 2026',
+  time: '8:00 PM – 1:00 AM',
+  timeZoneBadge: '(EAT)',
+  venueOrPlatform: 'TikTok',
+  bodyText: '',
+  bibleVerse: 'Joshua 3:4-5',
+  featuredSpeaker: 'Pst. Ezra Okioma',
+  speakerSubtitle: 'Kansas-Nebraska Conference- USA',
+  speakerPhoto: '',
+  highlights: [],
+  footerNote: 'COME & HAVE AN ENCOUNTER WITH GOD!!!',
+  showClockGraphic: true,
+  showVenueIcon: 'tiktok',
+  showTimezones: true,
+  timezoneBoxTitle: 'USA Sermon Time',
+  timezoneRightTitle: 'USA',
+  timezoneRows: [
+    { id: 'tz_l1', label: 'Pacific Standard Time', value: '10am to 11am', side: 'left' },
+    { id: 'tz_l2', label: 'Central Standard Time', value: '12pm to 1pm', side: 'left' },
+    { id: 'tz_r1', label: 'CST:', value: '11am to 4pm', side: 'right' },
+    { id: 'tz_r2', label: 'PST:', value: '9am to 2pm', side: 'right' },
+  ],
+  galleryImages: [],
+  customFields: [],
+};
+
 export function createSampleSavedDesigns(): PosterDesign[] {
+  const tplCrossoverNight = INITIAL_TEMPLATES.find((t) => t.id === 'tpl-crossover-night-fire');
+  const tplCrossoverGod = INITIAL_TEMPLATES.find((t) => t.id === 'tpl-crossover-god-emerald');
   const tplSabbath = INITIAL_TEMPLATES.find((t) => t.id === 'tpl-sabbath-royal-gold') ?? INITIAL_TEMPLATES[0];
   const tplAnn = INITIAL_TEMPLATES.find((t) => t.id === 'tpl-announcement-white-blue') ?? INITIAL_TEMPLATES[2];
   const tplMission = INITIAL_TEMPLATES.find((t) => t.id === 'tpl-mission-reading') ?? INITIAL_TEMPLATES[3];
@@ -456,6 +520,48 @@ export function createSampleSavedDesigns(): PosterDesign[] {
     INITIAL_TEMPLATES.find((t) => t.id === 'tpl-speaker-solo-flier') ?? INITIAL_TEMPLATES[0];
 
   return [
+    ...(tplCrossoverNight
+      ? [
+          {
+            id: 'design_sample_crossover_night',
+            title: 'CROSS OVER NIGHT Service – Fire & Gold (Editable)',
+            category: 'custom' as const,
+            templateId: tplCrossoverNight.id,
+            dimensions: DIMENSION_PRESETS[tplCrossoverNight.recommendedDimensions],
+            formData: structuredClone(CROSSOVER_NIGHT_FORM_DATA),
+            editorConfig: structuredClone(tplCrossoverNight.defaultConfig),
+            status: 'approved' as const,
+            createdBy: 'demo-media',
+            createdByName: 'SDF Media Desk (Sample)',
+            createdAt: '2026-12-29T19:00:00.000Z',
+            updatedAt: '2026-12-29T19:00:00.000Z',
+            publicShareEnabled: true,
+            publicShareSlug: 'crossover-night-service-2026',
+            isSample: true,
+          },
+        ]
+      : []),
+    ...(tplCrossoverGod
+      ? [
+          {
+            id: 'design_sample_crossover_god',
+            title: 'Crossing over with God – Emerald & Gold (Editable)',
+            category: 'custom' as const,
+            templateId: tplCrossoverGod.id,
+            dimensions: DIMENSION_PRESETS[tplCrossoverGod.recommendedDimensions],
+            formData: structuredClone(CROSSOVER_GOD_FORM_DATA),
+            editorConfig: structuredClone(tplCrossoverGod.defaultConfig),
+            status: 'approved' as const,
+            createdBy: 'demo-media',
+            createdByName: 'SDF Media Desk (Sample)',
+            createdAt: '2026-12-29T19:05:00.000Z',
+            updatedAt: '2026-12-29T19:05:00.000Z',
+            publicShareEnabled: true,
+            publicShareSlug: 'crossing-over-with-god-2026',
+            isSample: true,
+          },
+        ]
+      : []),
     {
       id: 'design_sample_thanksgiving_support',
       title: "Thanksgiving Sabbath – Sharing God's Blessings (Support Drive)",
@@ -800,6 +906,15 @@ export const SAMPLE_ACTIVITIES: ActivityLogItem[] = [
   },
 ];
 
-export function getInitialFormData(category: PosterCategory): CategoryFormDataMap[PosterCategory] {
+export function getInitialFormData(
+  category: PosterCategory,
+  layoutVariant?: PosterLayoutVariant
+): CategoryFormDataMap[PosterCategory] {
+  if (layoutVariant === 'crossover-night-service') {
+    return structuredClone(CROSSOVER_NIGHT_FORM_DATA);
+  }
+  if (layoutVariant === 'crossover-with-god') {
+    return structuredClone(CROSSOVER_GOD_FORM_DATA);
+  }
   return structuredClone(SAMPLE_CATEGORY_DATA[category]);
 }

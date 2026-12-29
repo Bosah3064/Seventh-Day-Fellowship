@@ -431,10 +431,35 @@ export const PosterStudio: React.FC = () => {
         prev.editorConfig.autoResizePage !== false
           ? structuredClone(DIMENSION_PRESETS[tpl.recommendedDimensions])
           : prev.dimensions;
+      let nextFormData = prev.formData;
+      if (
+        prev.category === 'custom' &&
+        (tpl.layoutVariant === 'crossover-night-service' ||
+          tpl.layoutVariant === 'crossover-with-god')
+      ) {
+        const cur = prev.formData as unknown as Partial<Record<string, unknown>>;
+        const isNightDefaults =
+          cur.headlineLine1 === 'CROSS' && cur.headlineLine2 === 'OVER' && cur.headlineLine3 === 'NIGHT';
+        const isGodDefaults =
+          cur.headlineLine1 === 'Crossing' && cur.headlineLine2 === 'over' && cur.headlineLine3 === 'God';
+        if (
+          (!cur.headlineLine1 && !cur.headlineLine2) ||
+          (tpl.layoutVariant === 'crossover-with-god' && isNightDefaults) ||
+          (tpl.layoutVariant === 'crossover-night-service' && isGodDefaults)
+        ) {
+          const fresh = getInitialFormData('custom', tpl.layoutVariant);
+          nextFormData = {
+            ...fresh,
+            speakerPhoto: cur.speakerPhoto ? String(cur.speakerPhoto) : '',
+            galleryImages: Array.isArray(cur.galleryImages) ? cur.galleryImages : [],
+          };
+        }
+      }
       return {
         ...prev,
         templateId: tpl.id,
         dimensions,
+        formData: nextFormData,
         editorConfig: structuredClone(
           getPosterEditorConfigForFormat(prev.category, dimensions, tpl.defaultConfig)
         ),

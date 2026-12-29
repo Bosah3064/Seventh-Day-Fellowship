@@ -374,6 +374,19 @@ export interface DonationSupportItem {
   photo?: string;
 }
 
+export interface CrossoverTimezoneItem {
+  id: string;
+  label: string;
+  value: string;
+  side?: 'left' | 'right';
+}
+
+export interface PosterGalleryImage {
+  id: string;
+  url: string;
+  caption?: string;
+}
+
 export interface CustomPosterData extends PosterCustomExtras {
   headline: string;
   subheadline: string;
@@ -391,6 +404,22 @@ export interface CustomPosterData extends PosterCustomExtras {
   customFields?: CustomFieldItem[];
   additionalGuests?: GuestSpeakerItem[];
   guestsLayout?: 'horizontal' | 'vertical';
+  // Crossover & enhanced poster fields (all optional for full backward compatibility)
+  churchDisplayName?: string;
+  eyebrowText?: string;
+  headlineLine1?: string;
+  headlineLine2?: string;
+  headlineLine3?: string;
+  headlineScript?: string;
+  speakerSubtitle?: string;
+  timeZoneBadge?: string;
+  showTimezones?: boolean;
+  timezoneBoxTitle?: string;
+  timezoneRightTitle?: string;
+  timezoneRows?: CrossoverTimezoneItem[];
+  showClockGraphic?: boolean;
+  showVenueIcon?: 'tiktok' | 'video' | 'pin' | 'none';
+  galleryImages?: PosterGalleryImage[];
 }
 
 export type CategoryFormDataMap = {
@@ -437,6 +466,14 @@ export type BackgroundStyleOption =
   | 'copper-sunset'
   | 'ocean-jade'
   | 'lavender-cloud'
+  | 'crossover-fire'
+  | 'crossover-emerald'
+  | 'crossover-royal-cobalt'
+  | 'crossover-crimson-flame'
+  | 'crossover-purple-reign'
+  | 'crossover-teal-eclipse'
+  | 'crossover-midnight-obsidian'
+  | 'crossover-burgundy-wine'
   | 'custom-image';
 
 export type ImageFrameShape =
@@ -544,6 +581,8 @@ export type PosterLayoutVariant =
   | 'youth-connect-mosaic'
   | 'speaker-solo-flier'
   | 'tiktok-stage-spotlight'
+  | 'crossover-night-service'
+  | 'crossover-with-god'
   | 'luxury-spotlight'
   | 'luxury-bento'
   | 'luxury-timeline';

@@ -12,7 +12,9 @@ import {
   Users,
 } from 'lucide-react';
 import type {
+  AnyPosterFormData,
   AutoLayoutResult,
+  CustomPosterData,
   ImageFraming,
   PosterDimensions,
   PosterEditorConfig,
@@ -41,11 +43,13 @@ import {
   type PosterThemePalette,
 } from './PosterContentBlocks';
 import { extractCalendarBadge } from './DateCalendarField';
+import { CrossoverNightServiceLayout, CrossoverWithGodLayout } from './CrossoverLayouts';
 import { LuxuryShowcaseLayout } from './LuxuryLayouts';
 import { PanelistPhotoImage } from './PanelistPhotoImage';
 
 export interface SpecialtyLayoutProps {
   c: NormalizedPosterContent;
+  rawFormData?: AnyPosterFormData;
   dimensions: PosterDimensions;
   editorConfig: PosterEditorConfig;
   autoLayout: AutoLayoutResult;
@@ -8166,6 +8170,20 @@ export function renderSpecialtyLayout(props: SpecialtyLayoutProps & { layoutVari
       return <SpeakerSoloFlierLayout {...props} />;
     case 'tiktok-stage-spotlight':
       return <TikTokStageSpotlightLayout {...props} />;
+    case 'crossover-night-service':
+      return (
+        <CrossoverNightServiceLayout
+          {...props}
+          raw={props.rawFormData as CustomPosterData | undefined}
+        />
+      );
+    case 'crossover-with-god':
+      return (
+        <CrossoverWithGodLayout
+          {...props}
+          raw={props.rawFormData as CustomPosterData | undefined}
+        />
+      );
     case 'luxury-spotlight':
       return <LuxuryShowcaseLayout {...props} mode="spotlight" />;
     case 'luxury-bento':

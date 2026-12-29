@@ -2960,7 +2960,18 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
     const set = (patch: Partial<CustomPosterData>) => onChange({ ...d, ...patch });
     const isThanksgiving = category === 'thanksgiving_support';
     const isYouthSocial = category === 'youth_social';
+    const isCrossoverNight = layoutVariant === 'crossover-night-service';
+    const isCrossoverGod = layoutVariant === 'crossover-with-god';
+    const isCrossover = isCrossoverNight || isCrossoverGod;
     const youthPanelists = d.panelists ?? [];
+    const galleryImages = d.galleryImages ?? [];
+    const timezoneRows =
+      d.timezoneRows ?? [
+        { id: 'tz_l1', label: 'Pacific Standard Time', value: '10am to 11am', side: 'left' as const },
+        { id: 'tz_l2', label: 'Central Standard Time', value: '12pm to 1pm', side: 'left' as const },
+        { id: 'tz_r1', label: 'CST:', value: '11am to 4pm', side: 'right' as const },
+        { id: 'tz_r2', label: 'PST:', value: '9am to 2pm', side: 'right' as const },
+      ];
     const supportItems = d.supportItems ?? d.highlights.map((name, index) => ({
       id: `support_legacy_${index}`,
       name,
@@ -2970,6 +2981,249 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
 
     return (
       <div className="space-y-3">
+        {isCrossover && (
+          <div className="rounded-2xl border border-[#F4C542]/70 bg-gradient-to-br from-[#FFFDF4] to-[#FEF7DC] p-3.5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#071B57]">
+                  {isCrossoverGod
+                    ? 'Crossing Over With God — Poster Controls'
+                    : 'Cross Over Night Service — Poster Controls'}
+                </h4>
+                <p className="text-[11px] text-slate-600">
+                  Edit every text line, speaker portrait, clock dial, timezones, and extra images. Change background colors in the <b>Design</b> tab!
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#071B57] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={d.showClockGraphic !== false}
+                  onChange={(e) => set({ showClockGraphic: e.target.checked })}
+                  className="accent-[#0754C8]"
+                />
+                <span>Show Clock Dial</span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label className={labelCls}>Church Display Name</label>
+                <input
+                  className={inputCls}
+                  placeholder="Seventhday Fellowship Church"
+                  value={d.churchDisplayName ?? ''}
+                  onChange={(e) => set({ churchDisplayName: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>
+                  {isCrossoverGod ? 'Speaker Label (Script)' : 'Eyebrow Text'}
+                </label>
+                <input
+                  className={inputCls}
+                  placeholder={isCrossoverGod ? 'Guest Speaker' : 'PRESENTS'}
+                  value={d.eyebrowText ?? ''}
+                  onChange={(e) => set({ eyebrowText: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>
+                  {isCrossoverGod ? 'Title Word 1 (Gold)' : 'Headline Line 1 (Gold)'}
+                </label>
+                <input
+                  className={inputCls}
+                  placeholder={isCrossoverGod ? 'Crossing' : 'CROSS'}
+                  value={d.headlineLine1 ?? ''}
+                  onChange={(e) => set({ headlineLine1: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>
+                  {isCrossoverGod ? 'Title Word 2 (Gold)' : 'Headline Line 2 (Gold)'}
+                </label>
+                <input
+                  className={inputCls}
+                  placeholder={isCrossoverGod ? 'over' : 'OVER'}
+                  value={d.headlineLine2 ?? ''}
+                  onChange={(e) => set({ headlineLine2: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>
+                  {isCrossoverGod ? 'Title Word 3 (Big White)' : 'Headline Line 3 (White)'}
+                </label>
+                <input
+                  className={inputCls}
+                  placeholder={isCrossoverGod ? 'God' : 'NIGHT'}
+                  value={d.headlineLine3 ?? ''}
+                  onChange={(e) => set({ headlineLine3: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>
+                  {isCrossoverGod ? 'Connector Script Word' : 'Script Word (with Underline)'}
+                </label>
+                <input
+                  className={inputCls}
+                  placeholder={isCrossoverGod ? 'with' : 'Service'}
+                  value={d.headlineScript ?? ''}
+                  onChange={(e) => set({ headlineScript: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Speaker Conference / Subtitle Pill</label>
+                <input
+                  className={inputCls}
+                  placeholder="Kansas-Nebraska Conference- USA"
+                  value={d.speakerSubtitle ?? ''}
+                  onChange={(e) => set({ speakerSubtitle: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Venue Icon Style</label>
+                <select
+                  className={inputCls}
+                  value={d.showVenueIcon ?? 'tiktok'}
+                  onChange={(e) =>
+                    set({
+                      showVenueIcon: e.target.value as 'tiktok' | 'video' | 'pin' | 'none',
+                    })
+                  }
+                >
+                  <option value="tiktok">TikTok Brand Icon</option>
+                  <option value="video">Video Camera Icon</option>
+                  <option value="pin">Location Pin Icon</option>
+                  <option value="none">No Icon</option>
+                </select>
+              </div>
+              {isCrossoverGod && (
+                <div>
+                  <label className={labelCls}>Time Zone Badge (under Time)</label>
+                  <input
+                    className={inputCls}
+                    placeholder="(EAT)"
+                    value={d.timeZoneBadge ?? ''}
+                    onChange={(e) => set({ timeZoneBadge: e.target.value })}
+                  />
+                </div>
+              )}
+            </div>
+
+            {isCrossoverGod && (
+              <div className="pt-2 border-t border-[#F4C542]/50 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="inline-flex items-center gap-2 text-xs font-extrabold text-[#071B57] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={d.showTimezones !== false}
+                      onChange={(e) => set({ showTimezones: e.target.checked })}
+                      className="accent-[#0754C8]"
+                    />
+                    <span>Show International Timezone Box</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      set({
+                        timezoneRows: [
+                          ...timezoneRows,
+                          {
+                            id: createId('tz'),
+                            label: 'New Zone',
+                            value: '12pm to 1pm',
+                            side: 'left',
+                          },
+                        ],
+                      })
+                    }
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#0754C8] px-2.5 py-1 text-[11px] font-bold text-white"
+                  >
+                    <Plus className="h-3 w-3" />
+                    <span>Add Zone</span>
+                  </button>
+                </div>
+
+                {d.showTimezones !== false && (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input
+                        className={inputCls}
+                        placeholder="Left Header (e.g., USA Sermon Time)"
+                        value={d.timezoneBoxTitle ?? ''}
+                        onChange={(e) => set({ timezoneBoxTitle: e.target.value })}
+                      />
+                      <input
+                        className={inputCls}
+                        placeholder="Right Header (e.g., USA)"
+                        value={d.timezoneRightTitle ?? ''}
+                        onChange={(e) => set({ timezoneRightTitle: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      {timezoneRows.map((row) => (
+                        <div key={row.id} className="grid grid-cols-12 gap-1.5 items-center">
+                          <input
+                            className={`${inputCls} col-span-4`}
+                            placeholder="Label (e.g. Pacific Standard Time)"
+                            value={row.label}
+                            onChange={(e) =>
+                              set({
+                                timezoneRows: timezoneRows.map((r) =>
+                                  r.id === row.id ? { ...r, label: e.target.value } : r
+                                ),
+                              })
+                            }
+                          />
+                          <input
+                            className={`${inputCls} col-span-4`}
+                            placeholder="Time (e.g. 10am to 11am)"
+                            value={row.value}
+                            onChange={(e) =>
+                              set({
+                                timezoneRows: timezoneRows.map((r) =>
+                                  r.id === row.id ? { ...r, value: e.target.value } : r
+                                ),
+                              })
+                            }
+                          />
+                          <select
+                            className={`${inputCls} col-span-3`}
+                            value={row.side ?? 'left'}
+                            onChange={(e) =>
+                              set({
+                                timezoneRows: timezoneRows.map((r) =>
+                                  r.id === row.id
+                                    ? { ...r, side: e.target.value as 'left' | 'right' }
+                                    : r
+                                ),
+                              })
+                            }
+                          >
+                            <option value="left">Left</option>
+                            <option value="right">Right</option>
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              set({
+                                timezoneRows: timezoneRows.filter((r) => r.id !== row.id),
+                              })
+                            }
+                            className="col-span-1 flex items-center justify-center rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
+                            title="Remove timezone"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="sm:col-span-2">
             <label className={labelCls}>
@@ -2977,6 +3231,8 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
                 ? 'Thanksgiving Title *'
                 : isYouthSocial
                 ? 'Youth Event Headline *'
+                : isCrossover
+                ? 'Poster Design Summary Title *'
                 : 'Main Headline *'}
             </label>
             <input
@@ -3049,11 +3305,85 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
                   ? 'Real Support / Community Photo (Upload Here)'
                   : isYouthSocial
                   ? 'Real Youth / Fellowship Photo (Upload Here)'
+                  : isCrossover
+                  ? 'Main Speaker Cutout Portrait (Upload & Remove Background)'
                   : 'Featured Photograph (Optional)'
               }
               value={d.speakerPhoto}
               onChange={(url) => set({ speakerPhoto: url })}
             />
+          </div>
+          <div className="sm:col-span-2">
+            <div className="rounded-2xl border border-[#C5CEDB] bg-[#F8FAFF] p-3 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#071B57]">
+                    Extra Images &amp; Badges ({galleryImages.length})
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Add extra photos (second speaker, choir, church photo, sponsor logo) directly onto the poster.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    set({
+                      galleryImages: [
+                        ...galleryImages,
+                        { id: createId('gimg'), url: '', caption: '' },
+                      ],
+                    })
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#0754C8] px-2.5 py-1.5 text-xs font-semibold text-white"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add Image</span>
+                </button>
+              </div>
+              {galleryImages.map((img, idx) => (
+                <div key={img.id} className="rounded-xl border border-[#C5CEDB] bg-white p-2.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-[#0754C8]">Image #{idx + 1}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        set({
+                          galleryImages: galleryImages.filter((g) => g.id !== img.id),
+                        })
+                      }
+                      className="rounded-lg p-1 text-rose-600 hover:bg-rose-50"
+                      title="Remove image"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <input
+                    className={inputCls}
+                    placeholder="Caption (Optional)"
+                    value={img.caption ?? ''}
+                    onChange={(e) =>
+                      set({
+                        galleryImages: galleryImages.map((g) =>
+                          g.id === img.id ? { ...g, caption: e.target.value } : g
+                        ),
+                      })
+                    }
+                  />
+                  <PhotoUploadField
+                    label={`Upload Image #${idx + 1}`}
+                    value={img.url}
+                    mediaCategory="event_image"
+                    onChange={(url) =>
+                      set({
+                        galleryImages: galleryImages.map((g) =>
+                          g.id === img.id ? { ...g, url } : g
+                        ),
+                      })
+                    }
+                  />
+                </div>
+              ))}
+            </div>
           </div>
           <div className="sm:col-span-2">
             <label className={labelCls}>

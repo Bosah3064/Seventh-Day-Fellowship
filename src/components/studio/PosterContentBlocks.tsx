@@ -1984,6 +1984,46 @@ export function getBackgroundCss(config: PosterEditorConfig): React.CSSPropertie
         background:
           'radial-gradient(ellipse at 78% 12%, rgba(196, 181, 253, 0.72) 0%, transparent 44%), radial-gradient(circle at 8% 84%, rgba(244, 208, 255, 0.8) 0%, transparent 45%), linear-gradient(155deg, #FBF9FF 0%, #E9E1FF 54%, #D7C8F5 100%)',
       };
+    case 'crossover-fire':
+      return {
+        background:
+          'radial-gradient(ellipse at 12% 38%, rgba(255, 115, 0, 0.65) 0%, rgba(180, 48, 0, 0.42) 34%, transparent 62%), radial-gradient(ellipse at 86% 14%, rgba(255, 198, 52, 0.68) 0%, rgba(194, 78, 0, 0.38) 32%, transparent 58%), radial-gradient(circle at 50% 62%, rgba(130, 26, 0, 0.55) 0%, transparent 55%), linear-gradient(160deg, #3B0900 0%, #7C1E00 28%, #210400 58%, #090200 100%)',
+      };
+    case 'crossover-emerald':
+      return {
+        background:
+          'repeating-linear-gradient(118deg, rgba(255, 224, 102, 0.14) 0px, rgba(255, 224, 102, 0.14) 24px, transparent 24px, transparent 62px), radial-gradient(ellipse at 84% 12%, rgba(255, 209, 64, 0.62) 0%, rgba(18, 110, 46, 0.25) 38%, transparent 65%), radial-gradient(ellipse at 18% 20%, rgba(250, 204, 21, 0.34) 0%, transparent 48%), linear-gradient(155deg, #003A12 0%, #055E1E 40%, #012E0F 82%, #001B08 100%)',
+      };
+    case 'crossover-royal-cobalt':
+      return {
+        background:
+          'repeating-linear-gradient(122deg, rgba(96, 165, 250, 0.16) 0px, rgba(96, 165, 250, 0.16) 22px, transparent 22px, transparent 58px), radial-gradient(ellipse at 84% 14%, rgba(250, 204, 21, 0.52) 0%, rgba(29, 78, 216, 0.3) 38%, transparent 64%), radial-gradient(ellipse at 12% 38%, rgba(37, 99, 235, 0.6) 0%, transparent 56%), linear-gradient(160deg, #03123A 0%, #0B3A9E 38%, #041A54 78%, #020B26 100%)',
+      };
+    case 'crossover-crimson-flame':
+      return {
+        background:
+          'repeating-linear-gradient(118deg, rgba(251, 146, 60, 0.13) 0px, rgba(251, 146, 60, 0.13) 20px, transparent 20px, transparent 54px), radial-gradient(ellipse at 84% 12%, rgba(251, 191, 36, 0.58) 0%, rgba(185, 28, 28, 0.35) 36%, transparent 64%), radial-gradient(ellipse at 14% 40%, rgba(220, 38, 38, 0.58) 0%, transparent 56%), linear-gradient(160deg, #2D030A 0%, #7F1D1D 36%, #3D070F 74%, #140104 100%)',
+      };
+    case 'crossover-purple-reign':
+      return {
+        background:
+          'repeating-linear-gradient(122deg, rgba(216, 180, 254, 0.14) 0px, rgba(216, 180, 254, 0.14) 22px, transparent 22px, transparent 60px), radial-gradient(ellipse at 84% 14%, rgba(250, 204, 21, 0.54) 0%, rgba(107, 33, 168, 0.36) 38%, transparent 64%), radial-gradient(ellipse at 14% 38%, rgba(147, 51, 234, 0.55) 0%, transparent 56%), linear-gradient(160deg, #16052E 0%, #581C87 38%, #2E1065 76%, #0D021E 100%)',
+      };
+    case 'crossover-teal-eclipse':
+      return {
+        background:
+          'repeating-linear-gradient(120deg, rgba(45, 212, 191, 0.14) 0px, rgba(45, 212, 191, 0.14) 22px, transparent 22px, transparent 58px), radial-gradient(ellipse at 84% 14%, rgba(250, 204, 21, 0.5) 0%, rgba(15, 118, 110, 0.32) 38%, transparent 64%), radial-gradient(ellipse at 14% 38%, rgba(13, 148, 136, 0.55) 0%, transparent 56%), linear-gradient(160deg, #022026 0%, #0F5C66 38%, #06313A 76%, #011418 100%)',
+      };
+    case 'crossover-midnight-obsidian':
+      return {
+        background:
+          'radial-gradient(ellipse at 84% 14%, rgba(251, 191, 36, 0.6) 0%, rgba(120, 80, 10, 0.25) 36%, transparent 62%), radial-gradient(ellipse at 14% 42%, rgba(234, 179, 8, 0.28) 0%, transparent 54%), linear-gradient(165deg, #050507 0%, #141219 42%, #0A080C 76%, #020203 100%)',
+      };
+    case 'crossover-burgundy-wine':
+      return {
+        background:
+          'repeating-linear-gradient(118deg, rgba(253, 224, 71, 0.11) 0px, rgba(253, 224, 71, 0.11) 20px, transparent 20px, transparent 58px), radial-gradient(ellipse at 84% 14%, rgba(250, 204, 21, 0.52) 0%, rgba(136, 19, 55, 0.32) 36%, transparent 62%), radial-gradient(ellipse at 14% 38%, rgba(159, 18, 57, 0.54) 0%, transparent 56%), linear-gradient(160deg, #240412 0%, #6D0F36 38%, #340619 76%, #120108 100%)',
+      };
     default:
       return {
         background:
@@ -2151,6 +2191,110 @@ export function getThemePalette(config: PosterEditorConfig): PosterThemePalette 
         borderTint: '#C9B8F2',
         photoBackdrop: 'radial-gradient(circle at 50% 30%, #FBF9FF 0%, #E9E1FF 72%, #C9B8F2 100%)',
         bannerGradient: 'linear-gradient(90deg, #3B216D 0%, #7C3AED 52%, #3B216D 100%)',
+      };
+    case 'crossover-fire':
+      return {
+        light: false,
+        primaryDeep: '#210400',
+        primaryMid: '#9A2500',
+        primaryBright: '#EA580C',
+        accent,
+        text: config.primaryTextColor || '#FFFFFF',
+        mutedText: '#FDE68A',
+        borderTint: '#FACC15',
+        photoBackdrop: 'radial-gradient(circle at 50% 30%, #EA580C 0%, #7C1E00 62%, #1C0400 100%)',
+        bannerGradient: 'linear-gradient(90deg, #991B1B 0%, #EA580C 52%, #F59E0B 100%)',
+      };
+    case 'crossover-emerald':
+      return {
+        light: false,
+        primaryDeep: '#01240C',
+        primaryMid: '#055E1E',
+        primaryBright: '#15803D',
+        accent,
+        text: config.primaryTextColor || '#FFFFFF',
+        mutedText: '#FEF08A',
+        borderTint: '#FACC15',
+        photoBackdrop: 'radial-gradient(circle at 50% 30%, #15803D 0%, #055E1E 62%, #01240C 100%)',
+        bannerGradient: 'linear-gradient(90deg, #023B12 0%, #15803D 55%, #023B12 100%)',
+      };
+    case 'crossover-royal-cobalt':
+      return {
+        light: false,
+        primaryDeep: '#03123A',
+        primaryMid: '#0B3A9E',
+        primaryBright: '#2563EB',
+        accent,
+        text: config.primaryTextColor || '#FFFFFF',
+        mutedText: '#DBEAFE',
+        borderTint: '#FACC15',
+        photoBackdrop: 'radial-gradient(circle at 50% 30%, #2563EB 0%, #0B3A9E 62%, #03123A 100%)',
+        bannerGradient: 'linear-gradient(90deg, #062165 0%, #1D4ED8 55%, #062165 100%)',
+      };
+    case 'crossover-crimson-flame':
+      return {
+        light: false,
+        primaryDeep: '#240208',
+        primaryMid: '#991B1B',
+        primaryBright: '#DC2626',
+        accent,
+        text: config.primaryTextColor || '#FFFFFF',
+        mutedText: '#FED7AA',
+        borderTint: '#FBBF24',
+        photoBackdrop: 'radial-gradient(circle at 50% 30%, #DC2626 0%, #7F1D1D 62%, #240208 100%)',
+        bannerGradient: 'linear-gradient(90deg, #450A0A 0%, #B91C1C 52%, #DC2626 100%)',
+      };
+    case 'crossover-purple-reign':
+      return {
+        light: false,
+        primaryDeep: '#16052E',
+        primaryMid: '#581C87',
+        primaryBright: '#9333EA',
+        accent,
+        text: config.primaryTextColor || '#FFFFFF',
+        mutedText: '#F3E8FF',
+        borderTint: '#FACC15',
+        photoBackdrop: 'radial-gradient(circle at 50% 30%, #9333EA 0%, #581C87 62%, #16052E 100%)',
+        bannerGradient: 'linear-gradient(90deg, #2E1065 0%, #7E22CE 55%, #2E1065 100%)',
+      };
+    case 'crossover-teal-eclipse':
+      return {
+        light: false,
+        primaryDeep: '#022026',
+        primaryMid: '#0F5C66',
+        primaryBright: '#0D9488',
+        accent,
+        text: config.primaryTextColor || '#FFFFFF',
+        mutedText: '#CCFBF1',
+        borderTint: '#FACC15',
+        photoBackdrop: 'radial-gradient(circle at 50% 30%, #0D9488 0%, #0F5C66 62%, #022026 100%)',
+        bannerGradient: 'linear-gradient(90deg, #06313A 0%, #0F766E 55%, #06313A 100%)',
+      };
+    case 'crossover-midnight-obsidian':
+      return {
+        light: false,
+        primaryDeep: '#050507',
+        primaryMid: '#1C1917',
+        primaryBright: '#CA8A04',
+        accent,
+        text: config.primaryTextColor || '#FFFFFF',
+        mutedText: '#FEF08A',
+        borderTint: '#FACC15',
+        photoBackdrop: 'radial-gradient(circle at 50% 30%, #44403C 0%, #1C1917 62%, #050507 100%)',
+        bannerGradient: 'linear-gradient(90deg, #09090B 0%, #3F3F46 52%, #92400E 100%)',
+      };
+    case 'crossover-burgundy-wine':
+      return {
+        light: false,
+        primaryDeep: '#240412',
+        primaryMid: '#6D0F36',
+        primaryBright: '#BE123C',
+        accent,
+        text: config.primaryTextColor || '#FFFFFF',
+        mutedText: '#FFE4E6',
+        borderTint: '#FACC15',
+        photoBackdrop: 'radial-gradient(circle at 50% 30%, #BE123C 0%, #6D0F36 62%, #240412 100%)',
+        bannerGradient: 'linear-gradient(90deg, #3B071C 0%, #9F1239 55%, #3B071C 100%)',
       };
     case 'ivory-silver':
     case 'light-sky':

@@ -209,7 +209,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         templates.find((t) => t.category === category && t.isApproved) ||
         templates[0];
 
-      const initialData = getInitialFormData(category);
+      const initialData = getInitialFormData(category, chosenTpl.layoutVariant);
       if (initialDate) {
         const mutable = initialData as unknown as Record<string, unknown>;
         if ('date' in mutable) mutable.date = initialDate;

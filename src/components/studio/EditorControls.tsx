@@ -71,6 +71,14 @@ export const COLOR_THEMES: Array<{
   { id: 'copper-sunset', label: 'Copper Sunset + Cream', swatch: '#9A3412', accent: '#FDE68A', text: '#FFF8F0', light: false },
   { id: 'ocean-jade', label: 'Ocean Jade + Coral', swatch: '#0F766E', accent: '#FDBA74', text: '#FFFFFF', light: false },
   { id: 'lavender-cloud', label: 'Lavender Cloud + Plum', swatch: '#E9E1FF', accent: '#7C3AED', text: '#32215E', light: true },
+  { id: 'crossover-fire', label: 'Crossover Fire Amber', swatch: '#C2410C', accent: '#FACC15', text: '#FFFFFF', light: false },
+  { id: 'crossover-emerald', label: 'Crossover Emerald Rays', swatch: '#055E1E', accent: '#FACC15', text: '#FFFFFF', light: false },
+  { id: 'crossover-royal-cobalt', label: 'Crossover Royal Blue', swatch: '#1D4ED8', accent: '#FACC15', text: '#FFFFFF', light: false },
+  { id: 'crossover-crimson-flame', label: 'Crossover Crimson Red', swatch: '#991B1B', accent: '#FBBF24', text: '#FFFFFF', light: false },
+  { id: 'crossover-purple-reign', label: 'Crossover Purple Gold', swatch: '#581C87', accent: '#FACC15', text: '#FFFFFF', light: false },
+  { id: 'crossover-teal-eclipse', label: 'Crossover Teal Glow', swatch: '#0F766E', accent: '#FACC15', text: '#FFFFFF', light: false },
+  { id: 'crossover-midnight-obsidian', label: 'Crossover Obsidian Gold', swatch: '#141219', accent: '#FACC15', text: '#FFFFFF', light: false },
+  { id: 'crossover-burgundy-wine', label: 'Crossover Burgundy', swatch: '#6D0F36', accent: '#FACC15', text: '#FFFFFF', light: false },
 ];
 
 export const EditorControls: React.FC<EditorControlsProps> = ({

@@ -88,6 +88,7 @@ export const PosterRenderer: React.FC<PosterRendererProps> = ({
   const specialty = renderSpecialtyLayout({
     layoutVariant,
     c,
+    rawFormData: formData,
     dimensions,
     editorConfig,
     autoLayout,
