@@ -31,8 +31,8 @@ const VOICE_MODE_CARDS: Array<{
   { id: 'male', label: 'Male Voice', desc: 'Warm deep announcer' },
   { id: 'female', label: 'Female Voice', desc: 'Warm joyful host' },
   { id: 'kid', label: 'Kid Voice', desc: 'Bright cheerful child' },
-  { id: 'both', label: 'Both (M + F)', desc: 'Male & Female reading turns' },
-  { id: 'all', label: 'All Voices (3)', desc: 'Male, Female & Kid chorus' },
+  { id: 'both', label: 'Both (M + F)', desc: 'Male & Female alternating turns' },
+  { id: 'all', label: 'All Voices (3)', desc: 'Male, Female & Kid taking turns' },
 ];
 
 interface CountdownTheme {
@@ -190,37 +190,62 @@ const VOICE_PRESETS: Array<{
 ];
 
 const COUNT_WORDS: Record<number, string> = {
-  30: 'Thirty!',
-  29: 'Twenty-nine!',
-  28: 'Twenty-eight!',
-  27: 'Twenty-seven!',
-  26: 'Twenty-six!',
-  25: 'Twenty-five!',
-  24: 'Twenty-four!',
-  23: 'Twenty-three!',
-  22: 'Twenty-two!',
-  21: 'Twenty-one!',
-  20: 'Twenty!',
-  19: 'Nineteen!',
-  18: 'Eighteen!',
-  17: 'Seventeen!',
-  16: 'Sixteen!',
-  15: 'Fifteen!',
-  14: 'Fourteen!',
-  13: 'Thirteen!',
-  12: 'Twelve!',
-  11: 'Eleven!',
-  10: 'Ten!',
-  9: 'Nine!',
-  8: 'Eight!',
-  7: 'Seven!',
-  6: 'Six!',
-  5: 'Five!',
-  4: 'Four!',
-  3: 'Three!',
-  2: 'Two!',
-  1: 'One!',
+  30: 'Thirty',
+  29: 'Twenty-nine',
+  28: 'Twenty-eight',
+  27: 'Twenty-seven',
+  26: 'Twenty-six',
+  25: 'Twenty-five',
+  24: 'Twenty-four',
+  23: 'Twenty-three',
+  22: 'Twenty-two',
+  21: 'Twenty-one',
+  20: 'Twenty',
+  19: 'Nineteen',
+  18: 'Eighteen',
+  17: 'Seventeen',
+  16: 'Sixteen',
+  15: 'Fifteen',
+  14: 'Fourteen',
+  13: 'Thirteen',
+  12: 'Twelve',
+  11: 'Eleven',
+  10: 'Ten',
+  9: 'Nine',
+  8: 'Eight',
+  7: 'Seven',
+  6: 'Six',
+  5: 'Five',
+  4: 'Four',
+  3: 'Three',
+  2: 'Two',
+  1: 'One',
 };
+
+function spokenNumberText(n: number): string {
+  // Plain whole digits pronounce smoothly in Windows/Chrome/Edge TTS without clipped exclamation shouting
+  return String(Math.max(0, Math.floor(n)));
+}
+
+function formatStartAnnouncement(totalSec: number): string {
+  if (totalSec >= 3600) {
+    const hrs = Math.floor(totalSec / 3600);
+    const remMins = Math.floor((totalSec % 3600) / 60);
+    if (remMins > 0) {
+      return `Countdown started. ${hrs} ${hrs === 1 ? 'hour' : 'hours'} and ${remMins} ${remMins === 1 ? 'minute' : 'minutes'} remaining.`;
+    }
+    return `Countdown started. ${hrs} ${hrs === 1 ? 'hour' : 'hours'} remaining.`;
+  }
+  if (totalSec >= 60) {
+    const mins = Math.floor(totalSec / 60);
+    const remSecs = totalSec % 60;
+    if (remSecs > 0) {
+      return `Countdown started. ${mins} ${mins === 1 ? 'minute' : 'minutes'} and ${remSecs} seconds remaining.`;
+    }
+    return `Countdown started. ${mins} ${mins === 1 ? 'minute' : 'minutes'} remaining.`;
+  }
+  return `Countdown started. ${totalSec} seconds remaining.`;
+}
 
 const CELEBRATION_PRESETS = [
   'Happy New Year 2027! Welcome to a brand new year of blessings!',
@@ -891,6 +916,29 @@ export const NewYearCountdownView: React.FC = () => {
       osc.stop(t + 1.85);
     });
 
+    // Warm joyful applause/cheer swell layered softly underneath the voice
+    const cheerLen = Math.floor(ctx.sampleRate * 3.2);
+    const cheerBuf = ctx.createBuffer(1, cheerLen, ctx.sampleRate);
+    const cheerData = cheerBuf.getChannelData(0);
+    for (let i = 0; i < cheerLen; i++) {
+      const tNorm = i / cheerLen;
+      const env = Math.sin(Math.min(1, tNorm / 0.12) * (Math.PI / 2)) * Math.pow(1 - tNorm, 0.85);
+      const shimmer = 0.72 + 0.28 * Math.sin(i / 480);
+      cheerData[i] = (Math.random() * 2 - 1) * env * shimmer;
+    }
+    const cheerSrc = ctx.createBufferSource();
+    cheerSrc.buffer = cheerBuf;
+    const cheerFilter = ctx.createBiquadFilter();
+    cheerFilter.type = 'bandpass';
+    cheerFilter.frequency.value = 1150;
+    cheerFilter.Q.value = 0.7;
+    const cheerGain = ctx.createGain();
+    cheerGain.gain.setValueAtTime(0.09 * fxVolume, ctx.currentTime);
+    cheerSrc.connect(cheerFilter);
+    cheerFilter.connect(cheerGain);
+    cheerGain.connect(ctx.destination);
+    cheerSrc.start(ctx.currentTime + 0.08);
+
     // Slight stagger so "Happy New Year!" starts crystal clear before the big booms
     triggerBoom(0.55, 132);
     triggerBoom(1.45, 118);
@@ -930,14 +978,14 @@ export const NewYearCountdownView: React.FC = () => {
           ? preset.realChildPitch
           : preset.pitch;
       utter.pitch = targetPitch;
-      // Faster crisp pace for 2-syllable numbers (11-30) so each word finishes cleanly inside 1 second
+      // Natural, clear whole-number pronunciation (gentle 1.06 pace for 11-30 so words stay proud & clear)
       const numSec = options?.secLeft;
       const baseRate = isCelebration ? preset.celebrationRate : preset.rate;
       utter.rate =
         !isCelebration && typeof numSec === 'number' && numSec > 10 && numSec <= 30
-          ? Math.max(baseRate, 1.24)
+          ? Math.max(0.95, Math.min(1.08, baseRate + 0.06))
           : !isCelebration && typeof numSec === 'number' && numSec > 0 && numSec <= 10
-          ? Math.max(baseRate, 1.08)
+          ? Math.max(0.94, Math.min(1.02, baseRate))
           : baseRate;
       utter.volume = Math.max(0, Math.min(1, voiceVolume));
       return utter;
@@ -1159,7 +1207,7 @@ export const NewYearCountdownView: React.FC = () => {
         if (secLeft <= calloutStart) {
           playTickSound(true, secLeft);
           if (!realClipPlaying) {
-            speakPhrase(COUNT_WORDS[secLeft] ?? `${secLeft}!`, false, secLeft);
+            speakPhrase(spokenNumberText(secLeft), false, secLeft);
           }
         } else if (announceMinutes && secLeft === 30) {
           playTickSound(false);
@@ -1215,14 +1263,67 @@ export const NewYearCountdownView: React.FC = () => {
     triggerCelebration,
   ]);
 
+  const speakStartSync = useCallback(
+    (startSec: number) => {
+      if (!soundEnabled) return;
+      if (startSec <= calloutStart) {
+        playTickSound(true, startSec);
+        const useRealClip = Boolean(
+          customAudioUrl && customAudioRef.current && customAudioTriggerAt >= startSec
+        );
+        if (useRealClip && customAudioRef.current) {
+          customAudioStartedRef.current = true;
+          customAudioRef.current.currentTime = Math.max(0, customAudioTriggerAt - startSec);
+          void customAudioRef.current.play().catch(() => {});
+          setLastSpoken(`Playing real-voice countdown recording (${startSec}s left)`);
+        } else {
+          speakSequence(
+            [
+              {
+                text: spokenNumberText(startSec),
+                presetId: pickCountdownVoiceId(voiceMode, startSec),
+              },
+            ],
+            false,
+            { secLeft: startSec, cancelPrevious: true }
+          );
+        }
+      } else {
+        playTickSound(false);
+        speakSequence(
+          [
+            {
+              text: formatStartAnnouncement(startSec),
+              presetId: pickCountdownVoiceId(voiceMode, startSec),
+            },
+          ],
+          false,
+          { cancelPrevious: true }
+        );
+      }
+    },
+    [
+      calloutStart,
+      customAudioTriggerAt,
+      customAudioUrl,
+      pickCountdownVoiceId,
+      playTickSound,
+      soundEnabled,
+      speakSequence,
+      voiceMode,
+    ]
+  );
+
   const handleStartPause = () => {
     ensureAudioCtx();
     if (celebrating) {
       setCelebrating(false);
       customAudioStartedRef.current = false;
+      activeUtterancesRef.current = [];
       setRemainingSeconds(durationSeconds);
-      lastAnnouncedSecRef.current = null;
+      lastAnnouncedSecRef.current = durationSeconds;
       targetEndMsRef.current = Date.now() + durationSeconds * 1000;
+      speakStartSync(durationSeconds);
       setRunning(true);
       return;
     }
@@ -1241,10 +1342,12 @@ export const NewYearCountdownView: React.FC = () => {
       const startSec = remainingSeconds > 0 ? remainingSeconds : durationSeconds;
       if (startSec <= 0) return;
       customAudioStartedRef.current = false;
+      activeUtterancesRef.current = [];
       setRemainingSeconds(startSec);
-      lastAnnouncedSecRef.current = null;
+      lastAnnouncedSecRef.current = startSec;
       targetEndMsRef.current = Date.now() + startSec * 1000;
       setCelebrating(false);
+      speakStartSync(startSec);
       setRunning(true);
     }
   };
@@ -1327,19 +1430,19 @@ export const NewYearCountdownView: React.FC = () => {
     const countPreview: Array<{ text: string; presetId: VoicePresetId }> =
       mode === 'both'
         ? [
-            { text: 'Five!', presetId: 'female' },
-            { text: 'Four!', presetId: 'male' },
-            { text: 'Three!', presetId: 'female' },
-            { text: 'Two!', presetId: 'male' },
-            { text: 'One!', presetId: 'female' },
+            { text: '5', presetId: 'female' },
+            { text: '4', presetId: 'male' },
+            { text: '3', presetId: 'female' },
+            { text: '2', presetId: 'male' },
+            { text: '1', presetId: 'female' },
           ]
         : mode === 'all'
         ? [
-            { text: 'Three!', presetId: 'kid' },
-            { text: 'Two!', presetId: 'female' },
-            { text: 'One!', presetId: 'male' },
+            { text: '3', presetId: 'kid' },
+            { text: '2', presetId: 'female' },
+            { text: '1', presetId: 'male' },
           ]
-        : [{ text: 'Five! Four! Three! Two! One!', presetId: mode }];
+        : [{ text: '5, 4, 3, 2, 1.', presetId: mode }];
     speakSequence([...countPreview, ...buildCelebrationScript(mode)], true);
   };
 
@@ -1356,30 +1459,7 @@ export const NewYearCountdownView: React.FC = () => {
     targetEndMsRef.current = Date.now() + seconds * 1000;
     lastAnnouncedSecRef.current = seconds;
     setRemainingSeconds(seconds);
-    // Speak the very first number SYNCHRONOUSLY inside the user click (never blocked by autoplay rules!)
-    if (soundEnabled) {
-      playTickSound(true, seconds);
-      const useRealClip = Boolean(
-        customAudioUrl && customAudioRef.current && customAudioTriggerAt >= seconds
-      );
-      if (useRealClip && customAudioRef.current) {
-        customAudioStartedRef.current = true;
-        customAudioRef.current.currentTime = Math.max(0, customAudioTriggerAt - seconds);
-        void customAudioRef.current.play().catch(() => {});
-        setLastSpoken(`Playing real-voice countdown recording (${seconds}s left)`);
-      } else {
-        speakSequence(
-          [
-            {
-              text: COUNT_WORDS[seconds] ?? `${seconds}!`,
-              presetId: pickCountdownVoiceId(voiceMode, seconds),
-            },
-          ],
-          false,
-          { secLeft: seconds, cancelPrevious: true }
-        );
-      }
-    }
+    speakStartSync(seconds);
     setRunning(true);
   };
 
@@ -1486,7 +1566,7 @@ export const NewYearCountdownView: React.FC = () => {
     const startNums =
       calloutStart === 3 ? [3, 2, 1] : calloutStart === 10 ? [10, 9, 8] : [5, 4, 3, 2, 1];
     const countSeq = startNums.map((n) => ({
-      text: COUNT_WORDS[n] ?? `${n}!`,
+      text: spokenNumberText(n),
       presetId: pickCountdownVoiceId(voiceMode, n),
     }));
     speakSequence([...countSeq, ...buildCelebrationScript(voiceMode)], true);
@@ -1944,6 +2024,11 @@ export const NewYearCountdownView: React.FC = () => {
                       </option>
                     ))}
                 </select>
+              )}
+              {isMultiVoice && (
+                <p className="text-[11px] text-[#071B57] bg-[#EAF3FF] border border-[#0754C8]/25 rounded-lg px-2.5 py-1.5">
+                  Note: Browsers cannot play two synthesized voices at the exact same instant — <strong>Both</strong> &amp; <strong>All</strong> alternate smoothly one after another, and zero adds a layered crowd cheer. To hear real people shout together in unison, use <strong>Guided 20→0 Rec</strong> below!
+                </p>
               )}
               {activeVoiceInfo && !isNaturalVoice(activeVoiceInfo) && (
                 <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
