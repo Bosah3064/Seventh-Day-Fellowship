@@ -20,7 +20,8 @@ import { usePortal } from '../../context/PortalContext';
 
 type VoicePresetId = 'male' | 'female' | 'kid';
 type VoiceMode = VoicePresetId | 'both' | 'all';
-type CalloutStart = 10 | 5 | 3;
+type CalloutStart = 30 | 20 | 15 | 10 | 5 | 3;
+type AudioTriggerSec = 0 | 5 | 10 | 20 | 30;
 
 const VOICE_MODE_CARDS: Array<{
   id: VoiceMode;
@@ -89,6 +90,7 @@ const QUICK_PRESETS: Array<{ label: string; seconds: number }> = [
   { label: '3 min', seconds: 180 },
   { label: '1 min', seconds: 60 },
   { label: '30 sec', seconds: 30 },
+  { label: '20 sec', seconds: 20 },
   { label: '10 sec', seconds: 10 },
   { label: '5 sec', seconds: 5 },
   { label: '3 sec', seconds: 3 },
@@ -188,6 +190,26 @@ const VOICE_PRESETS: Array<{
 ];
 
 const COUNT_WORDS: Record<number, string> = {
+  30: 'Thirty!',
+  29: 'Twenty-nine!',
+  28: 'Twenty-eight!',
+  27: 'Twenty-seven!',
+  26: 'Twenty-six!',
+  25: 'Twenty-five!',
+  24: 'Twenty-four!',
+  23: 'Twenty-three!',
+  22: 'Twenty-two!',
+  21: 'Twenty-one!',
+  20: 'Twenty!',
+  19: 'Nineteen!',
+  18: 'Eighteen!',
+  17: 'Seventeen!',
+  16: 'Sixteen!',
+  15: 'Fifteen!',
+  14: 'Fourteen!',
+  13: 'Thirteen!',
+  12: 'Twelve!',
+  11: 'Eleven!',
   10: 'Ten!',
   9: 'Nine!',
   8: 'Eight!',
@@ -633,6 +655,8 @@ export const NewYearCountdownView: React.FC = () => {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordChunksRef = useRef<Blob[]>([]);
   const speechTimerRef = useRef<number | null>(null);
+  const customAudioStartedRef = useRef(false);
+  const guidedTimerRef = useRef<number | null>(null);
 
   const [nowClock, setNowClock] = useState<Date>(() => new Date());
   const [durationSeconds, setDurationSeconds] = useState(300); // 5 minutes default
@@ -646,11 +670,13 @@ export const NewYearCountdownView: React.FC = () => {
   const [running, setRunning] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [guidedCue, setGuidedCue] = useState<string | null>(null);
+  const [customAudioTriggerAt, setCustomAudioTriggerAt] = useState<AudioTriggerSec>(0);
 
   const [voiceMode, setVoiceMode] = useState<VoiceMode>('female');
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [manualVoiceUri, setManualVoiceUri] = useState('');
-  const [calloutStart, setCalloutStart] = useState<CalloutStart>(5);
+  const [calloutStart, setCalloutStart] = useState<CalloutStart>(20);
   const [announceMinutes, setAnnounceMinutes] = useState(true);
   const [readSubtitleAtZero, setReadSubtitleAtZero] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -715,6 +741,9 @@ export const NewYearCountdownView: React.FC = () => {
       if (speechTimerRef.current !== null) {
         window.clearTimeout(speechTimerRef.current);
       }
+      if (guidedTimerRef.current !== null) {
+        window.clearInterval(guidedTimerRef.current);
+      }
       const rec = recorderRef.current;
       if (rec && rec.state !== 'inactive') {
         rec.onstop = null;
@@ -744,21 +773,23 @@ export const NewYearCountdownView: React.FC = () => {
       const ctx = ensureAudioCtx();
       if (!ctx) return;
       const now = ctx.currentTime;
-      // Ascending musical New Year chime scale building up to the C6 fanfare at zero!
-      const scaleFreqs: Record<number, number> = {
-        10: 523.25, // C5
-        9: 554.37,
-        8: 587.33, // D5
-        7: 622.25,
-        6: 659.25, // E5
-        5: 659.25, // E5
-        4: 739.99, // F#5
-        3: 783.99, // G5
-        2: 880.0,  // A5
-        1: 987.77, // B5 -> resolves to C6 at zero!
-      };
+      // Smooth ascending musical New Year chime scale building up to the C6 fanfare at zero!
+      const clamped = Math.max(1, Math.min(30, secLeft ?? 5));
       const baseFreq = finalPhase
-        ? (secLeft && scaleFreqs[secLeft]) || 784
+        ? clamped <= 10
+          ? ({
+              10: 523.25,
+              9: 554.37,
+              8: 587.33,
+              7: 622.25,
+              6: 659.25,
+              5: 659.25,
+              4: 739.99,
+              3: 783.99,
+              2: 880.0,
+              1: 987.77,
+            } as Record<number, number>)[clamped] ?? 784
+          : 392 + ((30 - clamped) / 20) * 125 // G4 gently rising into C5
         : 587.33;
 
       const osc = ctx.createOscillator();
@@ -973,15 +1004,19 @@ export const NewYearCountdownView: React.FC = () => {
     targetEndMsRef.current = null;
     playFireworkBurstFx();
     if (soundEnabled && customAudioUrl && customAudioRef.current) {
-      customAudioRef.current.currentTime = 0;
-      void customAudioRef.current.play().catch(() => {
-        speakSequence(buildCelebrationScript(voiceMode), true);
-      });
+      if (customAudioTriggerAt === 0 || !customAudioStartedRef.current) {
+        customAudioStartedRef.current = true;
+        customAudioRef.current.currentTime = 0;
+        void customAudioRef.current.play().catch(() => {
+          speakSequence(buildCelebrationScript(voiceMode), true);
+        });
+      }
     } else {
       speakSequence(buildCelebrationScript(voiceMode), true);
     }
   }, [
     buildCelebrationScript,
+    customAudioTriggerAt,
     customAudioUrl,
     playFireworkBurstFx,
     soundEnabled,
@@ -1011,12 +1046,36 @@ export const NewYearCountdownView: React.FC = () => {
           return;
         }
 
+        // Trigger synced real-person countdown recording (e.g. starts at 20s, 10s, or 5s)
+        if (
+          soundEnabled &&
+          customAudioUrl &&
+          customAudioRef.current &&
+          customAudioTriggerAt > 0 &&
+          secLeft <= customAudioTriggerAt &&
+          !customAudioStartedRef.current
+        ) {
+          customAudioStartedRef.current = true;
+          const offsetSec = Math.max(0, customAudioTriggerAt - secLeft);
+          customAudioRef.current.currentTime = offsetSec;
+          void customAudioRef.current.play().catch(() => {});
+          setLastSpoken(`Playing real-voice countdown recording (${secLeft}s left)`);
+        }
+
+        const realClipPlaying = Boolean(
+          soundEnabled && customAudioUrl && customAudioTriggerAt > 0 && customAudioStartedRef.current
+        );
+
         if (secLeft <= calloutStart) {
           playTickSound(true, secLeft);
-          speakPhrase(COUNT_WORDS[secLeft] ?? `${secLeft}!`, false, secLeft);
+          if (!realClipPlaying) {
+            speakPhrase(COUNT_WORDS[secLeft] ?? `${secLeft}!`, false, secLeft);
+          }
         } else if (announceMinutes && secLeft === 30) {
           playTickSound(false);
-          speakPhrase('Thirty seconds remaining', false, secLeft);
+          if (!realClipPlaying) {
+            speakPhrase('Thirty seconds remaining', false, secLeft);
+          }
         } else if (
           announceMinutes &&
           secLeft > 0 &&
@@ -1027,20 +1086,22 @@ export const NewYearCountdownView: React.FC = () => {
             (secLeft % 60 === 0 && secLeft <= 300))
         ) {
           playTickSound(false);
-          if (secLeft >= 3600) {
-            const hrs = secLeft / 3600;
-            speakPhrase(
-              hrs === 1 ? 'One hour remaining' : `${hrs} hours remaining`,
-              false,
-              secLeft
-            );
-          } else {
-            const mins = secLeft / 60;
-            speakPhrase(
-              mins === 1 ? 'One minute remaining' : `${mins} minutes remaining`,
-              false,
-              secLeft
-            );
+          if (!realClipPlaying) {
+            if (secLeft >= 3600) {
+              const hrs = secLeft / 3600;
+              speakPhrase(
+                hrs === 1 ? 'One hour remaining' : `${hrs} hours remaining`,
+                false,
+                secLeft
+              );
+            } else {
+              const mins = secLeft / 60;
+              speakPhrase(
+                mins === 1 ? 'One minute remaining' : `${mins} minutes remaining`,
+                false,
+                secLeft
+              );
+            }
           }
         } else if (secLeft <= 15) {
           playTickSound(false);
@@ -1052,12 +1113,23 @@ export const NewYearCountdownView: React.FC = () => {
     const id = window.setInterval(tick, 120);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [running, calloutStart, announceMinutes, playTickSound, speakPhrase, triggerCelebration]);
+  }, [
+    running,
+    calloutStart,
+    announceMinutes,
+    customAudioTriggerAt,
+    customAudioUrl,
+    soundEnabled,
+    playTickSound,
+    speakPhrase,
+    triggerCelebration,
+  ]);
 
   const handleStartPause = () => {
     ensureAudioCtx();
     if (celebrating) {
       setCelebrating(false);
+      customAudioStartedRef.current = false;
       setRemainingSeconds(durationSeconds);
       lastAnnouncedSecRef.current = null;
       targetEndMsRef.current = Date.now() + durationSeconds * 1000;
@@ -1073,9 +1145,11 @@ export const NewYearCountdownView: React.FC = () => {
       targetEndMsRef.current = null;
       setRunning(false);
       window.speechSynthesis?.cancel();
+      customAudioRef.current?.pause();
     } else {
       const startSec = remainingSeconds > 0 ? remainingSeconds : durationSeconds;
       if (startSec <= 0) return;
+      customAudioStartedRef.current = false;
       setRemainingSeconds(startSec);
       lastAnnouncedSecRef.current = null;
       targetEndMsRef.current = Date.now() + startSec * 1000;
@@ -1089,6 +1163,7 @@ export const NewYearCountdownView: React.FC = () => {
     setCelebrating(false);
     targetEndMsRef.current = null;
     lastAnnouncedSecRef.current = null;
+    customAudioStartedRef.current = false;
     window.speechSynthesis?.cancel();
     if (customAudioRef.current) {
       customAudioRef.current.pause();
@@ -1103,7 +1178,9 @@ export const NewYearCountdownView: React.FC = () => {
     setCelebrating(false);
     targetEndMsRef.current = null;
     lastAnnouncedSecRef.current = null;
+    customAudioStartedRef.current = false;
     window.speechSynthesis?.cancel();
+    customAudioRef.current?.pause();
     setDurationSeconds(seconds);
     setRemainingSeconds(seconds);
     setCustomHours(Math.floor(seconds / 3600));
@@ -1172,18 +1249,32 @@ export const NewYearCountdownView: React.FC = () => {
     speakSequence([...countPreview, ...buildCelebrationScript(mode)], true);
   };
 
-  const handleTestCountdown5To0 = () => {
+  const handleTestCountdownFrom = (seconds: number) => {
     ensureAudioCtx();
     setRunning(false);
     setCelebrating(false);
-    targetEndMsRef.current = Date.now() + 5000;
+    customAudioStartedRef.current = false;
+    if (customAudioRef.current) {
+      customAudioRef.current.pause();
+      customAudioRef.current.currentTime = 0;
+    }
+    targetEndMsRef.current = Date.now() + seconds * 1000;
     lastAnnouncedSecRef.current = null;
-    setRemainingSeconds(5);
+    setRemainingSeconds(seconds);
     setRunning(true);
   };
 
-  const handleToggleRecordVoice = async () => {
+  const stopGuidedCue = () => {
+    if (guidedTimerRef.current !== null) {
+      window.clearInterval(guidedTimerRef.current);
+      guidedTimerRef.current = null;
+    }
+    setGuidedCue(null);
+  };
+
+  const handleToggleRecordVoice = async (guidedSeconds?: AudioTriggerSec) => {
     if (recording && recorderRef.current) {
+      stopGuidedCue();
       recorderRef.current.stop();
       setRecording(false);
       return;
@@ -1196,21 +1287,51 @@ export const NewYearCountdownView: React.FC = () => {
         if (ev.data.size > 0) recordChunksRef.current.push(ev.data);
       };
       recorder.onstop = () => {
+        stopGuidedCue();
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(recordChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
         if (customAudioUrl) URL.revokeObjectURL(customAudioUrl);
         const url = URL.createObjectURL(blob);
         setCustomAudioUrl(url);
-        setCustomAudioName(`Recorded voice (${new Date().toLocaleTimeString()})`);
+        if (guidedSeconds && guidedSeconds > 0) {
+          setCustomAudioTriggerAt(guidedSeconds);
+          setCustomAudioName(`Real-people ${guidedSeconds}→0 recording (${new Date().toLocaleTimeString()})`);
+        } else {
+          setCustomAudioName(`Recorded voice (${new Date().toLocaleTimeString()})`);
+        }
         notify({
           type: 'success',
-          title: 'Voice recording saved!',
-          description: 'Your real voice will play when the countdown hits zero.',
+          title: 'Real voice recording saved!',
+          description:
+            guidedSeconds && guidedSeconds > 0
+              ? `Synced to play automatically starting at ${guidedSeconds} seconds left!`
+              : 'Your real voice will play automatically when the timer reaches your chosen trigger.',
         });
       };
       recorderRef.current = recorder;
       recorder.start();
       setRecording(true);
+
+      if (guidedSeconds && guidedSeconds > 0) {
+        let count = guidedSeconds;
+        setGuidedCue(`Say aloud: "${COUNT_WORDS[count] ?? count}"`);
+        guidedTimerRef.current = window.setInterval(() => {
+          count -= 1;
+          if (count > 0) {
+            setGuidedCue(`Say aloud: "${COUNT_WORDS[count] ?? count}"`);
+          } else if (count === 0) {
+            setGuidedCue(`Say aloud: "${celebrationText}"`);
+          } else {
+            setGuidedCue('Shout & cheer! Click Stop Rec when finished.');
+            if (guidedTimerRef.current !== null) {
+              window.clearInterval(guidedTimerRef.current);
+              guidedTimerRef.current = null;
+            }
+          }
+        }, 1000);
+      } else {
+        setGuidedCue(null);
+      }
     } catch {
       notify({
         type: 'error',
@@ -1528,7 +1649,17 @@ export const NewYearCountdownView: React.FC = () => {
 
           <button
             type="button"
-            onClick={handleTestCountdown5To0}
+            onClick={() => handleTestCountdownFrom(20)}
+            className="inline-flex items-center gap-2 rounded-full border-2 border-sky-400/80 bg-sky-600/85 px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-sky-500 transition shadow-lg"
+            title="Test the full 20, 19, 18, 17, 16… 1 countdown into Happy New Year!"
+          >
+            <Play className="h-4 w-4" />
+            <span>Test 20→0</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleTestCountdownFrom(5)}
             className="inline-flex items-center gap-2 rounded-full border-2 border-emerald-400/80 bg-emerald-600/85 px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-emerald-500 transition shadow-lg"
             title="Run a live 5-4-3-2-1 countdown into Happy New Year with voice, balloons, flowers & fireworks!"
           >
@@ -1713,34 +1844,54 @@ export const NewYearCountdownView: React.FC = () => {
             </div>
           </div>
 
-          {/* Optional Custom Celebration MP3/WAV Upload OR Live Microphone Recording */}
-          <div className="rounded-xl border border-dashed border-[#0754C8]/40 bg-[#F8FAFF] p-3 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Real People Countdown Recording (Mic Teleprompter or MP3/WAV Upload) */}
+          <div className="rounded-xl border-2 border-dashed border-[#0754C8]/45 bg-[#F8FAFF] p-3.5 space-y-2.5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-[160px] flex-1">
-                <p className="text-xs font-bold text-[#071B57]">
-                  Real Person Voice Recording (Mic or Upload)
+                <p className="text-xs font-extrabold text-[#071B57]">
+                  Real People Voices (Mic Recording or MP3/WAV Upload)
                 </p>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-slate-600">
                   {recording
-                    ? 'Recording live… click Stop when done!'
+                    ? 'Recording live right now… click Stop Rec when finished!'
                     : customAudioName
-                    ? `Loaded: ${customAudioName} (plays at zero!)`
-                    : 'Record yourself, a child, or upload an MP3/WAV clip to play at zero.'}
+                    ? `Active: ${customAudioName} (starts at ${
+                        customAudioTriggerAt === 0 ? 'zero' : `${customAudioTriggerAt}s left`
+                      })`
+                    : 'Use real church voices! Record a live 20→0 countdown with on-screen cues or upload an MP3/WAV track.'}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleToggleRecordVoice}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold text-white transition ${
-                    recording
-                      ? 'bg-rose-600 hover:bg-rose-700 animate-pulse'
-                      : 'bg-emerald-600 hover:bg-emerald-700'
-                  }`}
-                >
-                  {recording ? <Square className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-                  <span>{recording ? 'Stop Rec' : 'Record Voice'}</span>
-                </button>
+                {recording ? (
+                  <button
+                    type="button"
+                    onClick={() => handleToggleRecordVoice()}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 animate-pulse px-3 py-1.5 text-[11px] font-bold text-white transition"
+                  >
+                    <Square className="h-3.5 w-3.5" />
+                    <span>Stop Rec</span>
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleRecordVoice(20)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 text-[11px] font-bold text-white transition"
+                      title="Record real people counting 20, 19, 18… 1, Happy New Year with on-screen cues"
+                    >
+                      <Mic className="h-3.5 w-3.5" />
+                      <span>Guided 20→0 Rec</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleRecordVoice(0)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#071B57] hover:bg-[#06133D] px-2.5 py-1.5 text-[11px] font-bold text-[#F4C542] transition"
+                    >
+                      <Mic className="h-3.5 w-3.5" />
+                      <span>Rec Zero</span>
+                    </button>
+                  </>
+                )}
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#0754C8] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#071B57]">
                   <Upload className="h-3.5 w-3.5" />
                   <span>Upload</span>
@@ -1753,19 +1904,52 @@ export const NewYearCountdownView: React.FC = () => {
                 </label>
               </div>
             </div>
-            {customAudioUrl && (
-              <button
-                type="button"
-                onClick={() => {
-                  URL.revokeObjectURL(customAudioUrl);
-                  setCustomAudioUrl(null);
-                  setCustomAudioName('');
-                }}
-                className="text-[11px] font-bold text-rose-600 hover:underline"
-              >
-                Remove uploaded audio (use spoken voice)
-              </button>
+
+            {recording && guidedCue && (
+              <div className="rounded-xl bg-[#071B57] px-4 py-2.5 text-center border border-[#FACC15]">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[#FACC15]">
+                  Live Recording Teleprompter
+                </p>
+                <p className="text-lg font-black text-white">{guidedCue}</p>
+              </div>
             )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-extrabold text-[#071B57] uppercase tracking-wider">
+                  Play Real Clip At:
+                </span>
+                {([30, 20, 10, 5, 0] as AudioTriggerSec[]).map((sec) => (
+                  <button
+                    key={sec}
+                    type="button"
+                    onClick={() => setCustomAudioTriggerAt(sec)}
+                    className={`rounded-md border px-2 py-0.5 text-[10px] font-extrabold transition ${
+                      customAudioTriggerAt === sec
+                        ? 'border-[#0754C8] bg-[#0754C8] text-white'
+                        : 'border-[#C5CEDB] bg-white text-[#071B57] hover:bg-[#EAF3FF]'
+                    }`}
+                  >
+                    {sec === 0 ? 'Zero (0s)' : `${sec}s left`}
+                  </button>
+                ))}
+              </div>
+              {customAudioUrl && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    customAudioRef.current?.pause();
+                    URL.revokeObjectURL(customAudioUrl);
+                    setCustomAudioUrl(null);
+                    setCustomAudioName('');
+                    customAudioStartedRef.current = false;
+                  }}
+                  className="text-[11px] font-bold text-rose-600 hover:underline"
+                >
+                  Remove audio
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -1883,19 +2067,19 @@ export const NewYearCountdownView: React.FC = () => {
             </div>
           </div>
 
-          {/* Final Voice Callout Start: From 10 / From 5 / From 3 */}
+          {/* Final Voice Callout Start: From 30 / 20 / 15 / 10 / 5 / 3 */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <div className="space-y-1">
               <span className="block text-[11px] font-bold text-[#071B57]">
                 Final Spoken Countdown Starts At:
               </span>
-              <div className="flex gap-1.5">
-                {([10, 5, 3] as CalloutStart[]).map((n) => (
+              <div className="flex flex-wrap gap-1.5">
+                {([30, 20, 15, 10, 5, 3] as CalloutStart[]).map((n) => (
                   <button
                     key={n}
                     type="button"
                     onClick={() => setCalloutStart(n)}
-                    className={`rounded-lg border px-3 py-1 text-xs font-extrabold transition ${
+                    className={`rounded-lg border px-2.5 py-1 text-xs font-extrabold transition ${
                       calloutStart === n
                         ? 'border-[#0754C8] bg-[#0754C8] text-white'
                         : 'border-[#C5CEDB] bg-white text-[#071B57] hover:bg-[#EAF3FF]'
