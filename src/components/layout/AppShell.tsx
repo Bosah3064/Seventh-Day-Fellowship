@@ -13,6 +13,8 @@ import {
   LogOut,
   Megaphone,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Palette,
   Settings,
   ShieldCheck,
@@ -57,8 +59,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   } = usePortal();
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarHidden, setSidebarHidden] = useState(activeSection === 'studio');
   const [pendingNavSection, setPendingNavSection] = useState<NavSection | null>(null);
   const [isNavigationPending, startNavigationTransition] = useTransition();
+
+  useEffect(() => {
+    setSidebarHidden(activeSection === 'studio');
+  }, [activeSection]);
 
   useEffect(() => {
     if (pendingNavSection === activeSection) {
@@ -197,10 +204,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   return (
     <div className="min-h-screen flex bg-[#F4F7FC] text-[#06133D]">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-68 shrink-0 sticky top-0 h-screen">
-        {SidebarContent}
-      </aside>
+      {/* Desktop Sidebar (auto-hides in Poster Creation Studio for maximum form space) */}
+      {!sidebarHidden && (
+        <aside className="hidden lg:block w-68 shrink-0 sticky top-0 h-screen">
+          {SidebarContent}
+        </aside>
+      )}
 
       {/* Mobile Sidebar Drawer */}
       {mobileOpen && (
@@ -241,6 +250,22 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               aria-label="Open menu"
             >
               <Menu className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setSidebarHidden((prev) => !prev)}
+              className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-[#C5CEDB] bg-white text-[#071B57] hover:bg-[#EAF3FF] text-xs font-bold transition shrink-0"
+              aria-label={sidebarHidden ? 'Show navigation sidebar' : 'Hide navigation sidebar'}
+              title={sidebarHidden ? 'Show sidebar' : 'Hide sidebar for more space'}
+            >
+              {sidebarHidden ? (
+                <>
+                  <PanelLeftOpen className="w-4 h-4 text-[#0754C8]" />
+                  <span>Menu</span>
+                </>
+              ) : (
+                <PanelLeftClose className="w-4 h-4 text-[#0754C8]" />
+              )}
             </button>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -291,7 +316,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto">
+        <main
+          className={`flex-1 w-full mx-auto ${
+            activeSection === 'studio'
+              ? 'p-3 sm:p-4 lg:px-5 lg:py-4 max-w-full'
+              : 'p-4 sm:p-6 lg:p-8 max-w-[1600px]'
+          }`}
+        >
           {children}
         </main>
       </div>

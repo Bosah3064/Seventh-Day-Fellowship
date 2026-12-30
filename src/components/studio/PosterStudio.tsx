@@ -148,6 +148,7 @@ export const PosterStudio: React.FC = () => {
   } = usePortal();
 
   const [tab, setTab] = useState<'content' | 'design'>('content');
+  const [studioLayout, setStudioLayout] = useState<'split' | 'form' | 'preview'>('split');
   const [exporting, setExporting] = useState<'png' | 'jpg' | 'pdf' | 'zip' | null>(null);
   const [batchPaletteId, setBatchPaletteId] = useState<string>('template');
   const [batchExportTemplateId, setBatchExportTemplateId] = useState<string | null>(null);
@@ -1290,10 +1291,46 @@ export const PosterStudio: React.FC = () => {
         </div>
       )}
 
-      {/* Split-Screen Studio: Left Form/Editor | Right Live Preview */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Workspace View Switcher + Split-Screen Studio: Left Form/Editor | Right Live Preview */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        <span className="text-[11px] font-semibold text-slate-500">
+          Sidebar auto-hidden while editing for a clearer, wider workspace. Use <strong>Menu</strong> at the top left to navigate.
+        </span>
+        <div className="inline-flex items-center gap-1 rounded-xl border border-[#C5CEDB] bg-white p-1 shadow-2xs">
+          {(
+            [
+              { id: 'form', label: 'Wide Form' },
+              { id: 'split', label: 'Split View' },
+              { id: 'preview', label: 'Large Preview' },
+            ] as const
+          ).map((mode) => (
+            <button
+              key={mode.id}
+              type="button"
+              onClick={() => setStudioLayout(mode.id)}
+              className={`px-3 py-1 rounded-lg text-[11px] font-bold transition ${
+                studioLayout === mode.id
+                  ? 'bg-[#0754C8] text-white shadow-2xs'
+                  : 'text-slate-600 hover:bg-[#EAF3FF] hover:text-[#071B57]'
+              }`}
+            >
+              {mode.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* LEFT SIDE: Dynamic Form + Advanced Editor Controls */}
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-[#C5CEDB] shadow-xs overflow-hidden">
+        <div
+          className={`${
+            studioLayout === 'preview'
+              ? 'hidden'
+              : studioLayout === 'form'
+              ? 'lg:col-span-12'
+              : 'lg:col-span-6'
+          } bg-white rounded-2xl border border-[#C5CEDB] shadow-xs overflow-hidden`}
+        >
           <div className="grid grid-cols-2 border-b border-[#C5CEDB] bg-[#F8FAFF]">
             <button
               type="button"
@@ -1321,7 +1358,11 @@ export const PosterStudio: React.FC = () => {
             </button>
           </div>
 
-          <div className="p-4 sm:p-5 max-h-[75vh] overflow-y-auto">
+          <div
+            className={`p-4 sm:p-6 overflow-y-auto ${
+              studioLayout === 'form' ? 'max-h-none' : 'max-h-[calc(100vh-195px)]'
+            }`}
+          >
             {tab === 'content' ? (
               <CategoryForms
                 category={draft.category}
@@ -1381,7 +1422,15 @@ export const PosterStudio: React.FC = () => {
         </div>
 
         {/* RIGHT SIDE: Live Preview + Auto Layout Engine Diagnostics */}
-        <div className="lg:col-span-7 space-y-4 lg:sticky lg:top-20">
+        <div
+          className={`${
+            studioLayout === 'form'
+              ? 'hidden'
+              : studioLayout === 'preview'
+              ? 'lg:col-span-12'
+              : 'lg:col-span-6'
+          } space-y-4 lg:sticky lg:top-20`}
+        >
           {/* Auto-Layout Engine Diagnostics Bar */}
           <div className="bg-white rounded-2xl border border-[#C5CEDB] p-4 shadow-xs space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
