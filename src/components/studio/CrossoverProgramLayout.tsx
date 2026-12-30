@@ -129,31 +129,207 @@ const MidnightClockDial: React.FC<{ accent: string }> = ({ accent }) => {
   );
 };
 
-const WorshipSilhouetteArt: React.FC<{ accent: string }> = ({ accent }) => (
-  <svg viewBox="0 0 360 280" aria-hidden="true" className="h-full w-full pointer-events-none select-none">
-    <defs>
-      <radialGradient id="sdfProgSun" cx="50%" cy="62%" r="48%">
-        <stop offset="0%" stopColor="#FFFBEB" stopOpacity="0.98" />
-        <stop offset="28%" stopColor="#FDE047" stopOpacity="0.72" />
-        <stop offset="65%" stopColor={accent} stopOpacity="0.22" />
-        <stop offset="100%" stopColor={accent} stopOpacity="0" />
-      </radialGradient>
-    </defs>
-    {/* Radiant sunrise */}
-    <circle cx="180" cy="155" r="130" fill="url(#sdfProgSun)" />
-    {/* Soft mountain ridge */}
-    <path d="M0 245 Q85 182 170 218 T360 205 L360 280 L0 280 Z" fill="rgba(18, 10, 32, 0.7)" />
-    {/* Silhouette figure with arms raised in gratitude & praise */}
-    <g fill="#120918">
-      <circle cx="180" cy="116" r="18" />
-      <path d="M158 148 Q180 132 202 148 L216 250 L144 250 Z" />
-      <path d="M162 152 L88 64 Q82 56 91 51 Q99 48 106 58 L170 138 Z" />
-      <path d="M198 152 L272 64 Q278 56 269 51 Q261 48 254 58 L190 138 Z" />
-    </g>
-    {/* Golden rim highlight */}
-    <path d="M162 114 Q180 94 198 114" fill="none" stroke="#FEF08A" strokeWidth="2.5" strokeOpacity="0.7" />
-  </svg>
-);
+const CrossoverHeroArtwork: React.FC<{
+  variant: 'cross-dove' | 'sunrise-rays' | 'flame-cross' | 'none';
+  accent: string;
+}> = ({ variant, accent }) => {
+  const uid = useId();
+  if (variant === 'none') return null;
+
+  if (variant === 'sunrise-rays') {
+    return (
+      <svg viewBox="0 0 380 280" aria-hidden="true" className="h-full w-full pointer-events-none select-none">
+        <defs>
+          <radialGradient id={`${uid}-sun`} cx="50%" cy="62%" r="52%">
+            <stop offset="0%" stopColor="#FFFDF0" stopOpacity="1" />
+            <stop offset="28%" stopColor="#FEF08A" stopOpacity="0.88" />
+            <stop offset="62%" stopColor={accent} stopOpacity="0.32" />
+            <stop offset="100%" stopColor={accent} stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id={`${uid}-ray`} x1="50%" y1="100%" x2="50%" y2="0%">
+            <stop offset="0%" stopColor="#FEF08A" stopOpacity="0.58" />
+            <stop offset="100%" stopColor="#FEF08A" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {/* Dramatic fan of golden sunrise rays */}
+        {[-68, -46, -24, -4, 16, 36, 58].map((deg, idx) => (
+          <polygon
+            key={idx}
+            points="190,192 172,-40 208,-40"
+            fill={`url(#${uid}-ray)`}
+            opacity={idx % 2 === 0 ? 0.52 : 0.34}
+            transform={`rotate(${deg} 190 192)`}
+          />
+        ))}
+        {/* Glowing horizon sun */}
+        <circle cx="190" cy="182" r="118" fill={`url(#${uid}-sun)`} />
+        <circle cx="190" cy="188" r="46" fill="#FFFBEB" opacity="0.96" />
+        {/* Layered mountain silhouettes with golden rim light */}
+        <path d="M0 238 Q78 186 156 218 Q228 190 302 222 Q342 206 380 226 L380 280 L0 280 Z" fill="rgba(16, 10, 30, 0.58)" />
+        <path d="M0 250 Q110 210 210 236 T380 228 L380 280 L0 280 Z" fill="rgba(12, 8, 22, 0.82)" />
+        <path d="M0 250 Q110 210 210 236 T380 228" fill="none" stroke="#FEF08A" strokeWidth="2.2" strokeOpacity="0.55" />
+        {/* Sparkling rising light particles */}
+        {[
+          [82, 134, 2.5],
+          [128, 86, 3],
+          [176, 54, 2.8],
+          [246, 76, 3.2],
+          [294, 128, 2.4],
+          [326, 98, 2],
+        ].map(([x, y, r], i) => (
+          <circle key={i} cx={x} cy={y} r={r} fill="#FFFBEB" opacity="0.82" />
+        ))}
+      </svg>
+    );
+  }
+
+  if (variant === 'flame-cross') {
+    return (
+      <svg viewBox="0 0 380 280" aria-hidden="true" className="h-full w-full pointer-events-none select-none">
+        <defs>
+          <radialGradient id={`${uid}-glow`} cx="50%" cy="46%" r="48%">
+            <stop offset="0%" stopColor="#FFFDF0" stopOpacity="0.96" />
+            <stop offset="32%" stopColor="#FDE047" stopOpacity="0.68" />
+            <stop offset="68%" stopColor={accent} stopOpacity="0.22" />
+            <stop offset="100%" stopColor={accent} stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id={`${uid}-gold`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FFFBEB" />
+            <stop offset="48%" stopColor={accent} />
+            <stop offset="100%" stopColor="#B45309" />
+          </linearGradient>
+        </defs>
+        <circle cx="190" cy="136" r="126" fill={`url(#${uid}-glow)`} />
+        {/* Concentric light halo rings */}
+        <circle cx="190" cy="136" r="96" fill="none" stroke="#FEF08A" strokeWidth="1.6" strokeOpacity="0.55" strokeDasharray="8 6" />
+        <circle cx="190" cy="136" r="76" fill="none" stroke={accent} strokeWidth="2.4" strokeOpacity="0.72" />
+        {/* Golden radiant cross centered inside the halo */}
+        <g filter="drop-shadow(0 6px 14px rgba(0,0,0,0.55))">
+          <rect x="180" y="54" width="20" height="162" rx="5" fill={`url(#${uid}-gold)`} />
+          <rect x="134" y="96" width="112" height="20" rx="5" fill={`url(#${uid}-gold)`} />
+          {/* Inner crisp light core */}
+          <rect x="187" y="62" width="6" height="146" rx="3" fill="#FFFDF5" opacity="0.82" />
+          <rect x="142" y="103" width="96" height="6" rx="3" fill="#FFFDF5" opacity="0.82" />
+        </g>
+        {/* Four-point Bethlehem star gleam at cross center */}
+        <path
+          d="M190 76 L195 101 L220 106 L195 111 L190 136 L185 111 L160 106 L185 101 Z"
+          fill="#FFFFFF"
+          opacity="0.92"
+        />
+        {/* Rising flame accents hugging base */}
+        <path d="M164 218 Q134 186 146 146 Q158 172 174 198 Z" fill={`url(#${uid}-gold)`} opacity="0.8" />
+        <path d="M216 218 Q246 186 234 146 Q222 172 206 198 Z" fill={`url(#${uid}-gold)`} opacity="0.8" />
+        {/* Soft horizon clouds */}
+        <path d="M40 242 Q115 212 190 226 T340 236 L340 280 L40 280 Z" fill="rgba(255,251,235,0.18)" />
+      </svg>
+    );
+  }
+
+  // Default: 'cross-dove' — Majestic Golden Cross on a radiant sunlit hilltop with soaring white doves
+  return (
+    <svg viewBox="0 0 380 280" aria-hidden="true" className="h-full w-full pointer-events-none select-none">
+      <defs>
+        <radialGradient id={`${uid}-sun`} cx="50%" cy="42%" r="52%">
+          <stop offset="0%" stopColor="#FFFDF5" stopOpacity="1" />
+          <stop offset="28%" stopColor="#FEF08A" stopOpacity="0.88" />
+          <stop offset="62%" stopColor={accent} stopOpacity="0.3" />
+          <stop offset="100%" stopColor={accent} stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={`${uid}-beam`} x1="50%" y1="0%" x2="50%" y2="100%">
+          <stop offset="0%" stopColor="#FFFBEB" stopOpacity="0.56" />
+          <stop offset="100%" stopColor="#FEF08A" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id={`${uid}-cross`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FFFDF5" />
+          <stop offset="40%" stopColor="#FEF08A" />
+          <stop offset="78%" stopColor={accent} />
+          <stop offset="100%" stopColor="#92400E" />
+        </linearGradient>
+        <linearGradient id={`${uid}-hill`} x1="50%" y1="0%" x2="50%" y2="100%">
+          <stop offset="0%" stopColor="#3B234A" stopOpacity="0.92" />
+          <stop offset="100%" stopColor="#12091E" stopOpacity="0.98" />
+        </linearGradient>
+      </defs>
+
+      {/* Soft radiating heavenly rays behind the cross */}
+      {[-56, -34, -14, 6, 26, 48].map((deg, idx) => (
+        <polygon
+          key={idx}
+          points="190,112 168,-50 212,-50"
+          fill={`url(#${uid}-beam)`}
+          opacity={idx % 2 === 0 ? 0.5 : 0.3}
+          transform={`rotate(${deg} 190 112)`}
+        />
+      ))}
+
+      {/* Luminous heavenly sun aura */}
+      <circle cx="190" cy="112" r="128" fill={`url(#${uid}-sun)`} />
+
+      {/* Majestic golden cross standing on the hilltop */}
+      <g filter="drop-shadow(0 8px 18px rgba(0,0,0,0.58))">
+        <rect x="181" y="34" width="18" height="198" rx="4" fill={`url(#${uid}-cross)`} />
+        <rect x="128" y="84" width="124" height="18" rx="4" fill={`url(#${uid}-cross)`} />
+        {/* Inner glowing bevel */}
+        <rect x="187" y="42" width="5" height="182" rx="2.5" fill="#FFFDF5" opacity="0.85" />
+        <rect x="136" y="90" width="108" height="5" rx="2.5" fill="#FFFDF5" opacity="0.85" />
+      </g>
+
+      {/* Brilliant star flare at the center of the cross */}
+      <path
+        d="M190 66 L194.5 88.5 L217 93 L194.5 97.5 L190 120 L185.5 97.5 L163 93 L185.5 88.5 Z"
+        fill="#FFFFFF"
+        opacity="0.96"
+      />
+
+      {/* Graceful soaring white dove on the left (peace & renewal) */}
+      <g transform="translate(86, 62) scale(0.95)" fill="#FFFDF5" opacity="0.96">
+        <path d="M2 24 Q14 4 36 16 Q26 24 22 30 Q12 24 2 24 Z" />
+        <path d="M20 26 Q34 10 56 10 Q42 26 28 32 Z" />
+        <path d="M22 30 Q30 34 38 30 Q29 40 16 38 Z" opacity="0.86" />
+        <circle cx="39" cy="18" r="3" />
+      </g>
+
+      {/* Second smaller dove soaring right */}
+      <g transform="translate(248, 48) scale(0.72) scale(-1, 1) translate(-58, 0)" fill="#FFFBEB" opacity="0.92">
+        <path d="M2 24 Q14 4 36 16 Q26 24 22 30 Q12 24 2 24 Z" />
+        <path d="M20 26 Q34 10 56 10 Q42 26 28 32 Z" />
+        <path d="M22 30 Q30 34 38 30 Q29 40 16 38 Z" opacity="0.86" />
+        <circle cx="39" cy="18" r="3" />
+      </g>
+
+      {/* Soft translucent glowing clouds along horizon */}
+      <ellipse cx="110" cy="212" rx="88" ry="26" fill="#FEF9C3" opacity="0.2" />
+      <ellipse cx="272" cy="214" rx="92" ry="28" fill="#FEF9C3" opacity="0.18" />
+
+      {/* Grounded hilltop curve supporting the cross with warm golden rim */}
+      <path
+        d="M0 248 Q95 196 190 212 Q285 228 380 202 L380 280 L0 280 Z"
+        fill={`url(#${uid}-hill)`}
+      />
+      <path
+        d="M0 248 Q95 196 190 212 Q285 228 380 202"
+        fill="none"
+        stroke="#FEF08A"
+        strokeWidth="2.4"
+        strokeOpacity="0.65"
+      />
+
+      {/* Sparkling golden rising light particles */}
+      {[
+        [68, 152, 2.4],
+        [114, 128, 3],
+        [152, 46, 2.2],
+        [232, 134, 2.8],
+        [286, 158, 2.5],
+        [314, 102, 2.2],
+        [190, 18, 2.8],
+      ].map(([x, y, r], i) => (
+        <circle key={i} cx={x} cy={y} r={r} fill="#FFFDF0" opacity="0.85" />
+      ))}
+    </svg>
+  );
+};
 
 const OpenBibleIllustration: React.FC<{ accent: string }> = ({ accent }) => (
   <svg viewBox="0 0 260 120" aria-hidden="true" className="h-full w-full pointer-events-none select-none drop-shadow-[0_10px_20px_rgba(0,0,0,0.6)]">
@@ -596,8 +772,11 @@ export const CrossoverProgramScheduleLayout: React.FC<CrossoverProgramLayoutProp
                 />
               </div>
             ) : (
-              <div className="pointer-events-auto relative h-[280px] w-[360px]">
-                <WorshipSilhouetteArt accent={accent} />
+              <div className="pointer-events-auto relative h-[280px] w-[380px]">
+                <CrossoverHeroArtwork
+                  variant={raw?.programHeroArt ?? 'cross-dove'}
+                  accent={accent}
+                />
               </div>
             )}
           </div>

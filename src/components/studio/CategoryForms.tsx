@@ -3287,6 +3287,32 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
                       onChange={(e) => set({ welcomeBannerText: e.target.value })}
                     />
                   </div>
+                  <div className="sm:col-span-2">
+                    <label className={labelCls}>Top-Right Spiritual Artwork (when no photo uploaded)</label>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                      {(
+                        [
+                          { id: 'cross-dove', label: 'Cross & Doves' },
+                          { id: 'sunrise-rays', label: 'Sunrise Rays' },
+                          { id: 'flame-cross', label: 'Radiant Cross' },
+                          { id: 'none', label: 'None' },
+                        ] as const
+                      ).map((art) => (
+                        <button
+                          key={art.id}
+                          type="button"
+                          onClick={() => set({ programHeroArt: art.id })}
+                          className={`rounded-lg border px-2 py-1.5 text-[11px] font-bold transition ${
+                            (d.programHeroArt ?? 'cross-dove') === art.id
+                              ? 'border-[#0754C8] bg-[#0754C8] text-white'
+                              : 'border-[#C5CEDB] bg-white text-[#071B57] hover:bg-[#EAF3FF]'
+                          }`}
+                        >
+                          {art.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
 
                 {/* Flip Calendar Cards (2026 -> 2027) */}

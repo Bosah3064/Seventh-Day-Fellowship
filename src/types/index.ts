@@ -463,6 +463,7 @@ export interface CustomPosterData extends PosterCustomExtras {
   programScheduleRows?: CrossoverProgramScheduleItem[];
   showOpenBibleGraphic?: boolean;
   welcomeBannerText?: string;
+  programHeroArt?: 'cross-dove' | 'sunrise-rays' | 'flame-cross' | 'none';
 }
 
 export type CategoryFormDataMap = {
