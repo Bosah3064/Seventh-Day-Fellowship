@@ -656,7 +656,6 @@ export const NewYearCountdownView: React.FC = () => {
   const recordChunksRef = useRef<Blob[]>([]);
   const speechTimerRef = useRef<number | null>(null);
   const activeUtterancesRef = useRef<SpeechSynthesisUtterance[]>([]);
-  const speechUnlockedRef = useRef(false);
   const customAudioStartedRef = useRef(false);
   const guidedTimerRef = useRef<number | null>(null);
 
@@ -697,6 +696,7 @@ export const NewYearCountdownView: React.FC = () => {
   const [customAudioUrl, setCustomAudioUrl] = useState<string | null>(null);
   const [customAudioName, setCustomAudioName] = useState<string>('');
   const [lastSpoken, setLastSpoken] = useState<string>('');
+  const [speechStatus, setSpeechStatus] = useState<string>('');
 
   const theme = useMemo(
     () => COUNTDOWN_THEMES.find((t) => t.id === themeId) ?? COUNTDOWN_THEMES[0],
@@ -757,19 +757,13 @@ export const NewYearCountdownView: React.FC = () => {
 
   const ensureAudioCtx = useCallback((): AudioContext | null => {
     if (typeof window === 'undefined') return null;
-    // Unlock SpeechSynthesis synchronously on user click (fixes silent Chrome/Edge/mobile timers)
     if ('speechSynthesis' in window) {
       try {
-        const synth = window.speechSynthesis;
-        if (synth.paused) synth.resume();
-        if (!speechUnlockedRef.current) {
-          const primer = new SpeechSynthesisUtterance('');
-          primer.volume = 0;
-          synth.speak(primer);
-          speechUnlockedRef.current = true;
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
         }
       } catch {
-        // Ignore if browser blocks silent primer
+        // Ignore resume errors
       }
     }
     const AudioCtor =
@@ -1004,15 +998,28 @@ export const NewYearCountdownView: React.FC = () => {
             secLeft: options?.secLeft,
           });
           const cleanup = keepRef(utter);
-          utter.onerror = () => {
+          utter.onstart = () => {
+            setSpeechStatus(`Speaking (${utter.voice?.name || 'System Voice'})`);
+          };
+          utter.onerror = (ev) => {
             cleanup();
-            // Fallback to a reliable local device voice if an online/cloud voice failed
+            // Do NOT retry canceled/interrupted utterances (prevents infinite feedback loop & silent deadlock)
+            if (ev.error === 'canceled' || ev.error === 'interrupted') return;
+            setSpeechStatus(`Voice error: ${ev.error} — trying local voice`);
             const fallback = buildUtterance(item.text, item.presetId, isCelebration, {
               secLeft: options?.secLeft,
               forceLocalFallback: true,
             });
             const fbCleanup = keepRef(fallback);
-            fallback.onerror = fbCleanup;
+            fallback.onstart = () => {
+              setSpeechStatus(`Speaking fallback (${fallback.voice?.name || 'Device Voice'})`);
+            };
+            fallback.onerror = (fbEv) => {
+              fbCleanup();
+              if (fbEv.error !== 'canceled' && fbEv.error !== 'interrupted') {
+                setSpeechStatus(`Speech blocked: ${fbEv.error}`);
+              }
+            };
             synth.speak(fallback);
           };
           synth.speak(utter);
@@ -1256,6 +1263,7 @@ export const NewYearCountdownView: React.FC = () => {
     }
     setRemainingSeconds(durationSeconds);
     setLastSpoken('');
+    setSpeechStatus('');
   };
 
   const selectDuration = (seconds: number) => {
@@ -1340,13 +1348,38 @@ export const NewYearCountdownView: React.FC = () => {
     setRunning(false);
     setCelebrating(false);
     customAudioStartedRef.current = false;
+    activeUtterancesRef.current = [];
     if (customAudioRef.current) {
       customAudioRef.current.pause();
       customAudioRef.current.currentTime = 0;
     }
     targetEndMsRef.current = Date.now() + seconds * 1000;
-    lastAnnouncedSecRef.current = null;
+    lastAnnouncedSecRef.current = seconds;
     setRemainingSeconds(seconds);
+    // Speak the very first number SYNCHRONOUSLY inside the user click (never blocked by autoplay rules!)
+    if (soundEnabled) {
+      playTickSound(true, seconds);
+      const useRealClip = Boolean(
+        customAudioUrl && customAudioRef.current && customAudioTriggerAt >= seconds
+      );
+      if (useRealClip && customAudioRef.current) {
+        customAudioStartedRef.current = true;
+        customAudioRef.current.currentTime = Math.max(0, customAudioTriggerAt - seconds);
+        void customAudioRef.current.play().catch(() => {});
+        setLastSpoken(`Playing real-voice countdown recording (${seconds}s left)`);
+      } else {
+        speakSequence(
+          [
+            {
+              text: COUNT_WORDS[seconds] ?? `${seconds}!`,
+              presetId: pickCountdownVoiceId(voiceMode, seconds),
+            },
+          ],
+          false,
+          { secLeft: seconds, cancelPrevious: true }
+        );
+      }
+    }
     setRunning(true);
   };
 
@@ -1708,11 +1741,26 @@ export const NewYearCountdownView: React.FC = () => {
             </div>
           )}
 
-          {lastSpoken && (
-            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-black/50 border border-white/20 px-4 py-1 text-xs font-semibold text-[#FEF08A]">
-              <Volume2 className="h-3.5 w-3.5" />
-              Last spoken: &ldquo;{lastSpoken}&rdquo;
-            </span>
+          {(lastSpoken || speechStatus) && (
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              {lastSpoken && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/50 border border-white/20 px-4 py-1 text-xs font-semibold text-[#FEF08A]">
+                  <Volume2 className="h-3.5 w-3.5" />
+                  Last spoken: &ldquo;{lastSpoken}&rdquo;
+                </span>
+              )}
+              {speechStatus && (
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ${
+                    speechStatus.startsWith('Speech blocked') || speechStatus.startsWith('Voice error')
+                      ? 'bg-rose-950/80 border-rose-400 text-rose-200'
+                      : 'bg-emerald-950/75 border-emerald-400/60 text-emerald-200'
+                  }`}
+                >
+                  {speechStatus}
+                </span>
+              )}
+            </div>
           )}
         </div>
 
