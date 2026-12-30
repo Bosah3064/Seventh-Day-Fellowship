@@ -1,14 +1,21 @@
 export type BgRemovalStrength = 'soft' | 'balanced' | 'strong';
+export type BgRemovalMode = 'ai' | 'fast';
 
 export interface BgRemovalProgress {
-  stage: 'loading-ai' | 'segmenting' | 'fallback-cleaning';
+  stage: 'loading-ai' | 'segmenting' | 'fallback-cleaning' | 'refining';
   progress?: number;
+  detail?: string;
 }
 
 const IMGLY_PUBLIC_PATH =
   'https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/';
 const MAX_OUTPUT_DIMENSION = 8192;
 const MAX_OUTPUT_PIXELS = 20_000_000;
+const AI_TIMEOUT_MS = 38_000;
+
+function yieldToBrowser(): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, 0));
+}
 
 export function getBackgroundRemovalOutputSize(
   sourceWidth: number,
@@ -57,7 +64,7 @@ export function refineBackgroundMaskAlpha(
 
   const visited = new Uint8Array(total);
   const queue = new Int32Array(total);
-  const minComponentSize = Math.max(8, Math.floor(total * 0.00008));
+  const minComponentSize = Math.max(8, Math.floor(total * 0.00012));
   const componentThreshold = 64;
 
   for (let start = 0; start < total; start++) {
@@ -71,7 +78,7 @@ export function refineBackgroundMaskAlpha(
     while (head < tail) {
       const current = queue[head++];
       const x = current % width;
-      const y = Math.floor(current / width);
+      const y = (current - x) / width;
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
           if (dx === 0 && dy === 0) continue;
@@ -98,9 +105,9 @@ export function refineBackgroundMaskAlpha(
     for (let x = 0; x < width; x++) {
       const index = y * width + x;
       const value = alpha[index];
-      if (value < 24) continue;
+      if (value < 28) continue;
 
-      if (value < 200) {
+      if (value < 205) {
         let supportedBySubject = false;
         for (let dy = -1; dy <= 1 && !supportedBySubject; dy++) {
           for (let dx = -1; dx <= 1; dx++) {
@@ -120,7 +127,8 @@ export function refineBackgroundMaskAlpha(
           }
         }
         if (!supportedBySubject) continue;
-        refined[index] = Math.round(value * 0.82);
+        // Gently tighten translucent fringe so light wall halos vanish cleanly
+        refined[index] = Math.round(value * 0.78);
       } else {
         refined[index] = value;
       }
@@ -138,6 +146,51 @@ export function hasVisibleSubjectAlpha(alpha: Uint8ClampedArray): boolean {
     if (value >= 24 && ++visiblePixels >= minimumVisiblePixels) return true;
   }
   return false;
+}
+
+/**
+ * Pulls RGB values of semi-transparent edge pixels toward nearby solid subject
+ * pixels to eliminate bright white/gray outlines against dark poster backgrounds.
+ */
+function defringeSubjectEdges(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number
+): void {
+  const copy = new Uint8ClampedArray(data);
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const idx = (y * width + x) * 4;
+      const a = copy[idx + 3];
+      if (a < 18 || a > 228) continue;
+
+      let sr = 0;
+      let sg = 0;
+      let sb = 0;
+      let count = 0;
+      for (let dy = -2; dy <= 2; dy++) {
+        const ny = y + dy;
+        if (ny < 0 || ny >= height) continue;
+        for (let dx = -2; dx <= 2; dx++) {
+          const nx = x + dx;
+          if (nx < 0 || nx >= width) continue;
+          const np = (ny * width + nx) * 4;
+          if (copy[np + 3] >= 235) {
+            sr += copy[np];
+            sg += copy[np + 1];
+            sb += copy[np + 2];
+            count++;
+          }
+        }
+      }
+      if (count > 0) {
+        const blend = Math.max(0.35, Math.min(0.88, (235 - a) / 220));
+        data[idx] = Math.round(copy[idx] * (1 - blend) + (sr / count) * blend);
+        data[idx + 1] = Math.round(copy[idx + 1] * (1 - blend) + (sg / count) * blend);
+        data[idx + 2] = Math.round(copy[idx + 2] * (1 - blend) + (sb / count) * blend);
+      }
+    }
+  }
 }
 
 async function loadDrawableImage(src: string): Promise<HTMLImageElement> {
@@ -170,12 +223,12 @@ async function loadDrawableImage(src: string): Promise<HTMLImageElement> {
 }
 
 /**
- * Normalizes any uploaded/remote image to a clean PNG canvas (max 1024px)
- * so AI segmentation runs quickly without OOM or CORS taint.
+ * Normalizes any uploaded/remote image to a compact PNG canvas (max 768px for fast AI
+ * segmentation without freezing the tab) while retaining the full-res source image.
  */
 async function prepareNormalizedPngBlob(
   src: string,
-  maxDim = 1024
+  maxDim = 768
 ): Promise<{
   blob: Blob;
   canvas: HTMLCanvasElement;
@@ -206,7 +259,8 @@ async function prepareNormalizedPngBlob(
 
 async function applyMaskToSourceImage(
   image: HTMLImageElement,
-  maskBlob: Blob
+  maskBlob: Blob,
+  defringe = true
 ): Promise<string> {
   const maskUrl = URL.createObjectURL(maskBlob);
   try {
@@ -219,23 +273,29 @@ async function applyMaskToSourceImage(
     const maskCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
     if (!maskCtx) throw new Error('Canvas 2D context unavailable');
     maskCtx.drawImage(mask, 0, 0);
+
+    await yieldToBrowser();
     const maskPixels = maskCtx.getImageData(0, 0, maskWidth, maskHeight);
     const refinedAlpha = refineBackgroundMaskAlpha(maskPixels.data, maskWidth, maskHeight);
     if (!hasVisibleSubjectAlpha(refinedAlpha)) {
-      throw new Error('Background removal would hide the subject. The original photo was left unchanged.');
+      throw new Error(
+        'Background removal would hide the subject. The original photo was left unchanged.'
+      );
     }
     for (let i = 0; i < refinedAlpha.length; i++) {
       maskPixels.data[i * 4 + 3] = refinedAlpha[i];
     }
     maskCtx.putImageData(maskPixels, 0, 0);
 
+    await yieldToBrowser();
     const sourceWidth = image.naturalWidth || image.width;
     const sourceHeight = image.naturalHeight || image.height;
     const { width, height } = getBackgroundRemovalOutputSize(sourceWidth, sourceHeight);
+
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: defringe });
     if (!ctx) throw new Error('Canvas 2D context unavailable');
 
     ctx.drawImage(image, 0, 0, width, height);
@@ -243,6 +303,14 @@ async function applyMaskToSourceImage(
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(maskCanvas, 0, 0, width, height);
+    ctx.globalCompositeOperation = 'source-over';
+
+    // Run halo color decontamination on a manageable canvas so huge 4K photos don't freeze
+    if (defringe && width * height <= 2_400_000) {
+      const outPixels = ctx.getImageData(0, 0, width, height);
+      defringeSubjectEdges(outPixels.data, width, height);
+      ctx.putImageData(outPixels, 0, 0);
+    }
 
     const output = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
@@ -283,26 +351,34 @@ function perceptualDist(
   return Math.sqrt(wr * dr * dr + wg * dg * dg + wb * db * db) / 3;
 }
 
+function getSaturation(r: number, g: number, b: number): number {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  return max === 0 ? 0 : (max - min) / max;
+}
+
 /**
- * Multi-zone outer border cluster + interior pocket removal fallback
- * when offline or when ONNX weights cannot be downloaded.
+ * Fast non-blocking local flood-fill + shaded-wall cleanup fallback.
+ * Optimized at 640px with event-loop yields so the browser never hangs.
  */
 async function removeBackgroundSmartLocal(
   imageSrc: string,
   strength: BgRemovalStrength = 'balanced'
 ): Promise<string> {
-  const { canvas, ctx, image } = await prepareNormalizedPngBlob(imageSrc, 960);
+  const { canvas, ctx, image } = await prepareNormalizedPngBlob(imageSrc, 640);
   const w = canvas.width;
   const h = canvas.height;
   const imgData = ctx.getImageData(0, 0, w, h);
   const data = imgData.data;
   const total = w * h;
 
-  // Sample outer 5% border ring across top, left, right, and top corners
+  await yieldToBrowser();
+
+  // Sample outer border ring (top, left, right, upper-sides)
   const palette: Array<[number, number, number]> = [];
-  const bandX = Math.max(4, Math.floor(w * 0.05));
-  const bandY = Math.max(4, Math.floor(h * 0.05));
-  const step = Math.max(2, Math.floor(Math.min(w, h) / 48));
+  const bandX = Math.max(4, Math.floor(w * 0.06));
+  const bandY = Math.max(4, Math.floor(h * 0.06));
+  const step = Math.max(2, Math.floor(Math.min(w, h) / 40));
 
   const tryPushColor = (x: number, y: number) => {
     const p = (y * w + x) * 4;
@@ -310,8 +386,8 @@ async function removeBackgroundSmartLocal(
     const r = data[p];
     const g = data[p + 1];
     const b = data[p + 2];
-    if (!palette.some(([pr, pg, pb]) => perceptualDist(r, g, b, pr, pg, pb) < 16)) {
-      if (palette.length < 24) palette.push([r, g, b]);
+    if (!palette.some(([pr, pg, pb]) => perceptualDist(r, g, b, pr, pg, pb) < 14)) {
+      if (palette.length < 28) palette.push([r, g, b]);
     }
   };
 
@@ -320,7 +396,7 @@ async function removeBackgroundSmartLocal(
       tryPushColor(x, y);
     }
   }
-  for (let y = 0; y < Math.floor(h * 0.9); y += step) {
+  for (let y = 0; y < Math.floor(h * 0.92); y += step) {
     tryPushColor(0, y);
     tryPushColor(Math.min(w - 1, bandX), y);
     tryPushColor(w - 1, y);
@@ -331,22 +407,28 @@ async function removeBackgroundSmartLocal(
     throw new Error('Could not identify the background. The original image was left unchanged.');
   }
 
+  // Detect whether the border is mostly bright/neutral (e.g., white/light-gray wall or door)
+  let brightNeutralBorderCount = 0;
+  for (const [pr, pg, pb] of palette) {
+    const luma = 0.299 * pr + 0.587 * pg + 0.114 * pb;
+    if (luma >= 185 && getSaturation(pr, pg, pb) <= 0.22) {
+      brightNeutralBorderCount++;
+    }
+  }
+  const hasLightNeutralBg = brightNeutralBorderCount >= Math.max(1, Math.floor(palette.length * 0.35));
+
   const nearestPaletteDist = (r: number, g: number, b: number) => {
     let best = 999;
-    let bestColor = palette[0];
     for (let i = 0; i < palette.length; i++) {
       const c = palette[i];
       const d = perceptualDist(r, g, b, c[0], c[1], c[2]);
-      if (d < best) {
-        best = d;
-        bestColor = c;
-      }
+      if (d < best) best = d;
     }
-    return { dist: best, color: bestColor };
+    return best;
   };
 
-  const hardTol = strength === 'soft' ? 32 : strength === 'strong' ? 66 : 48;
-  const softBand = strength === 'soft' ? 18 : strength === 'strong' ? 28 : 24;
+  const hardTol = strength === 'soft' ? 30 : strength === 'strong' ? 62 : 46;
+  const softBand = strength === 'soft' ? 16 : strength === 'strong' ? 28 : 22;
 
   const visited = new Uint8Array(total);
   const isBg = new Uint8Array(total);
@@ -363,8 +445,8 @@ async function removeBackgroundSmartLocal(
       queue[tail++] = idx;
       return;
     }
-    const { dist } = nearestPaletteDist(data[p], data[p + 1], data[p + 2]);
-    if (dist <= hardTol) {
+    const d = nearestPaletteDist(data[p], data[p + 1], data[p + 2]);
+    if (d <= hardTol) {
       visited[idx] = 1;
       isBg[idx] = 1;
       queue[tail++] = idx;
@@ -383,7 +465,9 @@ async function removeBackgroundSmartLocal(
   const dx = [-1, 1, 0, 0, -1, 1, -1, 1];
   const dy = [0, 0, -1, 1, -1, -1, 1, 1];
 
+  let iter = 0;
   while (head < tail) {
+    if ((++iter & 65535) === 0) await yieldToBrowser();
     const cur = queue[head++];
     const cx = cur % w;
     const cy = (cur - cx) / w;
@@ -407,9 +491,24 @@ async function removeBackgroundSmartLocal(
         continue;
       }
 
-      const { dist: dPalette } = nearestPaletteDist(data[np], data[np + 1], data[np + 2]);
-      const dLocal = perceptualDist(data[np], data[np + 1], data[np + 2], cr, cg, cb);
-      if (dPalette <= hardTol || (dPalette <= hardTol + softBand * 0.85 && dLocal <= 18)) {
+      const nr = data[np];
+      const ng = data[np + 1];
+      const nb = data[np + 2];
+      const dPalette = nearestPaletteDist(nr, ng, nb);
+      const dLocal = perceptualDist(nr, ng, nb, cr, cg, cb);
+
+      const isSmoothWallStep =
+        hasLightNeutralBg &&
+        0.299 * nr + 0.587 * ng + 0.114 * nb >= 170 &&
+        getSaturation(nr, ng, nb) <= 0.2 &&
+        dLocal <= 14 &&
+        dPalette <= hardTol + softBand * 1.45;
+
+      if (
+        dPalette <= hardTol ||
+        (dPalette <= hardTol + softBand && dLocal <= 18) ||
+        isSmoothWallStep
+      ) {
         isBg[nIdx] = 1;
         queue[tail++] = nIdx;
       }
@@ -424,24 +523,31 @@ async function removeBackgroundSmartLocal(
     throw new Error('Could not identify the background. Try an image with clearer contrast.');
   }
 
-  // Also clear isolated background pockets matching top-border clusters outside center face core
-  const topCluster = palette[0];
-  const cxCenter = w * 0.5;
-  const cyCenter = h * 0.48;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const idx = y * w + x;
-      if (isBg[idx]) continue;
-      const normDist = Math.hypot((x - cxCenter) / (w * 0.28), (y - cyCenter) / (h * 0.34));
-      if (normDist < 0.72) continue; // protect subject center face & clothing
-      const p = idx * 4;
-      const dTop = perceptualDist(data[p], data[p + 1], data[p + 2], topCluster[0], topCluster[1], topCluster[2]);
-      if (dTop <= hardTol * 0.72) {
-        isBg[idx] = 1;
+  // Clear isolated bright neutral pockets (e.g. door gaps between arms & torso), never eating face/center
+  if (hasLightNeutralBg) {
+    const cxCenter = w * 0.5;
+    const cyCenter = h * 0.44;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const idx = y * w + x;
+        if (isBg[idx]) continue;
+        const normDist = Math.hypot((x - cxCenter) / (w * 0.3), (y - cyCenter) / (h * 0.36));
+        if (normDist < 0.78) continue;
+        const p = idx * 4;
+        const r = data[p];
+        const g = data[p + 1];
+        const b = data[p + 2];
+        const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (luma >= 210 && getSaturation(r, g, b) <= 0.12 && nearestPaletteDist(r, g, b) <= hardTol * 0.65) {
+          isBg[idx] = 1;
+        }
       }
     }
   }
 
+  await yieldToBrowser();
+
+  // Compute alpha with gentle anti-aliased edge feathering
   const alphaOut = new Uint8ClampedArray(total);
   for (let i = 0; i < total; i++) {
     alphaOut[i] = isBg[i] ? 0 : data[i * 4 + 3];
@@ -459,16 +565,16 @@ async function removeBackgroundSmartLocal(
 
       if (bgNeighbors > 0) {
         const p = idx * 4;
-        const { dist: d } = nearestPaletteDist(data[p], data[p + 1], data[p + 2]);
+        const d = nearestPaletteDist(data[p], data[p + 1], data[p + 2]);
         if (d < hardTol + softBand) {
           const factor = Math.max(
-            0.16,
-            Math.min(1, (d - hardTol * 0.6) / (softBand + hardTol * 0.4))
+            0.1,
+            Math.min(1, (d - hardTol * 0.55) / (softBand + hardTol * 0.45))
           );
-          const edgeAtten = Math.max(0.22, 1 - bgNeighbors * 0.08);
+          const edgeAtten = Math.max(0.18, 1 - bgNeighbors * 0.1);
           alphaOut[idx] = Math.round(data[p + 3] * factor * edgeAtten);
         } else if (bgNeighbors >= 2) {
-          alphaOut[idx] = Math.round(data[p + 3] * (1 - bgNeighbors * 0.06));
+          alphaOut[idx] = Math.round(data[p + 3] * (1 - bgNeighbors * 0.08));
         }
       }
     }
@@ -485,58 +591,93 @@ async function removeBackgroundSmartLocal(
       'image/png'
     );
   });
-  return applyMaskToSourceImage(image, maskBlob);
+  return applyMaskToSourceImage(image, maskBlob, true);
+}
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error(message)), timeoutMs);
+    promise.then(
+      (val) => {
+        window.clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        window.clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
 }
 
 /**
- * Automatic client-side AI background removal (`@imgly/background-removal`)
- * running safely on normalized PNGs in single-thread CPU mode (no COOP/COEP
- * SharedArrayBuffer requirement), with refined edges and a local segmentation fallback.
+ * Automatic client-side AI background removal (`@imgly/background-removal`):
+ * - Uses fast quantized `isnet_quint8` by default (~4× smaller/faster than fp32 `isnet`).
+ * - Runs off the main UI thread (`proxyToWorker: true`) so the app never freezes.
+ * - Includes a safety timeout + edge defringe/decontamination so cutouts stay crisp.
+ * - Supports explicit `'fast'` mode for instant offline background removal.
  */
 export async function removeImageBackgroundClean(
   imageSrc: string,
   strength: BgRemovalStrength = 'balanced',
-  onProgress?: (p: BgRemovalProgress) => void
+  onProgress?: (p: BgRemovalProgress) => void,
+  mode: BgRemovalMode = 'ai'
 ): Promise<string> {
+  if (mode === 'fast') {
+    onProgress?.({ stage: 'fallback-cleaning', progress: 40, detail: 'Fast cleaning...' });
+    await yieldToBrowser();
+    return removeBackgroundSmartLocal(imageSrc, strength);
+  }
+
   try {
-    onProgress?.({ stage: 'loading-ai', progress: 5 });
+    onProgress?.({ stage: 'loading-ai', progress: 5, detail: 'Preparing photo...' });
+    await yieldToBrowser();
+
     const [{ removeBackground }, { env }, { blob: normalizedBlob, image }] = await Promise.all([
       import('@imgly/background-removal'),
       import('onnxruntime-web'),
-      prepareNormalizedPngBlob(imageSrc, 1024),
+      prepareNormalizedPngBlob(imageSrc, strength === 'strong' ? 896 : 768),
     ]);
 
     env.wasm.numThreads = 1;
-    onProgress?.({ stage: 'segmenting', progress: 15 });
-    const modelChoice =
-      strength === 'strong'
-        ? 'isnet_fp16'
-        : strength === 'soft'
-          ? 'isnet_quint8'
-          : 'isnet';
+    onProgress?.({ stage: 'segmenting', progress: 12, detail: 'Starting AI cutout...' });
 
-    const outBlob = await removeBackground(normalizedBlob, {
-      publicPath: IMGLY_PUBLIC_PATH,
-      device: 'cpu',
-      proxyToWorker: false,
-      model: modelChoice,
-      output: {
-        format: 'image/png',
-        quality: 0.95,
-      },
-      progress: (_key: string, current: number, total: number) => {
-        if (total > 0) {
-          onProgress?.({
-            stage: 'segmenting',
-            progress: Math.min(99, Math.round((current / total) * 100)),
-          });
-        }
-      },
-    });
-    return await applyMaskToSourceImage(image, outBlob);
+    // Use compact fast quantized model by default so download + inference don't hang the browser
+    const modelChoice = strength === 'strong' ? 'isnet_fp16' : 'isnet_quint8';
+
+    const outBlob = await withTimeout(
+      removeBackground(normalizedBlob, {
+        publicPath: IMGLY_PUBLIC_PATH,
+        device: 'cpu',
+        proxyToWorker: true,
+        model: modelChoice,
+        output: {
+          format: 'image/png',
+          quality: 0.95,
+        },
+        progress: (key: string, current: number, total: number) => {
+          if (total > 0) {
+            const pct = Math.min(96, Math.max(12, Math.round((current / total) * 100)));
+            const isFetch = key.toLowerCase().includes('fetch');
+            onProgress?.({
+              stage: isFetch ? 'loading-ai' : 'segmenting',
+              progress: pct,
+              detail: isFetch ? `Loading AI ${pct}%` : `Cutting out ${pct}%`,
+            });
+          }
+        },
+      }),
+      AI_TIMEOUT_MS,
+      'AI background removal took too long; switching to fast cleanup.'
+    );
+
+    onProgress?.({ stage: 'refining', progress: 98, detail: 'Cleaning edges...' });
+    await yieldToBrowser();
+    return await applyMaskToSourceImage(image, outBlob, true);
   } catch (err) {
     console.warn('AI background segmentation fallback triggered:', err);
-    onProgress?.({ stage: 'fallback-cleaning', progress: 65 });
+    onProgress?.({ stage: 'fallback-cleaning', progress: 70, detail: 'Fast local cleanup...' });
+    await yieldToBrowser();
     return await removeBackgroundSmartLocal(imageSrc, strength);
   }
 }

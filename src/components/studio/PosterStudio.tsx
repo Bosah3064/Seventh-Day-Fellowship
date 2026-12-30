@@ -762,8 +762,23 @@ export const PosterStudio: React.FC = () => {
     if (!photoKey) return;
     const src = rawForm[photoKey] as string;
     setRemovingSpeakerBg(true);
+    let lastStage = '';
     try {
-      const cleaned = await removeImageBackgroundClean(src, 'balanced');
+      const cleaned = await removeImageBackgroundClean(
+        src,
+        'balanced',
+        (p) => {
+          if (p.stage === 'fallback-cleaning' && lastStage !== 'fallback-cleaning') {
+            lastStage = 'fallback-cleaning';
+            notify({
+              type: 'info',
+              title: 'Using fast background cleanup',
+              description: 'AI model was slow or offline, so fast local edge cleanup ran instead.',
+            });
+          }
+        },
+        'ai'
+      );
       pushSnapshotAndUpdate((prev) => {
         const nextForm = structuredClone(prev.formData) as unknown as Record<string, unknown>;
         nextForm[photoKey] = cleaned;
@@ -772,7 +787,7 @@ export const PosterStudio: React.FC = () => {
       notify({
         type: 'success',
         title: 'Background automatically removed',
-        description: 'Clean cutout applied. Drag photo freely to fit inside the frame without cropping.',
+        description: 'Clean cutout applied with edge defringing. Drag corners to resize freely.',
       });
     } catch (err) {
       notify({

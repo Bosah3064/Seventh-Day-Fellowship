@@ -5,6 +5,7 @@ import { usePortal } from '../../context/PortalContext';
 import type { MediaCategory } from '../../types';
 import {
   removeImageBackgroundClean,
+  type BgRemovalMode,
   type BgRemovalStrength,
 } from '../../utils/backgroundRemoval';
 import { preloadImageUrl } from '../../utils/fastImagePreview';
@@ -32,6 +33,7 @@ export const PhotoUploadField: React.FC<PhotoUploadFieldProps> = ({
   const [bgProgress, setBgProgress] = useState<string>('');
   const [autoRemoveOnUpload, setAutoRemoveOnUpload] = useState(false);
   const [bgStrength, setBgStrength] = useState<BgRemovalStrength>('balanced');
+  const [bgMode, setBgMode] = useState<BgRemovalMode>('ai');
   const [originalBackup, setOriginalBackup] = useState<string | null>(null);
   const uploadSeqRef = useRef(0);
 
@@ -54,15 +56,23 @@ export const PhotoUploadField: React.FC<PhotoUploadFieldProps> = ({
         setRemovingBg(true);
         setBgProgress('Removing BG...');
         try {
-          const cutOut = await removeImageBackgroundClean(instantUrl, bgStrength, (p) => {
-            setBgProgress(
-              p.stage === 'loading-ai'
-                ? 'Loading AI...'
-                : p.stage === 'segmenting'
-                ? `Removing ${p.progress ?? 0}%`
-                : 'Refining edges...'
-            );
-          });
+          const cutOut = await removeImageBackgroundClean(
+            instantUrl,
+            bgStrength,
+            (p) => {
+              setBgProgress(
+                p.detail ||
+                  (p.stage === 'loading-ai'
+                    ? 'Loading AI...'
+                    : p.stage === 'segmenting'
+                    ? `Removing ${p.progress ?? 0}%`
+                    : p.stage === 'refining'
+                    ? 'Cleaning edges...'
+                    : 'Fast cleanup...')
+              );
+            },
+            bgMode
+          );
           if (uploadSeqRef.current === seq) {
             onChange(cutOut);
           }
@@ -110,11 +120,15 @@ export const PhotoUploadField: React.FC<PhotoUploadFieldProps> = ({
     }
   };
 
-  const handleRemoveBackground = async (strengthOverride?: BgRemovalStrength) => {
+  const handleRemoveBackground = async (
+    strengthOverride?: BgRemovalStrength,
+    modeOverride?: BgRemovalMode
+  ) => {
     const sourceUrl = originalBackup || value;
     if (!sourceUrl) return;
+    const chosenMode = modeOverride ?? bgMode;
     setRemovingBg(true);
-    setBgProgress('Analyzing...');
+    setBgProgress(chosenMode === 'fast' ? 'Fast cleaning...' : 'Preparing AI...');
     try {
       if (!originalBackup) setOriginalBackup(sourceUrl);
       const cutOut = await removeImageBackgroundClean(
@@ -122,19 +136,27 @@ export const PhotoUploadField: React.FC<PhotoUploadFieldProps> = ({
         strengthOverride ?? bgStrength,
         (p) => {
           setBgProgress(
-            p.stage === 'loading-ai'
-              ? 'Loading AI...'
-              : p.stage === 'segmenting'
-              ? `Cleaning ${p.progress ?? 0}%`
-              : 'Matting edges...'
+            p.detail ||
+              (p.stage === 'loading-ai'
+                ? 'Loading AI...'
+                : p.stage === 'segmenting'
+                ? `Cleaning ${p.progress ?? 0}%`
+                : p.stage === 'refining'
+                ? 'Refining edges...'
+                : 'Fast cleanup...')
           );
-        }
+        },
+        chosenMode
       );
       onChange(cutOut);
       notify({
         type: 'success',
-        title: 'Background automatically removed',
-        description: 'Clean transparent portrait cutout applied. Drag photo on poster to position without cutting.',
+        title:
+          chosenMode === 'fast'
+            ? 'Fast background cleanup complete'
+            : 'Background automatically removed',
+        description:
+          'Clean transparent portrait cutout applied with edge defringing. Click Original to compare or switch mode anytime.',
       });
     } catch (err) {
       notify({
@@ -255,26 +277,54 @@ export const PhotoUploadField: React.FC<PhotoUploadFieldProps> = ({
             </label>
 
             {value && (
-              <div className="flex items-center gap-1">
-                <span className="font-semibold text-slate-500">Edge:</span>
-                {(['soft', 'balanced', 'strong'] as const).map((lvl) => (
-                  <button
-                    key={lvl}
-                    type="button"
-                    disabled={removingBg}
-                    onClick={() => {
-                      setBgStrength(lvl);
-                      if (originalBackup) handleRemoveBackground(lvl);
-                    }}
-                    className={`px-2 py-0.5 rounded-md font-bold capitalize transition ${
-                      bgStrength === lvl
-                        ? 'bg-[#0754C8] text-white'
-                        : 'bg-white text-slate-600 border border-[#C5CEDB] hover:bg-[#EAF3FF]'
-                    }`}
-                  >
-                    {lvl}
-                  </button>
-                ))}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1">
+                  <span className="font-semibold text-slate-500">Mode:</span>
+                  {(
+                    [
+                      { id: 'ai', label: 'AI Best' },
+                      { id: 'fast', label: 'Fast' },
+                    ] as const
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      disabled={removingBg}
+                      onClick={() => {
+                        setBgMode(m.id);
+                        if (originalBackup) handleRemoveBackground(undefined, m.id);
+                      }}
+                      className={`px-2 py-0.5 rounded-md font-bold transition ${
+                        bgMode === m.id
+                          ? 'bg-[#071B57] text-[#F4C542]'
+                          : 'bg-white text-slate-600 border border-[#C5CEDB] hover:bg-[#EAF3FF]'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-1">
+                  <span className="font-semibold text-slate-500">Edge:</span>
+                  {(['soft', 'balanced', 'strong'] as const).map((lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      disabled={removingBg}
+                      onClick={() => {
+                        setBgStrength(lvl);
+                        if (originalBackup) handleRemoveBackground(lvl);
+                      }}
+                      className={`px-2 py-0.5 rounded-md font-bold capitalize transition ${
+                        bgStrength === lvl
+                          ? 'bg-[#0754C8] text-white'
+                          : 'bg-white text-slate-600 border border-[#C5CEDB] hover:bg-[#EAF3FF]'
+                      }`}
+                    >
+                      {lvl}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </div>
