@@ -655,6 +655,8 @@ export const NewYearCountdownView: React.FC = () => {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordChunksRef = useRef<Blob[]>([]);
   const speechTimerRef = useRef<number | null>(null);
+  const activeUtterancesRef = useRef<SpeechSynthesisUtterance[]>([]);
+  const speechUnlockedRef = useRef(false);
   const customAudioStartedRef = useRef(false);
   const guidedTimerRef = useRef<number | null>(null);
 
@@ -682,7 +684,7 @@ export const NewYearCountdownView: React.FC = () => {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [fxEnabled, setFxEnabled] = useState(true);
   const [voiceVolume, setVoiceVolume] = useState(1);
-  const [fxVolume, setFxVolume] = useState(0.5);
+  const [fxVolume, setFxVolume] = useState(0.38);
 
   const [celebrationText, setCelebrationText] = useState(
     'Happy New Year 2027! Welcome to a brand new year of blessings!'
@@ -755,6 +757,21 @@ export const NewYearCountdownView: React.FC = () => {
 
   const ensureAudioCtx = useCallback((): AudioContext | null => {
     if (typeof window === 'undefined') return null;
+    // Unlock SpeechSynthesis synchronously on user click (fixes silent Chrome/Edge/mobile timers)
+    if ('speechSynthesis' in window) {
+      try {
+        const synth = window.speechSynthesis;
+        if (synth.paused) synth.resume();
+        if (!speechUnlockedRef.current) {
+          const primer = new SpeechSynthesisUtterance('');
+          primer.volume = 0;
+          synth.speak(primer);
+          speechUnlockedRef.current = true;
+        }
+      } catch {
+        // Ignore if browser blocks silent primer
+      }
+    }
     const AudioCtor =
       window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtor) return null;
@@ -888,12 +905,26 @@ export const NewYearCountdownView: React.FC = () => {
   }, [ensureAudioCtx, fxEnabled, fxVolume, soundEnabled]);
 
   const buildUtterance = useCallback(
-    (text: string, presetId: VoicePresetId, isCelebration = false) => {
+    (
+      text: string,
+      presetId: VoicePresetId,
+      isCelebration = false,
+      options?: { secLeft?: number; forceLocalFallback?: boolean }
+    ) => {
       const preset = VOICE_PRESETS.find((p) => p.id === presetId) ?? VOICE_PRESETS[0];
+      const availableVoices =
+        voices.length > 0
+          ? voices
+          : typeof window !== 'undefined' && 'speechSynthesis' in window
+          ? window.speechSynthesis.getVoices()
+          : [];
+      const voicePool = options?.forceLocalFallback
+        ? availableVoices.filter((v) => !v.name.toLowerCase().includes('online'))
+        : availableVoices;
       const chosenVoice = pickVoiceForPreset(
-        voices,
+        voicePool.length > 0 ? voicePool : availableVoices,
         presetId,
-        voiceMode === presetId ? manualVoiceUri : ''
+        !options?.forceLocalFallback && voiceMode === presetId ? manualVoiceUri : ''
       );
       const utter = new SpeechSynthesisUtterance(text);
       if (chosenVoice) {
@@ -905,7 +936,15 @@ export const NewYearCountdownView: React.FC = () => {
           ? preset.realChildPitch
           : preset.pitch;
       utter.pitch = targetPitch;
-      utter.rate = isCelebration ? preset.celebrationRate : preset.rate;
+      // Faster crisp pace for 2-syllable numbers (11-30) so each word finishes cleanly inside 1 second
+      const numSec = options?.secLeft;
+      const baseRate = isCelebration ? preset.celebrationRate : preset.rate;
+      utter.rate =
+        !isCelebration && typeof numSec === 'number' && numSec > 10 && numSec <= 30
+          ? Math.max(baseRate, 1.24)
+          : !isCelebration && typeof numSec === 'number' && numSec > 0 && numSec <= 10
+          ? Math.max(baseRate, 1.08)
+          : baseRate;
       utter.volume = Math.max(0, Math.min(1, voiceVolume));
       return utter;
     },
@@ -927,7 +966,11 @@ export const NewYearCountdownView: React.FC = () => {
   );
 
   const speakSequence = useCallback(
-    (items: Array<{ text: string; presetId: VoicePresetId }>, isCelebration = false) => {
+    (
+      items: Array<{ text: string; presetId: VoicePresetId }>,
+      isCelebration = false,
+      options?: { secLeft?: number; cancelPrevious?: boolean }
+    ) => {
       if (!soundEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) {
         return;
       }
@@ -941,16 +984,47 @@ export const NewYearCountdownView: React.FC = () => {
       }
 
       const fireQueue = () => {
+        if (synth.paused) synth.resume();
         setLastSpoken(cleanItems.map((i) => i.text).join(' • '));
+        // Keep references so Chrome never garbage-collects utterances mid-speech
+        const keepRef = (u: SpeechSynthesisUtterance) => {
+          activeUtterancesRef.current.push(u);
+          if (activeUtterancesRef.current.length > 12) {
+            activeUtterancesRef.current = activeUtterancesRef.current.slice(-6);
+          }
+          const cleanup = () => {
+            activeUtterancesRef.current = activeUtterancesRef.current.filter((x) => x !== u);
+          };
+          u.onend = cleanup;
+          return cleanup;
+        };
+
         cleanItems.forEach((item) => {
-          synth.speak(buildUtterance(item.text, item.presetId, isCelebration));
+          const utter = buildUtterance(item.text, item.presetId, isCelebration, {
+            secLeft: options?.secLeft,
+          });
+          const cleanup = keepRef(utter);
+          utter.onerror = () => {
+            cleanup();
+            // Fallback to a reliable local device voice if an online/cloud voice failed
+            const fallback = buildUtterance(item.text, item.presetId, isCelebration, {
+              secLeft: options?.secLeft,
+              forceLocalFallback: true,
+            });
+            const fbCleanup = keepRef(fallback);
+            fallback.onerror = fbCleanup;
+            synth.speak(fallback);
+          };
+          synth.speak(utter);
         });
       };
 
-      // Small gap after cancel() prevents Chrome/Windows from clipping the first syllable
-      if (synth.speaking || synth.pending) {
+      const shouldCancel =
+        options?.cancelPrevious !== undefined ? options.cancelPrevious : isCelebration;
+
+      if (shouldCancel && (synth.speaking || synth.pending)) {
         synth.cancel();
-        speechTimerRef.current = window.setTimeout(fireQueue, isCelebration ? 95 : 35);
+        speechTimerRef.current = window.setTimeout(fireQueue, isCelebration ? 95 : 40);
       } else {
         fireQueue();
       }
@@ -961,7 +1035,16 @@ export const NewYearCountdownView: React.FC = () => {
   const speakPhrase = useCallback(
     (text: string, isCelebration = false, secLeft?: number) => {
       const chosenId = pickCountdownVoiceId(voiceMode, secLeft);
-      speakSequence([{ text, presetId: chosenId }], isCelebration);
+      // Do NOT cancel cloud/active speech during rapid 1s countdown unless queue is clearly lagging
+      const isFinalNumber = !isCelebration && typeof secLeft === 'number' && secLeft > 0;
+      const synthLagging =
+        typeof window !== 'undefined' &&
+        'speechSynthesis' in window &&
+        activeUtterancesRef.current.length >= 2;
+      speakSequence([{ text, presetId: chosenId }], isCelebration, {
+        secLeft,
+        cancelPrevious: isFinalNumber ? synthLagging : true,
+      });
     },
     [pickCountdownVoiceId, speakSequence, voiceMode]
   );
@@ -1144,6 +1227,7 @@ export const NewYearCountdownView: React.FC = () => {
       }
       targetEndMsRef.current = null;
       setRunning(false);
+      activeUtterancesRef.current = [];
       window.speechSynthesis?.cancel();
       customAudioRef.current?.pause();
     } else {
@@ -1164,6 +1248,7 @@ export const NewYearCountdownView: React.FC = () => {
     targetEndMsRef.current = null;
     lastAnnouncedSecRef.current = null;
     customAudioStartedRef.current = false;
+    activeUtterancesRef.current = [];
     window.speechSynthesis?.cancel();
     if (customAudioRef.current) {
       customAudioRef.current.pause();
@@ -1179,6 +1264,7 @@ export const NewYearCountdownView: React.FC = () => {
     targetEndMsRef.current = null;
     lastAnnouncedSecRef.current = null;
     customAudioStartedRef.current = false;
+    activeUtterancesRef.current = [];
     window.speechSynthesis?.cancel();
     customAudioRef.current?.pause();
     setDurationSeconds(seconds);
@@ -1552,6 +1638,15 @@ export const NewYearCountdownView: React.FC = () => {
               >
                 {remainingSeconds}
               </div>
+              <p className="inline-flex items-center gap-2 rounded-full border border-[#FACC15]/60 bg-black/55 px-5 py-1.5 text-base sm:text-2xl font-black uppercase tracking-widest text-[#FEF08A] shadow-xl">
+                <Volume2 className="h-5 w-5 text-[#FACC15]" />
+                <span>
+                  {COUNT_WORDS[remainingSeconds] ?? `${remainingSeconds}!`}{' '}
+                  <span className="text-xs sm:text-sm font-bold text-white/80">
+                    ({pickCountdownVoiceId(voiceMode, remainingSeconds).toUpperCase()} LEADING)
+                  </span>
+                </span>
+              </p>
             </div>
           ) : (
             <div className="space-y-4">
