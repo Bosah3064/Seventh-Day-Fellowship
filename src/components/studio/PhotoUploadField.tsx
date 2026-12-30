@@ -1,6 +1,6 @@
 import type * as React from 'react';
 import { useRef, useState } from 'react';
-import { Eraser, ImagePlus, Library, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { Eraser, ImagePlus, Library, Paintbrush, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { usePortal } from '../../context/PortalContext';
 import type { MediaCategory } from '../../types';
 import {
@@ -8,6 +8,7 @@ import {
   type BgRemovalStrength,
 } from '../../utils/backgroundRemoval';
 import { preloadImageUrl } from '../../utils/fastImagePreview';
+import { BackgroundTouchUpModal } from './BackgroundTouchUpModal';
 
 interface PhotoUploadFieldProps {
   label: string;
@@ -33,6 +34,7 @@ export const PhotoUploadField: React.FC<PhotoUploadFieldProps> = ({
   const [autoRemoveOnUpload, setAutoRemoveOnUpload] = useState(false);
   const [bgStrength, setBgStrength] = useState<BgRemovalStrength>('balanced');
   const [originalBackup, setOriginalBackup] = useState<string | null>(null);
+  const [touchUpOpen, setTouchUpOpen] = useState(false);
   const uploadSeqRef = useRef(0);
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -213,6 +215,22 @@ export const PhotoUploadField: React.FC<PhotoUploadFieldProps> = ({
               </button>
             )}
 
+            {value && (
+              <button
+                type="button"
+                disabled={removingBg}
+                onClick={() => {
+                  if (!originalBackup) setOriginalBackup(value);
+                  setTouchUpOpen(true);
+                }}
+                className="px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold inline-flex items-center gap-1 transition disabled:opacity-60"
+                title="Manually erase missed sides/walls or restore parts cut by AI"
+              >
+                <Paintbrush className="w-3.5 h-3.5" />
+                <span>Touch Up</span>
+              </button>
+            )}
+
             {originalBackup && value && (
               <button
                 type="button"
@@ -328,6 +346,21 @@ export const PhotoUploadField: React.FC<PhotoUploadFieldProps> = ({
             </div>
           )}
         </div>
+      )}
+      {touchUpOpen && value && (
+        <BackgroundTouchUpModal
+          imageUrl={value}
+          originalUrl={originalBackup}
+          onClose={() => setTouchUpOpen(false)}
+          onApply={(cleanedDataUrl) => {
+            onChange(cleanedDataUrl);
+            notify({
+              type: 'success',
+              title: 'Touch-up saved',
+              description: 'Your cleaned cutout has been applied to the poster.',
+            });
+          }}
+        />
       )}
     </div>
   );
