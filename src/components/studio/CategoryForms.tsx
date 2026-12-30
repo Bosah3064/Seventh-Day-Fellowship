@@ -4114,7 +4114,9 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
               layoutVariant === 'crossover-night-service' ||
               layoutVariant === 'crossover-with-god' ||
               layoutVariant === 'crossover-night-host' ||
-              layoutVariant === 'crossover-god-host'
+              layoutVariant === 'crossover-god-host' ||
+              layoutVariant === 'manna-crossover-luxe' ||
+              layoutVariant === 'solo-crossover-luxe'
             }
           />
         </div>

@@ -615,6 +615,8 @@ export type PosterLayoutVariant =
   | 'crossover-with-god'
   | 'crossover-night-host'
   | 'crossover-god-host'
+  | 'manna-crossover-luxe'
+  | 'solo-crossover-luxe'
   | 'luxury-spotlight'
   | 'luxury-bento'
   | 'luxury-timeline';

@@ -44,6 +44,10 @@ import {
 } from './PosterContentBlocks';
 import { extractCalendarBadge } from './DateCalendarField';
 import {
+  MorningMannaCrossoverLayout,
+  SoloSpeakerCrossoverLayout,
+} from './CrossoverSpotlightLayouts';
+import {
   CrossoverGodHostLayout,
   CrossoverNightHostLayout,
   CrossoverNightServiceLayout,
@@ -8203,6 +8207,10 @@ export function renderSpecialtyLayout(props: SpecialtyLayoutProps & { layoutVari
           raw={props.rawFormData as CustomPosterData | undefined}
         />
       );
+    case 'manna-crossover-luxe':
+      return <MorningMannaCrossoverLayout {...props} />;
+    case 'solo-crossover-luxe':
+      return <SoloSpeakerCrossoverLayout {...props} />;
     case 'luxury-spotlight':
       return <LuxuryShowcaseLayout {...props} mode="spotlight" />;
     case 'luxury-bento':
