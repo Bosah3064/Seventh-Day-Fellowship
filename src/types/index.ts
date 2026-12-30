@@ -382,6 +382,13 @@ export interface CrossoverTimezoneItem {
   side?: 'left' | 'right';
 }
 
+export interface CrossoverProgramScheduleItem {
+  id: string;
+  time: string;
+  title: string;
+  icon?: 'music' | 'book' | 'prayer' | 'mic' | 'party' | 'star';
+}
+
 export interface PosterGalleryImage {
   id: string;
   url: string;
@@ -442,6 +449,20 @@ export interface CustomPosterData extends PosterCustomExtras {
   hostPhotoUnclipped?: boolean;
   hostCirclePosition?: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
   galleryImages?: PosterGalleryImage[];
+  // Crossover Program Schedule fields (all optional for backward compatibility)
+  programYears?: string;
+  themeLabel?: string;
+  scriptureLabel?: string;
+  scriptureRef?: string;
+  showCalendarCards?: boolean;
+  calendarLeftYear?: string;
+  calendarLeftText?: string;
+  calendarRightYear?: string;
+  calendarRightText?: string;
+  programScheduleTitle?: string;
+  programScheduleRows?: CrossoverProgramScheduleItem[];
+  showOpenBibleGraphic?: boolean;
+  welcomeBannerText?: string;
 }
 
 export type CategoryFormDataMap = {
@@ -617,6 +638,7 @@ export type PosterLayoutVariant =
   | 'crossover-god-host'
   | 'manna-crossover-luxe'
   | 'solo-crossover-luxe'
+  | 'crossover-program-schedule'
   | 'luxury-spotlight'
   | 'luxury-bento'
   | 'luxury-timeline';

@@ -437,9 +437,11 @@ export const PosterStudio: React.FC = () => {
         (tpl.layoutVariant === 'crossover-night-service' ||
           tpl.layoutVariant === 'crossover-with-god' ||
           tpl.layoutVariant === 'crossover-night-host' ||
-          tpl.layoutVariant === 'crossover-god-host')
+          tpl.layoutVariant === 'crossover-god-host' ||
+          tpl.layoutVariant === 'crossover-program-schedule')
       ) {
         const cur = prev.formData as unknown as Partial<Record<string, unknown>>;
+        const isProgramTarget = tpl.layoutVariant === 'crossover-program-schedule';
         const isNightTarget =
           tpl.layoutVariant === 'crossover-night-service' ||
           tpl.layoutVariant === 'crossover-night-host';
@@ -449,12 +451,16 @@ export const PosterStudio: React.FC = () => {
         const isHostTarget =
           tpl.layoutVariant === 'crossover-night-host' ||
           tpl.layoutVariant === 'crossover-god-host';
+        const isProgramDefaults =
+          Array.isArray(cur.programScheduleRows) && cur.programScheduleRows.length > 0;
         const isNightDefaults =
           cur.headlineLine1 === 'CROSS' && cur.headlineLine2 === 'OVER' && cur.headlineLine3 === 'NIGHT';
         const isGodDefaults =
           cur.headlineLine1 === 'Crossing' && cur.headlineLine2 === 'over' && cur.headlineLine3 === 'God';
         if (
           (!cur.headlineLine1 && !cur.headlineLine2) ||
+          (isProgramTarget && !isProgramDefaults) ||
+          (!isProgramTarget && isProgramDefaults) ||
           (isGodTarget && isNightDefaults) ||
           (isNightTarget && isGodDefaults)
         ) {

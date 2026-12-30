@@ -2964,9 +2964,12 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
       layoutVariant === 'crossover-night-service' || layoutVariant === 'crossover-night-host';
     const isCrossoverGod =
       layoutVariant === 'crossover-with-god' || layoutVariant === 'crossover-god-host';
+    const isCrossoverProgram = layoutVariant === 'crossover-program-schedule';
     const isCrossoverHostVariant =
       layoutVariant === 'crossover-night-host' || layoutVariant === 'crossover-god-host';
-    const isCrossover = category === 'crossover' || isCrossoverNight || isCrossoverGod;
+    const isCrossover =
+      category === 'crossover' || isCrossoverNight || isCrossoverGod || isCrossoverProgram;
+    const scheduleItems = d.programScheduleRows ?? [];
     const youthPanelists = d.panelists ?? [];
     const galleryImages = d.galleryImages ?? [];
     const timezoneRows =
@@ -3223,6 +3226,276 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
                     </div>
                   </>
                 )}
+              </div>
+            )}
+
+            {isCrossoverProgram && (
+              <div className="pt-3 border-t border-[#F4C542]/60 space-y-3">
+                {/* Headline extras, Theme/Scripture labels, Welcome Banner & Graphic toggles */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label className={labelCls}>Year Range Text</label>
+                    <input
+                      className={inputCls}
+                      placeholder="2026 – 2027"
+                      value={d.programYears ?? ''}
+                      onChange={(e) => set({ programYears: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Time Zone Badge</label>
+                    <input
+                      className={inputCls}
+                      placeholder="(EAT)"
+                      value={d.timeZoneBadge ?? ''}
+                      onChange={(e) => set({ timeZoneBadge: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Theme Badge Label</label>
+                    <input
+                      className={inputCls}
+                      placeholder="Theme:"
+                      value={d.themeLabel ?? ''}
+                      onChange={(e) => set({ themeLabel: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Scripture Badge Label</label>
+                    <input
+                      className={inputCls}
+                      placeholder="Key Scripture:"
+                      value={d.scriptureLabel ?? ''}
+                      onChange={(e) => set({ scriptureLabel: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Scripture Reference</label>
+                    <input
+                      className={inputCls}
+                      placeholder="1 Samuel 7:12 (KJV)"
+                      value={d.scriptureRef ?? ''}
+                      onChange={(e) => set({ scriptureRef: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Bottom Welcome Banner</label>
+                    <input
+                      className={inputCls}
+                      placeholder="ALL ARE WELCOME!"
+                      value={d.welcomeBannerText ?? ''}
+                      onChange={(e) => set({ welcomeBannerText: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                {/* Flip Calendar Cards (2026 -> 2027) */}
+                <div className="rounded-xl border border-[#C5CEDB] bg-white p-2.5 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#071B57]">
+                      2026 → 2027 Flip Calendar Cards
+                    </span>
+                    <div className="flex items-center gap-3">
+                      <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#071B57] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={d.showCalendarCards !== false}
+                          onChange={(e) => set({ showCalendarCards: e.target.checked })}
+                          className="accent-[#0754C8]"
+                        />
+                        <span>Calendars</span>
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#071B57] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={d.showOpenBibleGraphic !== false}
+                          onChange={(e) => set({ showOpenBibleGraphic: e.target.checked })}
+                          className="accent-[#0754C8]"
+                        />
+                        <span>Open Bible</span>
+                      </label>
+                    </div>
+                  </div>
+                  {d.showCalendarCards !== false && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div className="space-y-1.5 rounded-lg border border-[#C5CEDB]/70 bg-[#F8FAFF] p-2">
+                        <input
+                          className={inputCls}
+                          placeholder="Left Year (2026)"
+                          value={d.calendarLeftYear ?? ''}
+                          onChange={(e) => set({ calendarLeftYear: e.target.value })}
+                        />
+                        <textarea
+                          rows={2}
+                          className={inputCls}
+                          placeholder="Gratitude for His Faithfulness"
+                          value={d.calendarLeftText ?? ''}
+                          onChange={(e) => set({ calendarLeftText: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-1.5 rounded-lg border border-[#F4C542]/70 bg-[#FFFDF4] p-2">
+                        <input
+                          className={inputCls}
+                          placeholder="Right Year (2027)"
+                          value={d.calendarRightYear ?? ''}
+                          onChange={(e) => set({ calendarRightYear: e.target.value })}
+                        />
+                        <textarea
+                          rows={2}
+                          className={inputCls}
+                          placeholder="A Year of Renewed Faith, Divine Favour and Spiritual Growth."
+                          value={d.calendarRightText ?? ''}
+                          onChange={(e) => set({ calendarRightText: e.target.value })}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Editable PROGRAM SCHEDULE Rows */}
+                <div className="rounded-xl border border-[#C5CEDB] bg-white p-2.5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 flex-1 min-w-[180px]">
+                      <input
+                        className={`${inputCls} font-extrabold`}
+                        placeholder="PROGRAM SCHEDULE"
+                        value={d.programScheduleTitle ?? 'PROGRAM SCHEDULE'}
+                        onChange={(e) => set({ programScheduleTitle: e.target.value })}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        set({
+                          programScheduleRows: [
+                            ...scheduleItems,
+                            {
+                              id: createId('ps'),
+                              time: '12:00 AM – 12:15 AM',
+                              title: 'New Programme Item',
+                              icon: 'music',
+                            },
+                          ],
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#0754C8] px-2.5 py-1.5 text-[11px] font-bold text-white shrink-0"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Add Slot</span>
+                    </button>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    {scheduleItems.map((row, idx) => (
+                      <div
+                        key={row.id}
+                        className="grid grid-cols-12 gap-1.5 items-center rounded-lg border border-[#C5CEDB]/60 bg-[#F8FAFF] p-1.5"
+                      >
+                        <input
+                          className={`${inputCls} col-span-4 text-[11px]`}
+                          placeholder="6:00 PM – 9:00 PM"
+                          value={row.time}
+                          onChange={(e) =>
+                            set({
+                              programScheduleRows: scheduleItems.map((r) =>
+                                r.id === row.id ? { ...r, time: e.target.value } : r
+                              ),
+                            })
+                          }
+                        />
+                        <select
+                          className={`${inputCls} col-span-2 text-[11px] px-1.5`}
+                          value={row.icon ?? 'music'}
+                          onChange={(e) =>
+                            set({
+                              programScheduleRows: scheduleItems.map((r) =>
+                                r.id === row.id
+                                  ? {
+                                      ...r,
+                                      icon: e.target.value as
+                                        | 'music'
+                                        | 'book'
+                                        | 'prayer'
+                                        | 'mic'
+                                        | 'party'
+                                        | 'star',
+                                    }
+                                  : r
+                              ),
+                            })
+                          }
+                        >
+                          <option value="music">Music</option>
+                          <option value="book">Message</option>
+                          <option value="prayer">Prayer</option>
+                          <option value="mic">Testimony</option>
+                          <option value="party">Countdown</option>
+                          <option value="star">Special</option>
+                        </select>
+                        <input
+                          className={`${inputCls} col-span-4 text-[11px]`}
+                          placeholder="Activity title"
+                          value={row.title}
+                          onChange={(e) =>
+                            set({
+                              programScheduleRows: scheduleItems.map((r) =>
+                                r.id === row.id ? { ...r, title: e.target.value } : r
+                              ),
+                            })
+                          }
+                        />
+                        <div className="col-span-2 flex items-center justify-end gap-0.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              set({
+                                programScheduleRows: reorderItems(
+                                  scheduleItems,
+                                  idx,
+                                  Math.max(0, idx - 1)
+                                ),
+                              })
+                            }
+                            className="rounded p-1 text-slate-500 hover:bg-white"
+                            title="Move up"
+                          >
+                            <ArrowUp className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              set({
+                                programScheduleRows: reorderItems(
+                                  scheduleItems,
+                                  idx,
+                                  Math.min(scheduleItems.length - 1, idx + 1)
+                                ),
+                              })
+                            }
+                            className="rounded p-1 text-slate-500 hover:bg-white"
+                            title="Move down"
+                          >
+                            <ArrowDown className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              set({
+                                programScheduleRows: scheduleItems.filter(
+                                  (r) => r.id !== row.id
+                                ),
+                              })
+                            }
+                            className="rounded p-1 text-rose-600 hover:bg-rose-50"
+                            title="Remove slot"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
           </div>
@@ -4116,7 +4389,8 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
               layoutVariant === 'crossover-night-host' ||
               layoutVariant === 'crossover-god-host' ||
               layoutVariant === 'manna-crossover-luxe' ||
-              layoutVariant === 'solo-crossover-luxe'
+              layoutVariant === 'solo-crossover-luxe' ||
+              layoutVariant === 'crossover-program-schedule'
             }
           />
         </div>

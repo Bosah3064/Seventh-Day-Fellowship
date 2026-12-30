@@ -550,7 +550,60 @@ export const CROSSOVER_GOD_FORM_DATA: CustomPosterData = {
   customFields: [],
 };
 
+export const CROSSOVER_PROGRAM_FORM_DATA: CustomPosterData = {
+  headline: 'New Year Crossover Program 2026 – 2027',
+  subheadline: '“Crossing Over with Gratitude, Faith and Hope.”',
+  churchDisplayName: 'SEVENTH DAY FELLOWSHIP CHURCH',
+  eyebrowText: '',
+  headlineLine1: 'CROSSOVER',
+  headlineLine2: 'PROGRAM',
+  headlineLine3: '',
+  headlineScript: 'New Year',
+  programYears: '2026 – 2027',
+  themeLabel: 'Theme:',
+  scriptureLabel: 'Key Scripture:',
+  bibleVerse: '“Hitherto hath the LORD helped us.”',
+  scriptureRef: '1 Samuel 7:12 (KJV)',
+  date: 'Thursday, 31st December 2026 – Friday, 1st January 2027',
+  time: '6:00 PM – 1:00 AM',
+  timeZoneBadge: '(EAT)',
+  venueOrPlatform: 'TikTok Live',
+  showVenueIcon: 'tiktok',
+  showClockGraphic: true,
+  showCalendarCards: true,
+  calendarLeftYear: '2026',
+  calendarLeftText: 'Gratitude for His Faithfulness',
+  calendarRightYear: '2027',
+  calendarRightText: 'A Year of Renewed Faith, Divine Favour and Spiritual Growth.',
+  showOpenBibleGraphic: true,
+  programScheduleTitle: 'PROGRAM SCHEDULE',
+  programScheduleRows: [
+    { id: 'ps_1', time: '6:00 PM – 9:00 PM', title: 'Music, Praise & Worship', icon: 'music' },
+    { id: 'ps_2', time: '9:00 PM – 10:00 PM', title: 'Message – Pr. Ezra', icon: 'book' },
+    { id: 'ps_3', time: '10:00 PM – 10:10 PM', title: 'Music', icon: 'music' },
+    { id: 'ps_4', time: '10:10 PM – 10:30 PM', title: 'Bereavement Prayers', icon: 'prayer' },
+    { id: 'ps_5', time: '10:30 PM – 10:40 PM', title: 'Music', icon: 'music' },
+    { id: 'ps_6', time: '10:40 PM – 11:10 PM', title: 'Thanksgiving & Testimonies', icon: 'mic' },
+    { id: 'ps_7', time: '11:10 PM – 11:20 PM', title: 'Music', icon: 'music' },
+    { id: 'ps_8', time: '11:20 PM – 11:55 PM', title: 'Intercessory & Thanksgiving Prayers', icon: 'prayer' },
+    { id: 'ps_9', time: '11:55 PM – 12:05 AM', title: 'New Year Countdown & Ushering in 2027', icon: 'party' },
+    { id: 'ps_10', time: '12:05 AM – 12:30 AM', title: 'Celebratory Praise & Worship', icon: 'music' },
+    { id: 'ps_11', time: '12:30 AM – 1:00 AM', title: 'New Year Dedication Prayers & Benediction', icon: 'prayer' },
+  ],
+  bodyText:
+    'Let us gather together to thank God for His faithfulness throughout 2026, remember the grieving families, share our testimonies and dedicate our lives, families, plans and aspirations for 2027 into His mighty hands.',
+  welcomeBannerText: 'ALL ARE WELCOME!',
+  featuredSpeaker: 'Pr. Ezra',
+  speakerSubtitle: '',
+  speakerPhoto: '',
+  highlights: [],
+  footerNote: 'ALL ARE WELCOME!',
+  galleryImages: [],
+  customFields: [],
+};
+
 export function createSampleSavedDesigns(): PosterDesign[] {
+  const tplCrossoverProgram = INITIAL_TEMPLATES.find((t) => t.id === 'tpl-crossover-program-purple');
   const tplCrossoverNight = INITIAL_TEMPLATES.find((t) => t.id === 'tpl-crossover-night-fire');
   const tplCrossoverGod = INITIAL_TEMPLATES.find((t) => t.id === 'tpl-crossover-god-emerald');
   const tplSabbath = INITIAL_TEMPLATES.find((t) => t.id === 'tpl-sabbath-royal-gold') ?? INITIAL_TEMPLATES[0];
@@ -568,6 +621,27 @@ export function createSampleSavedDesigns(): PosterDesign[] {
     INITIAL_TEMPLATES.find((t) => t.id === 'tpl-speaker-solo-flier') ?? INITIAL_TEMPLATES[0];
 
   return [
+    ...(tplCrossoverProgram
+      ? [
+          {
+            id: 'design_sample_crossover_program',
+            title: 'New Year Crossover Program 2026–2027 – Purple & Gold',
+            category: 'crossover' as const,
+            templateId: tplCrossoverProgram.id,
+            dimensions: DIMENSION_PRESETS[tplCrossoverProgram.recommendedDimensions],
+            formData: structuredClone(CROSSOVER_PROGRAM_FORM_DATA),
+            editorConfig: structuredClone(tplCrossoverProgram.defaultConfig),
+            status: 'approved' as const,
+            createdBy: 'demo-media',
+            createdByName: 'SDF Media Desk (Sample)',
+            createdAt: '2026-12-30T18:00:00.000Z',
+            updatedAt: '2026-12-30T18:00:00.000Z',
+            publicShareEnabled: true,
+            publicShareSlug: 'new-year-crossover-program-2026-2027',
+            isSample: true,
+          },
+        ]
+      : []),
     ...(tplCrossoverNight
       ? [
           {
@@ -959,6 +1033,9 @@ export function getInitialFormData(
   layoutVariant?: PosterLayoutVariant,
   enableHostCircle = false
 ): CategoryFormDataMap[PosterCategory] {
+  if (layoutVariant === 'crossover-program-schedule') {
+    return structuredClone(CROSSOVER_PROGRAM_FORM_DATA);
+  }
   if (layoutVariant === 'crossover-night-service' || layoutVariant === 'crossover-night-host') {
     const data = structuredClone(CROSSOVER_NIGHT_FORM_DATA);
     if (enableHostCircle || layoutVariant === 'crossover-night-host') {

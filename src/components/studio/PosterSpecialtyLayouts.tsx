@@ -43,6 +43,7 @@ import {
   type PosterThemePalette,
 } from './PosterContentBlocks';
 import { extractCalendarBadge } from './DateCalendarField';
+import { CrossoverProgramScheduleLayout } from './CrossoverProgramLayout';
 import {
   MorningMannaCrossoverLayout,
   SoloSpeakerCrossoverLayout,
@@ -8211,6 +8212,13 @@ export function renderSpecialtyLayout(props: SpecialtyLayoutProps & { layoutVari
       return <MorningMannaCrossoverLayout {...props} />;
     case 'solo-crossover-luxe':
       return <SoloSpeakerCrossoverLayout {...props} />;
+    case 'crossover-program-schedule':
+      return (
+        <CrossoverProgramScheduleLayout
+          {...props}
+          raw={props.rawFormData as CustomPosterData | undefined}
+        />
+      );
     case 'luxury-spotlight':
       return <LuxuryShowcaseLayout {...props} mode="spotlight" />;
     case 'luxury-bento':

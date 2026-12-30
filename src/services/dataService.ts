@@ -76,6 +76,7 @@ function normalizeSampleDesigns(designs: PosterDesign[]): PosterDesign[] {
   const existingIds = new Set(normalized.map((d) => d.id));
   const showcaseSamples = createSampleSavedDesigns().filter((s) =>
     [
+      'design_sample_crossover_program',
       'design_sample_crossover_night',
       'design_sample_crossover_god',
       'design_sample_thanksgiving_support',
