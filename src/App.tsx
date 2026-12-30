@@ -7,6 +7,7 @@ import { AppShell } from './components/layout/AppShell';
 import { AnnouncementManagement } from './components/modules/AnnouncementManagement';
 import { AppreciationReports } from './components/modules/AppreciationReports';
 import { MediaLibraryView } from './components/modules/MediaLibraryView';
+import { NewYearCountdownView } from './components/modules/NewYearCountdownView';
 import { ProgrammeManagement } from './components/modules/ProgrammeManagement';
 import { PublicPosterView } from './components/modules/PublicPosterView';
 import { SavedDesignsView } from './components/modules/SavedDesignsView';
@@ -83,6 +84,8 @@ const PortalRouter: React.FC = () => {
         return <SavedDesignsView />;
       case 'media':
         return <MediaLibraryView />;
+      case 'countdown':
+        return <NewYearCountdownView />;
       case 'users':
         return <UserManagementView />;
       case 'settings':

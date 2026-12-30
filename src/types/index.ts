@@ -746,5 +746,6 @@ export type NavSection =
   | 'appreciation_reports'
   | 'saved_designs'
   | 'media'
+  | 'countdown'
   | 'users'
   | 'settings';

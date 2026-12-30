@@ -18,6 +18,7 @@ import {
   Palette,
   Settings,
   ShieldCheck,
+  Timer,
   Users,
   X,
 } from 'lucide-react';
@@ -41,6 +42,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'appreciation_reports', label: 'Appreciation & Reports', icon: BarChart3 },
   { id: 'saved_designs', label: 'Saved Designs', icon: FolderHeart },
   { id: 'media', label: 'Media & Image Gallery', icon: ImageIcon },
+  { id: 'countdown', label: 'New Year 2027 Countdown', icon: Timer },
   { id: 'users', label: 'User Management', icon: Users, adminOnly: true },
   { id: 'settings', label: 'Settings & Branding', icon: Settings, adminOnly: true },
 ];
