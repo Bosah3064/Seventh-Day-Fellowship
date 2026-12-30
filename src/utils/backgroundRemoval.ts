@@ -98,9 +98,9 @@ export function refineBackgroundMaskAlpha(
     for (let x = 0; x < width; x++) {
       const index = y * width + x;
       const value = alpha[index];
-      if (value < 24) continue;
+      if (value < 18) continue;
 
-      if (value < 200) {
+      if (value < 190) {
         let supportedBySubject = false;
         for (let dy = -1; dy <= 1 && !supportedBySubject; dy++) {
           for (let dx = -1; dx <= 1; dx++) {
@@ -112,7 +112,7 @@ export function refineBackgroundMaskAlpha(
               nx < width &&
               ny >= 0 &&
               ny < height &&
-              alpha[ny * width + nx] >= 200
+              alpha[ny * width + nx] >= 160
             ) {
               supportedBySubject = true;
               break;
@@ -120,7 +120,7 @@ export function refineBackgroundMaskAlpha(
           }
         }
         if (!supportedBySubject) continue;
-        refined[index] = Math.round(value * 0.82);
+        refined[index] = Math.round(value * 0.92);
       } else {
         refined[index] = value;
       }
@@ -287,7 +287,7 @@ function perceptualDist(
  * Multi-zone outer border cluster + interior pocket removal fallback
  * when offline or when ONNX weights cannot be downloaded.
  */
-async function removeBackgroundSmartLocal(
+export async function removeBackgroundSmartLocal(
   imageSrc: string,
   strength: BgRemovalStrength = 'balanced'
 ): Promise<string> {
@@ -507,9 +507,10 @@ function loadAiDeps() {
 }
 
 /**
- * Automatic client-side AI background removal (`@imgly/background-removal`)
- * using the compact quantized `isnet_quint8` model for fast downloads and
- * inference (full-resolution output preserved via `applyMaskToSourceImage`).
+ * Automatic client-side AI background removal (`@imgly/background-removal`).
+ * Uses `isnet_fp16` (native 1024px resolution, ~2× smaller/faster than FP32
+ * with full cutout accuracy — avoiding aggressive `isnet_quint8` clipping).
+ * `strong` uses full FP32 `isnet`.
  */
 export async function removeImageBackgroundClean(
   imageSrc: string,
@@ -521,7 +522,7 @@ export async function removeImageBackgroundClean(
     const [[{ removeBackground }, { env }], { blob: normalizedBlob, image }] =
       await Promise.all([
         loadAiDeps(),
-        prepareNormalizedPngBlob(imageSrc, strength === 'strong' ? 960 : 768),
+        prepareNormalizedPngBlob(imageSrc, 1024),
       ]);
 
     const threads =
@@ -530,7 +531,7 @@ export async function removeImageBackgroundClean(
         : 1;
     env.wasm.numThreads = threads;
     onProgress?.({ stage: 'segmenting', progress: 10 });
-    const modelChoice = strength === 'strong' ? 'isnet_fp16' : 'isnet_quint8';
+    const modelChoice = strength === 'strong' ? 'isnet' : 'isnet_fp16';
 
     const outBlob = await removeBackground(normalizedBlob, {
       publicPath: IMGLY_PUBLIC_PATH,
@@ -555,6 +556,8 @@ export async function removeImageBackgroundClean(
   } catch (err) {
     console.warn('AI background segmentation fallback triggered:', err);
     onProgress?.({ stage: 'fallback-cleaning', progress: 65 });
-    return await removeBackgroundSmartLocal(imageSrc, strength);
+    throw new Error(
+      'AI background model could not finish (check internet or try again). Your original photo was kept unchanged so nothing gets cut off.'
+    );
   }
 }
