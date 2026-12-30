@@ -3436,6 +3436,137 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
               </div>
             </div>
           )}
+          {isCrossover && (
+            <div className="sm:col-span-2 rounded-2xl border border-[#0754C8]/40 bg-gradient-to-br from-[#F0F6FF] to-[#FFFDF4] p-3 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#0754C8]">
+                    Host Circle Badge (2nd Image — Where to Join)
+                  </h4>
+                  <p className="text-[11px] text-slate-600">
+                    Show a small circular host portrait with name &amp; TikTok handle so people sharing know whose live to join! Drag anywhere on poster.
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#071B57] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(d.showHostCircle)}
+                    onChange={(e) =>
+                      set({
+                        showHostCircle: e.target.checked,
+                        hostLabel: d.hostLabel ?? 'TIKTOK HOST',
+                        hostCircleSize: d.hostCircleSize ?? 190,
+                        hostCirclePosition:
+                          d.hostCirclePosition ??
+                          (isCrossoverGod ? 'top-left' : 'top-right'),
+                      })
+                    }
+                    className="accent-[#0754C8]"
+                  />
+                  <span>Show Host Circle</span>
+                </label>
+              </div>
+
+              {(d.showHostCircle || d.hostPhoto) && (
+                <div className="space-y-2.5 pt-1">
+                  <PhotoUploadField
+                    label="Host Circle Photo (2nd Person)"
+                    value={d.hostPhoto}
+                    mediaCategory="speaker_photo"
+                    helperText="Upload the host's photo so viewers immediately recognize where to join."
+                    onChange={(url) =>
+                      set({
+                        hostPhoto: url,
+                        showHostCircle: Boolean(url) ? true : d.showHostCircle,
+                      })
+                    }
+                  />
+                  <div className="flex flex-wrap gap-1.5">
+                    {['HOST', 'TIKTOK HOST', 'JOIN LIVE WITH', 'ON LIVE', 'MODERATOR'].map(
+                      (preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => set({ hostLabel: preset, showHostCircle: true })}
+                          className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
+                            d.hostLabel === preset
+                              ? 'border-[#0754C8] bg-[#0754C8] text-white'
+                              : 'border-[#C5CEDB] bg-white text-[#071B57] hover:bg-[#EAF3FF]'
+                          }`}
+                        >
+                          {preset}
+                        </button>
+                      )
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label className={labelCls}>Host Badge Label</label>
+                      <input
+                        className={inputCls}
+                        placeholder="TIKTOK HOST"
+                        value={d.hostLabel ?? ''}
+                        onChange={(e) => set({ hostLabel: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Host Name</label>
+                      <input
+                        className={inputCls}
+                        placeholder="Seventh Day Fellowship"
+                        value={d.hostName ?? ''}
+                        onChange={(e) => set({ hostName: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Handle / Where to Join</label>
+                      <input
+                        className={inputCls}
+                        placeholder="@seventhdayfellowship"
+                        value={d.hostHandle ?? ''}
+                        onChange={(e) => set({ hostHandle: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Starting Position</label>
+                      <select
+                        className={inputCls}
+                        value={d.hostCirclePosition ?? (isCrossoverGod ? 'top-left' : 'top-right')}
+                        onChange={(e) =>
+                          set({
+                            hostCirclePosition: e.target.value as
+                              | 'top-right'
+                              | 'top-left'
+                              | 'bottom-right'
+                              | 'bottom-left',
+                          })
+                        }
+                      >
+                        <option value="top-right">Top Right</option>
+                        <option value="top-left">Top Left</option>
+                        <option value="bottom-right">Bottom Right</option>
+                        <option value="bottom-left">Bottom Left</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-bold text-[#071B57]">
+                      Host Circle Size ({d.hostCircleSize ?? 190}px)
+                    </label>
+                    <input
+                      type="range"
+                      min={120}
+                      max={300}
+                      step={5}
+                      value={d.hostCircleSize ?? 190}
+                      onChange={(e) => set({ hostCircleSize: Number(e.target.value) })}
+                      className="w-full accent-[#0754C8]"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
           <div className="sm:col-span-2">
             <div className="rounded-2xl border border-[#C5CEDB] bg-[#F8FAFF] p-3 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">

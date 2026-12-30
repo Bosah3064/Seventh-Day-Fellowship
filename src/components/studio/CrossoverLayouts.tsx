@@ -458,6 +458,121 @@ const CrossoverPhotoNameplate: React.FC<{
   );
 };
 
+const CrossoverHostCircle: React.FC<{
+  raw?: CustomPosterData;
+  accent: string;
+  defaultPos?: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
+  textScale?: number;
+}> = ({ raw, accent, defaultPos = 'top-right', textScale = 1 }) => {
+  const show = Boolean(raw?.showHostCircle || raw?.hostPhoto);
+  if (!show) return null;
+
+  const size = Math.max(120, Math.min(310, raw?.hostCircleSize ?? 190));
+  const pos = raw?.hostCirclePosition || defaultPos;
+  const label = (raw?.hostLabel ?? 'HOST').trim();
+  const name = (raw?.hostName ?? '').trim();
+  const handle = (raw?.hostHandle ?? '').trim();
+
+  const initials = (name || label || 'HOST')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
+
+  const posClass =
+    pos === 'top-left'
+      ? 'left-8 top-32'
+      : pos === 'bottom-left'
+      ? 'left-7 bottom-[330px]'
+      : pos === 'bottom-right'
+      ? 'right-7 bottom-[330px]'
+      : 'right-8 top-10';
+
+  return (
+    <div className={`pointer-events-none absolute z-40 ${posClass}`}>
+      <DraggablePosterBlock
+        blockId="crossover-host-circle"
+        label="Drag Host Circle badge anywhere on poster"
+        className="pointer-events-auto flex flex-col items-center"
+      >
+        {label && (
+          <span
+            className="relative z-20 -mb-3.5 rounded-full border-2 border-white/90 px-4 py-1 font-black uppercase tracking-[0.16em] shadow-[0_6px_16px_rgba(0,0,0,0.72)]"
+            style={{
+              background: `linear-gradient(90deg, ${accent} 0%, #FEF08A 50%, ${accent} 100%)`,
+              color: '#06133D',
+              fontSize: Math.round(16 * Math.min(1.15, Math.max(0.82, textScale))),
+            }}
+          >
+            {label}
+          </span>
+        )}
+        <div
+          className="relative flex items-center justify-center overflow-hidden rounded-full border-[5px] shadow-[0_0_0_5px_rgba(255,255,255,0.92),0_18px_40px_rgba(0,0,0,0.78)]"
+          style={{
+            width: size,
+            height: size,
+            borderColor: accent,
+            background:
+              'radial-gradient(circle at 50% 30%, #1E293B 0%, #090D16 70%, #020617 100%)',
+          }}
+        >
+          {raw?.hostPhoto ? (
+            <img
+              src={raw.hostPhoto}
+              alt={name || 'Host'}
+              className="sdf-poster-photo h-full w-full object-cover object-top"
+            />
+          ) : (
+            <div className="flex flex-col items-center justify-center px-3 text-center text-white/90">
+              <span
+                className="font-black tracking-wider"
+                style={{ fontSize: Math.round(size * 0.24), color: accent }}
+              >
+                {initials}
+              </span>
+              <span
+                className="mt-0.5 font-bold uppercase tracking-widest opacity-80"
+                style={{ fontSize: Math.max(10, Math.round(size * 0.068)) }}
+              >
+                Host Photo
+              </span>
+            </div>
+          )}
+        </div>
+        {(name || handle) && (
+          <div
+            className="relative z-20 -mt-3 max-w-[270px] rounded-2xl border-2 bg-black/88 px-4 py-1.5 text-center shadow-[0_12px_28px_rgba(0,0,0,0.78)] backdrop-blur-md"
+            style={{ borderColor: accent }}
+          >
+            {name && (
+              <p
+                style={{ fontSize: Math.round(21 * Math.min(1.12, Math.max(0.84, textScale))) }}
+                className="truncate font-extrabold leading-tight text-white"
+              >
+                {name}
+              </p>
+            )}
+            {handle && (
+              <p
+                style={{
+                  color: accent,
+                  fontSize: Math.round(14 * Math.min(1.12, Math.max(0.82, textScale))),
+                }}
+                className="mt-0.5 truncate font-bold leading-tight"
+              >
+                {handle}
+              </p>
+            )}
+          </div>
+        )}
+      </DraggablePosterBlock>
+    </div>
+  );
+};
+
 const CrossoverGalleryStrip: React.FC<{
   raw?: CustomPosterData;
   accent: string;
@@ -638,6 +753,14 @@ export const CrossoverNightServiceLayout: React.FC<CrossoverLayoutProps> = ({
           onLogoOffsetChange={onLogoOffsetChange}
         />
       </div>
+
+      {/* Optional 2nd Image: Small Circular Host Badge so viewers know where to join */}
+      <CrossoverHostCircle
+        raw={raw}
+        accent={accent}
+        defaultPos="top-right"
+        textScale={textScale}
+      />
 
       {/* MIDDLE: Left Stacked Metallic Gold Title + Right Cutout Speaker Portrait */}
       <div
@@ -1034,6 +1157,14 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
           <CrossoverClockDial accent={accent} opacity={0.86} className="h-full w-full" />
         </div>
       )}
+
+      {/* Optional 2nd Image: Small Circular Host Badge so viewers know where to join */}
+      <CrossoverHostCircle
+        raw={raw}
+        accent={accent}
+        defaultPos="top-left"
+        textScale={textScale}
+      />
 
       {/* UPPER HERO REGION: Left Speaker Cutout + Right Brand/Speaker/Headline */}
       <div

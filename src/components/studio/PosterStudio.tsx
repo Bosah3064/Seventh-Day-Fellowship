@@ -459,6 +459,25 @@ export const PosterStudio: React.FC = () => {
             attendingBadgeText: cur.attendingBadgeText
               ? String(cur.attendingBadgeText)
               : 'I WILL BE ATTENDING',
+            showHostCircle:
+              typeof cur.showHostCircle === 'boolean'
+                ? cur.showHostCircle
+                : tpl.tags.includes('Host Circle'),
+            hostPhoto: cur.hostPhoto ? String(cur.hostPhoto) : '',
+            hostName: cur.hostName ? String(cur.hostName) : 'Seventh Day Fellowship',
+            hostLabel: cur.hostLabel ? String(cur.hostLabel) : 'TIKTOK HOST',
+            hostHandle: cur.hostHandle ? String(cur.hostHandle) : '@seventhdayfellowship',
+            hostCircleSize:
+              typeof cur.hostCircleSize === 'number' ? cur.hostCircleSize : 190,
+            hostCirclePosition:
+              cur.hostCirclePosition === 'top-right' ||
+              cur.hostCirclePosition === 'top-left' ||
+              cur.hostCirclePosition === 'bottom-right' ||
+              cur.hostCirclePosition === 'bottom-left'
+                ? cur.hostCirclePosition
+                : tpl.layoutVariant === 'crossover-with-god'
+                ? 'top-left'
+                : 'top-right',
             galleryImages: Array.isArray(cur.galleryImages) ? cur.galleryImages : [],
           };
         }

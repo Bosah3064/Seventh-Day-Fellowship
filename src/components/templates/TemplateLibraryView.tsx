@@ -309,7 +309,11 @@ export const TemplateLibraryView: React.FC = () => {
     ? DIMENSION_PRESETS[exportTarget.tpl.recommendedDimensions]
     : null;
   const exportData = exportTarget
-    ? getInitialFormData(exportTarget.tpl.category, exportTarget.tpl.layoutVariant)
+    ? getInitialFormData(
+        exportTarget.tpl.category,
+        exportTarget.tpl.layoutVariant,
+        exportTarget.tpl.tags.includes('Host Circle')
+      )
     : null;
   const exportAuto =
     exportTarget && exportDim && exportData
@@ -323,7 +327,11 @@ export const TemplateLibraryView: React.FC = () => {
 
   const renderTemplateCard = (tpl: PosterTemplate) => {
     const dim = DIMENSION_PRESETS[tpl.recommendedDimensions];
-    const sampleData = getInitialFormData(tpl.category, tpl.layoutVariant);
+    const sampleData = getInitialFormData(
+      tpl.category,
+      tpl.layoutVariant,
+      tpl.tags.includes('Host Circle')
+    );
     const auto = runAutoLayoutEngine(tpl.category, sampleData, dim, tpl.id);
     const catMeta = POSTER_CATEGORIES.find((c) => c.id === tpl.category);
     const selectedForBatch = selectedBatchTemplateIds.includes(tpl.id);
@@ -1114,7 +1122,11 @@ export const TemplateLibraryView: React.FC = () => {
       {previewTpl && (() => {
         const previewIdx = filtered.findIndex((t) => t.id === previewTpl.id);
         const dim = DIMENSION_PRESETS[previewTpl.recommendedDimensions];
-        const sampleData = getInitialFormData(previewTpl.category, previewTpl.layoutVariant);
+        const sampleData = getInitialFormData(
+          previewTpl.category,
+          previewTpl.layoutVariant,
+          previewTpl.tags.includes('Host Circle')
+        );
         const auto = runAutoLayoutEngine(previewTpl.category, sampleData, dim, previewTpl.id);
         const prevItem = previewIdx > 0 ? filtered[previewIdx - 1] : null;
         const nextItem =

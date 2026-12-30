@@ -447,6 +447,13 @@ export const SAMPLE_CATEGORY_DATA: CategoryFormDataMap = {
     showPhotoNameplate: true,
     showAttendingBadge: false,
     attendingBadgeText: 'I WILL BE ATTENDING',
+    showHostCircle: false,
+    hostPhoto: '',
+    hostName: 'Seventh Day Fellowship',
+    hostLabel: 'TIKTOK HOST',
+    hostHandle: '@seventhdayfellowship',
+    hostCircleSize: 190,
+    hostCirclePosition: 'top-right',
     galleryImages: [],
     customFields: [],
   },
@@ -497,6 +504,13 @@ export const CROSSOVER_NIGHT_FORM_DATA: CustomPosterData = {
   showPhotoNameplate: true,
   showAttendingBadge: false,
   attendingBadgeText: 'I WILL BE ATTENDING',
+  showHostCircle: false,
+  hostPhoto: '',
+  hostName: 'Seventh Day Fellowship',
+  hostLabel: 'TIKTOK HOST',
+  hostHandle: '@seventhdayfellowship',
+  hostCircleSize: 190,
+  hostCirclePosition: 'top-right',
   galleryImages: [],
   customFields: [],
 };
@@ -942,13 +956,24 @@ export const SAMPLE_ACTIVITIES: ActivityLogItem[] = [
 
 export function getInitialFormData(
   category: PosterCategory,
-  layoutVariant?: PosterLayoutVariant
+  layoutVariant?: PosterLayoutVariant,
+  enableHostCircle = false
 ): CategoryFormDataMap[PosterCategory] {
   if (layoutVariant === 'crossover-night-service') {
-    return structuredClone(CROSSOVER_NIGHT_FORM_DATA);
+    const data = structuredClone(CROSSOVER_NIGHT_FORM_DATA);
+    if (enableHostCircle) {
+      data.showHostCircle = true;
+      data.hostCirclePosition = 'top-right';
+    }
+    return data;
   }
   if (layoutVariant === 'crossover-with-god') {
-    return structuredClone(CROSSOVER_GOD_FORM_DATA);
+    const data = structuredClone(CROSSOVER_GOD_FORM_DATA);
+    if (enableHostCircle) {
+      data.showHostCircle = true;
+      data.hostCirclePosition = 'top-left';
+    }
+    return data;
   }
   return structuredClone(SAMPLE_CATEGORY_DATA[category]);
 }

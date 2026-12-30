@@ -426,6 +426,13 @@ export interface CustomPosterData extends PosterCustomExtras {
   showPhotoNameplate?: boolean;
   showAttendingBadge?: boolean;
   attendingBadgeText?: string;
+  showHostCircle?: boolean;
+  hostPhoto?: string;
+  hostName?: string;
+  hostLabel?: string;
+  hostHandle?: string;
+  hostCircleSize?: number;
+  hostCirclePosition?: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
   galleryImages?: PosterGalleryImage[];
 }
 
