@@ -435,17 +435,28 @@ export const PosterStudio: React.FC = () => {
       if (
         (prev.category === 'crossover' || prev.category === 'custom') &&
         (tpl.layoutVariant === 'crossover-night-service' ||
-          tpl.layoutVariant === 'crossover-with-god')
+          tpl.layoutVariant === 'crossover-with-god' ||
+          tpl.layoutVariant === 'crossover-night-host' ||
+          tpl.layoutVariant === 'crossover-god-host')
       ) {
         const cur = prev.formData as unknown as Partial<Record<string, unknown>>;
+        const isNightTarget =
+          tpl.layoutVariant === 'crossover-night-service' ||
+          tpl.layoutVariant === 'crossover-night-host';
+        const isGodTarget =
+          tpl.layoutVariant === 'crossover-with-god' ||
+          tpl.layoutVariant === 'crossover-god-host';
+        const isHostTarget =
+          tpl.layoutVariant === 'crossover-night-host' ||
+          tpl.layoutVariant === 'crossover-god-host';
         const isNightDefaults =
           cur.headlineLine1 === 'CROSS' && cur.headlineLine2 === 'OVER' && cur.headlineLine3 === 'NIGHT';
         const isGodDefaults =
           cur.headlineLine1 === 'Crossing' && cur.headlineLine2 === 'over' && cur.headlineLine3 === 'God';
         if (
           (!cur.headlineLine1 && !cur.headlineLine2) ||
-          (tpl.layoutVariant === 'crossover-with-god' && isNightDefaults) ||
-          (tpl.layoutVariant === 'crossover-night-service' && isGodDefaults)
+          (isGodTarget && isNightDefaults) ||
+          (isNightTarget && isGodDefaults)
         ) {
           const fresh = getInitialFormData(prev.category, tpl.layoutVariant);
           nextFormData = {
@@ -460,9 +471,11 @@ export const PosterStudio: React.FC = () => {
               ? String(cur.attendingBadgeText)
               : 'I WILL BE ATTENDING',
             showHostCircle:
-              typeof cur.showHostCircle === 'boolean'
-                ? cur.showHostCircle
-                : tpl.tags.includes('Host Circle'),
+              isHostTarget
+                ? typeof cur.showHostCircle === 'boolean'
+                  ? cur.showHostCircle
+                  : true
+                : false,
             hostPhoto: cur.hostPhoto ? String(cur.hostPhoto) : '',
             hostName: cur.hostName ? String(cur.hostName) : 'Seventh Day Fellowship',
             hostLabel: cur.hostLabel ? String(cur.hostLabel) : 'TIKTOK HOST',
@@ -475,7 +488,7 @@ export const PosterStudio: React.FC = () => {
               cur.hostCirclePosition === 'bottom-right' ||
               cur.hostCirclePosition === 'bottom-left'
                 ? cur.hostCirclePosition
-                : tpl.layoutVariant === 'crossover-with-god'
+                : isGodTarget
                 ? 'top-left'
                 : 'top-right',
             galleryImages: Array.isArray(cur.galleryImages) ? cur.galleryImages : [],
@@ -781,23 +794,8 @@ export const PosterStudio: React.FC = () => {
     if (!photoKey) return;
     const src = rawForm[photoKey] as string;
     setRemovingSpeakerBg(true);
-    let lastStage = '';
     try {
-      const cleaned = await removeImageBackgroundClean(
-        src,
-        'balanced',
-        (p) => {
-          if (p.stage === 'fallback-cleaning' && lastStage !== 'fallback-cleaning') {
-            lastStage = 'fallback-cleaning';
-            notify({
-              type: 'info',
-              title: 'Using fast background cleanup',
-              description: 'AI model was slow or offline, so fast local edge cleanup ran instead.',
-            });
-          }
-        },
-        'ai'
-      );
+      const cleaned = await removeImageBackgroundClean(src, 'balanced');
       pushSnapshotAndUpdate((prev) => {
         const nextForm = structuredClone(prev.formData) as unknown as Record<string, unknown>;
         nextForm[photoKey] = cleaned;
@@ -806,7 +804,7 @@ export const PosterStudio: React.FC = () => {
       notify({
         type: 'success',
         title: 'Background automatically removed',
-        description: 'Clean cutout applied with edge defringing. Drag corners to resize freely.',
+        description: 'Clean cutout applied. Drag photo freely to fit inside the frame without cropping.',
       });
     } catch (err) {
       notify({
@@ -1623,6 +1621,19 @@ export const PosterStudio: React.FC = () => {
                               ...prev.formData,
                               guestsOffsetX,
                               guestsOffsetY,
+                            } as AnyPosterFormData,
+                          }
+                        : prev
+                    )
+                  }
+                  onHostCirclePatch={(patch) =>
+                    setDraft((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            formData: {
+                              ...prev.formData,
+                              ...patch,
                             } as AnyPosterFormData,
                           }
                         : prev

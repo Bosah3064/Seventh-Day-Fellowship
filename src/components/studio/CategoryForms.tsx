@@ -2960,8 +2960,12 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
     const set = (patch: Partial<CustomPosterData>) => onChange({ ...d, ...patch });
     const isThanksgiving = category === 'thanksgiving_support';
     const isYouthSocial = category === 'youth_social';
-    const isCrossoverNight = layoutVariant === 'crossover-night-service';
-    const isCrossoverGod = layoutVariant === 'crossover-with-god';
+    const isCrossoverNight =
+      layoutVariant === 'crossover-night-service' || layoutVariant === 'crossover-night-host';
+    const isCrossoverGod =
+      layoutVariant === 'crossover-with-god' || layoutVariant === 'crossover-god-host';
+    const isCrossoverHostVariant =
+      layoutVariant === 'crossover-night-host' || layoutVariant === 'crossover-god-host';
     const isCrossover = category === 'crossover' || isCrossoverNight || isCrossoverGod;
     const youthPanelists = d.panelists ?? [];
     const galleryImages = d.galleryImages ?? [];
@@ -3436,7 +3440,7 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
               </div>
             </div>
           )}
-          {isCrossover && (
+          {isCrossoverHostVariant && (
             <div className="sm:col-span-2 rounded-2xl border border-[#0754C8]/40 bg-gradient-to-br from-[#F0F6FF] to-[#FFFDF4] p-3 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -3549,19 +3553,122 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
                       </select>
                     </div>
                   </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-[#071B57]">
-                      Host Circle Size ({d.hostCircleSize ?? 190}px)
-                    </label>
-                    <input
-                      type="range"
-                      min={120}
-                      max={300}
-                      step={5}
-                      value={d.hostCircleSize ?? 190}
-                      onChange={(e) => set({ hostCircleSize: Number(e.target.value) })}
-                      className="w-full accent-[#0754C8]"
-                    />
+                  <div className="space-y-2 rounded-xl border border-[#C5CEDB] bg-white p-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-[#071B57]">
+                        Host Frame &amp; Photo Drag/Expand
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <label className="inline-flex items-center gap-1 text-[10px] font-bold text-[#071B57] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(d.hostPhotoUnclipped)}
+                            onChange={(e) => set({ hostPhotoUnclipped: e.target.checked })}
+                            className="accent-[#0754C8]"
+                          />
+                          <span>Never Cut (Unclipped)</span>
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            set({
+                              hostCircleWidth: 190,
+                              hostCircleHeight: 190,
+                              hostCircleSize: 190,
+                              hostCircleX: 0,
+                              hostCircleY: 0,
+                              hostPhotoZoom: 1,
+                              hostPhotoOffsetX: 0,
+                              hostPhotoOffsetY: 0,
+                              hostPhotoUnclipped: false,
+                            })
+                          }
+                          className="text-[10px] font-bold text-[#0754C8] hover:underline"
+                        >
+                          Reset
+                        </button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="text-[10px] font-semibold text-slate-600">
+                          Width ({d.hostCircleWidth ?? d.hostCircleSize ?? 190}px)
+                        </label>
+                        <input
+                          type="range"
+                          min={100}
+                          max={540}
+                          step={5}
+                          value={d.hostCircleWidth ?? d.hostCircleSize ?? 190}
+                          onChange={(e) => {
+                            const w = Number(e.target.value);
+                            set({ hostCircleWidth: w, hostCircleSize: w });
+                          }}
+                          className="w-full accent-[#0754C8]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-semibold text-slate-600">
+                          Height ({d.hostCircleHeight ?? d.hostCircleSize ?? 190}px)
+                        </label>
+                        <input
+                          type="range"
+                          min={100}
+                          max={540}
+                          step={5}
+                          value={d.hostCircleHeight ?? d.hostCircleSize ?? 190}
+                          onChange={(e) => set({ hostCircleHeight: Number(e.target.value) })}
+                          className="w-full accent-[#0754C8]"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <label className="text-[10px] font-semibold text-slate-600">
+                          Zoom ({(d.hostPhotoZoom ?? 1).toFixed(2)}×)
+                        </label>
+                        <input
+                          type="range"
+                          min={0.4}
+                          max={3.5}
+                          step={0.05}
+                          value={d.hostPhotoZoom ?? 1}
+                          onChange={(e) => set({ hostPhotoZoom: Number(e.target.value) })}
+                          className="w-full accent-[#0754C8]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-semibold text-slate-600">
+                          Pan L/R ({d.hostPhotoOffsetX ?? 0}%)
+                        </label>
+                        <input
+                          type="range"
+                          min={-160}
+                          max={160}
+                          step={2}
+                          value={d.hostPhotoOffsetX ?? 0}
+                          onChange={(e) => set({ hostPhotoOffsetX: Number(e.target.value) })}
+                          className="w-full accent-[#0754C8]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-semibold text-slate-600">
+                          Pan Up/Dn ({d.hostPhotoOffsetY ?? 0}%)
+                        </label>
+                        <input
+                          type="range"
+                          min={-160}
+                          max={160}
+                          step={2}
+                          value={d.hostPhotoOffsetY ?? 0}
+                          onChange={(e) => set({ hostPhotoOffsetY: Number(e.target.value) })}
+                          className="w-full accent-[#0754C8]"
+                        />
+                      </div>
+                    </div>
+                    <p className="text-[10px] text-slate-500">
+                      Tip: Hover the Host Circle on the poster to drag the photo, scroll to zoom, or drag the <strong>8 yellow edge points</strong> to expand/reshape it freely!
+                    </p>
                   </div>
                 </div>
               )}
@@ -4002,6 +4109,13 @@ export const CategoryForms: React.FC<CategoryFormsProps> = ({
             framing={framing}
             onChange={onFramingChange}
             title="Image Size, Enlarge & Section Styles"
+            showFreeResizeControls={
+              category === 'crossover' ||
+              layoutVariant === 'crossover-night-service' ||
+              layoutVariant === 'crossover-with-god' ||
+              layoutVariant === 'crossover-night-host' ||
+              layoutVariant === 'crossover-god-host'
+            }
           />
         </div>
       )}

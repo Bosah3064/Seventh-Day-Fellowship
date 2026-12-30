@@ -1,6 +1,6 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type * as React from 'react';
-import { Calendar, Clock, MapPin, Video } from 'lucide-react';
+import { Calendar, Clock, MapPin, Maximize2, Move, RotateCcw, Video } from 'lucide-react';
 import type {
   AutoLayoutResult,
   CrossoverTimezoneItem,
@@ -17,6 +17,7 @@ import {
   FramedSpeakerPhoto,
   getBackgroundCss,
   getThemePalette,
+  usePosterDrag,
   type NormalizedPosterContent,
 } from './PosterContentBlocks';
 
@@ -464,10 +465,64 @@ const CrossoverHostCircle: React.FC<{
   defaultPos?: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
   textScale?: number;
 }> = ({ raw, accent, defaultPos = 'top-right', textScale = 1 }) => {
+  const { onHostCirclePatch } = usePosterDrag();
+  const frameRef = useRef<HTMLDivElement>(null);
+  const rawRef = useRef(raw);
+  const patchRef = useRef(onHostCirclePatch);
+  rawRef.current = raw;
+  patchRef.current = onHostCirclePatch;
+
+  const panStartRef = useRef<{
+    clientX: number;
+    clientY: number;
+    origX: number;
+    origY: number;
+  } | null>(null);
+  const resizeStartRef = useRef<{
+    handle: 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'move';
+    clientX: number;
+    clientY: number;
+    scaleX: number;
+    scaleY: number;
+    origW: number;
+    origH: number;
+    origX: number;
+    origY: number;
+  } | null>(null);
+  const [panning, setPanning] = useState(false);
+  const [resizingHandle, setResizingHandle] = useState<string | null>(null);
+
   const show = Boolean(raw?.showHostCircle || raw?.hostPhoto);
+  const baseSize = Math.max(100, Math.min(480, raw?.hostCircleSize ?? 190));
+  const width = Math.max(100, Math.min(540, raw?.hostCircleWidth ?? baseSize));
+  const height = Math.max(100, Math.min(540, raw?.hostCircleHeight ?? baseSize));
+  const hostX = raw?.hostCircleX ?? 0;
+  const hostY = raw?.hostCircleY ?? 0;
+  const photoZoom = raw?.hostPhotoZoom ?? 1;
+  const photoOX = raw?.hostPhotoOffsetX ?? 0;
+  const photoOY = raw?.hostPhotoOffsetY ?? 0;
+  const unclipped = Boolean(raw?.hostPhotoUnclipped);
+
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el || !show) return;
+    const onWheel = (e: WheelEvent) => {
+      const patch = patchRef.current;
+      if (!patch || !rawRef.current?.hostPhoto) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const curZoom = rawRef.current?.hostPhotoZoom ?? 1;
+      const nextZoom = Number(
+        Math.max(0.4, Math.min(3.5, curZoom + (e.deltaY < 0 ? 0.08 : -0.08))).toFixed(2)
+      );
+      patch({ hostPhotoZoom: nextZoom });
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [show]);
+
   if (!show) return null;
 
-  const size = Math.max(120, Math.min(310, raw?.hostCircleSize ?? 190));
   const pos = raw?.hostCirclePosition || defaultPos;
   const label = (raw?.hostLabel ?? 'HOST').trim();
   const name = (raw?.hostName ?? '').trim();
@@ -490,12 +545,141 @@ const CrossoverHostCircle: React.FC<{
       ? 'right-7 bottom-[330px]'
       : 'right-8 top-10';
 
+  const interactive = Boolean(onHostCirclePatch);
+
+  const handlePanDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!onHostCirclePatch || !raw?.hostPhoto) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setPanning(true);
+    panStartRef.current = {
+      clientX: e.clientX,
+      clientY: e.clientY,
+      origX: photoOX,
+      origY: photoOY,
+    };
+  };
+
+  const handlePanMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!panning || !panStartRef.current || !onHostCirclePatch) return;
+    const dx = e.clientX - panStartRef.current.clientX;
+    const dy = e.clientY - panStartRef.current.clientY;
+    const stepX = (dx / Math.max(60, width * 0.45)) * 100;
+    const stepY = (dy / Math.max(60, height * 0.45)) * 100;
+    const clamp = (v: number) => Math.max(-160, Math.min(160, Math.round(v)));
+    onHostCirclePatch({
+      hostPhotoOffsetX: clamp(panStartRef.current.origX + stepX),
+      hostPhotoOffsetY: clamp(panStartRef.current.origY + stepY),
+    });
+  };
+
+  const handlePanUp = () => {
+    setPanning(false);
+    panStartRef.current = null;
+  };
+
+  const startResize = (
+    handle: 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'move',
+    e: React.PointerEvent<HTMLElement>
+  ) => {
+    if (!onHostCirclePatch || !frameRef.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const rect = frameRef.current.getBoundingClientRect();
+    const scaleX = rect.width / Math.max(1, frameRef.current.offsetWidth);
+    const scaleY = rect.height / Math.max(1, frameRef.current.offsetHeight);
+    setResizingHandle(handle);
+    resizeStartRef.current = {
+      handle,
+      clientX: e.clientX,
+      clientY: e.clientY,
+      scaleX: scaleX || 1,
+      scaleY: scaleY || 1,
+      origW: width,
+      origH: height,
+      origX: hostX,
+      origY: hostY,
+    };
+  };
+
+  const moveResize = (e: React.PointerEvent<HTMLElement>) => {
+    const st = resizeStartRef.current;
+    if (!st || !onHostCirclePatch) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const dx = (e.clientX - st.clientX) / st.scaleX;
+    const dy = (e.clientY - st.clientY) / st.scaleY;
+    const clampSize = (v: number) => Math.max(100, Math.min(540, Math.round(v)));
+    const clampPos = (v: number) => Math.max(-700, Math.min(700, Math.round(v)));
+
+    if (st.handle === 'move') {
+      onHostCirclePatch({
+        hostCircleX: clampPos(st.origX + dx),
+        hostCircleY: clampPos(st.origY + dy),
+      });
+      return;
+    }
+
+    let nextW = st.origW;
+    let nextH = st.origH;
+    let nextX = st.origX;
+    let nextY = st.origY;
+
+    if (st.handle.includes('e')) nextW = clampSize(st.origW + dx);
+    if (st.handle.includes('w')) {
+      nextW = clampSize(st.origW - dx);
+      nextX = clampPos(st.origX - (nextW - st.origW) * 0.5);
+    }
+    if (st.handle.includes('s')) nextH = clampSize(st.origH + dy);
+    if (st.handle.includes('n')) {
+      nextH = clampSize(st.origH - dy);
+      nextY = clampPos(st.origY - (nextH - st.origH) * 0.5);
+    }
+
+    onHostCirclePatch({
+      hostCircleWidth: nextW,
+      hostCircleHeight: nextH,
+      hostCircleSize: Math.round((nextW + nextH) * 0.5),
+      hostCircleX: nextX,
+      hostCircleY: nextY,
+    });
+  };
+
+  const endResize = () => {
+    setResizingHandle(null);
+    resizeStartRef.current = null;
+  };
+
+  const handleDefs: Array<{
+    id: 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
+    posCls: string;
+    cursor: string;
+    shapeCls: string;
+  }> = [
+    { id: 'nw', posCls: '-top-2 -left-2', cursor: 'nwse-resize', shapeCls: 'w-4 h-4 rounded-full' },
+    { id: 'n', posCls: '-top-1.5 left-1/2 -translate-x-1/2', cursor: 'ns-resize', shapeCls: 'w-7 h-3 rounded-full' },
+    { id: 'ne', posCls: '-top-2 -right-2', cursor: 'nesw-resize', shapeCls: 'w-4 h-4 rounded-full' },
+    { id: 'e', posCls: 'top-1/2 -right-1.5 -translate-y-1/2', cursor: 'ew-resize', shapeCls: 'w-3 h-7 rounded-full' },
+    { id: 'se', posCls: '-bottom-2 -right-2', cursor: 'nwse-resize', shapeCls: 'w-4 h-4 rounded-full' },
+    { id: 's', posCls: '-bottom-1.5 left-1/2 -translate-x-1/2', cursor: 'ns-resize', shapeCls: 'w-7 h-3 rounded-full' },
+    { id: 'sw', posCls: '-bottom-2 -left-2', cursor: 'nesw-resize', shapeCls: 'w-4 h-4 rounded-full' },
+    { id: 'w', posCls: 'top-1/2 -left-1.5 -translate-y-1/2', cursor: 'ew-resize', shapeCls: 'w-3 h-7 rounded-full' },
+  ];
+
   return (
-    <div className={`pointer-events-none absolute z-40 ${posClass}`}>
+    <div
+      className={`pointer-events-none absolute z-40 ${posClass}`}
+      style={{
+        transform: hostX || hostY ? `translate(${hostX}px, ${hostY}px)` : undefined,
+      }}
+    >
       <DraggablePosterBlock
         blockId="crossover-host-circle"
+        dragHandleOnly
         label="Drag Host Circle badge anywhere on poster"
-        className="pointer-events-auto flex flex-col items-center"
+        className="group pointer-events-auto flex flex-col items-center"
       >
         {label && (
           <span
@@ -510,41 +694,185 @@ const CrossoverHostCircle: React.FC<{
           </span>
         )}
         <div
-          className="relative flex items-center justify-center overflow-hidden rounded-full border-[5px] shadow-[0_0_0_5px_rgba(255,255,255,0.92),0_18px_40px_rgba(0,0,0,0.78)]"
+          ref={frameRef}
+          onPointerDown={handlePanDown}
+          onPointerMove={handlePanMove}
+          onPointerUp={handlePanUp}
+          onPointerCancel={handlePanUp}
+          title={
+            interactive
+              ? 'Drag inside to move photo • Scroll to zoom • Drag yellow edge points to expand/reshape frame'
+              : undefined
+          }
+          className={`relative flex items-center justify-center rounded-full border-[5px] shadow-[0_0_0_5px_rgba(255,255,255,0.92),0_18px_40px_rgba(0,0,0,0.78)] ${
+            unclipped ? 'overflow-visible' : 'overflow-hidden'
+          } ${interactive && raw?.hostPhoto ? (panning ? 'cursor-grabbing' : 'cursor-grab') : ''}`}
           style={{
-            width: size,
-            height: size,
+            width,
+            height,
             borderColor: accent,
             background:
               'radial-gradient(circle at 50% 30%, #1E293B 0%, #090D16 70%, #020617 100%)',
+            touchAction: interactive ? 'none' : undefined,
           }}
         >
           {raw?.hostPhoto ? (
             <img
               src={raw.hostPhoto}
               alt={name || 'Host'}
-              className="sdf-poster-photo h-full w-full object-cover object-top"
+              draggable={false}
+              className="sdf-poster-photo pointer-events-none select-none object-cover object-top"
+              style={{
+                position: 'absolute',
+                left: '50%',
+                top: '50%',
+                width: '100%',
+                height: '100%',
+                transform: `translate(calc(-50% + ${photoOX}%), calc(-50% + ${photoOY}%)) scale(${photoZoom})`,
+                transformOrigin: 'center center',
+              }}
             />
           ) : (
-            <div className="flex flex-col items-center justify-center px-3 text-center text-white/90">
+            <div className="pointer-events-none flex flex-col items-center justify-center px-3 text-center text-white/90">
               <span
                 className="font-black tracking-wider"
-                style={{ fontSize: Math.round(size * 0.24), color: accent }}
+                style={{ fontSize: Math.round(Math.min(width, height) * 0.24), color: accent }}
               >
                 {initials}
               </span>
               <span
                 className="mt-0.5 font-bold uppercase tracking-widest opacity-80"
-                style={{ fontSize: Math.max(10, Math.round(size * 0.068)) }}
+                style={{ fontSize: Math.max(10, Math.round(Math.min(width, height) * 0.068)) }}
               >
                 Host Photo
               </span>
             </div>
           )}
+
+          {/* 8-Point Edge Resize Handles (Editor Only — Hidden on Export) */}
+          {interactive && (
+            <div
+              data-editor-only="true"
+              className={`pointer-events-none absolute inset-0 z-30 rounded-full border-2 border-dashed border-[#FACC15] transition-opacity ${
+                resizingHandle ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+              }`}
+            >
+              {handleDefs.map((h) => (
+                <div
+                  key={h.id}
+                  onPointerDown={(e) => startResize(h.id, e)}
+                  onPointerMove={moveResize}
+                  onPointerUp={endResize}
+                  onPointerCancel={endResize}
+                  title={`Drag to expand/resize Host Circle (${h.id.toUpperCase()})`}
+                  style={{ cursor: h.cursor, touchAction: 'none' }}
+                  className={`pointer-events-auto absolute ${h.posCls} ${h.shapeCls} bg-[#FACC15] border-2 border-[#06133D] shadow-[0_2px_8px_rgba(0,0,0,0.7)] hover:scale-125 transition-transform`}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Hover Quick Controls (Editor Only — Hidden on Export) */}
+          {interactive && (
+            <div
+              data-editor-only="true"
+              className={`absolute inset-x-0 bottom-2 z-40 flex flex-wrap items-center justify-center gap-1 px-1 transition-opacity ${
+                resizingHandle ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+              }`}
+            >
+              <button
+                type="button"
+                onPointerDown={(e) => startResize('move', e)}
+                onPointerMove={moveResize}
+                onPointerUp={endResize}
+                onPointerCancel={endResize}
+                className="inline-flex items-center gap-0.5 rounded-full bg-[#0754C8] px-2 py-0.5 text-[10px] font-bold text-white shadow cursor-move"
+                style={{ touchAction: 'none' }}
+                title="Drag to move Host Circle"
+              >
+                <Move className="h-2.5 w-2.5" />
+                <span>Move</span>
+              </button>
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onHostCirclePatch?.({
+                    hostCircleWidth: Math.max(100, width - 20),
+                    hostCircleHeight: Math.max(100, height - 20),
+                    hostCircleSize: Math.max(100, Math.round((width + height) * 0.5) - 20),
+                  });
+                }}
+                className="rounded-full bg-[#06133D]/90 px-1.5 py-0.5 text-[10px] font-bold text-white shadow hover:bg-[#0754C8]"
+                title="Smaller"
+              >
+                −
+              </button>
+              {raw?.hostPhoto && (
+                <button
+                  type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onHostCirclePatch?.({
+                      hostPhotoZoom: 1,
+                      hostPhotoOffsetX: 0,
+                      hostPhotoOffsetY: 0,
+                      hostPhotoUnclipped: !unclipped,
+                    });
+                  }}
+                  className="inline-flex items-center gap-0.5 rounded-full bg-[#06133D]/90 px-1.5 py-0.5 text-[10px] font-bold text-[#F4C542] shadow hover:bg-[#0754C8]"
+                  title="Toggle fit / unclipped photo"
+                >
+                  <Maximize2 className="h-2.5 w-2.5" />
+                  <span>{unclipped ? 'Clip' : 'Fit'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onHostCirclePatch?.({
+                    hostCircleWidth: 190,
+                    hostCircleHeight: 190,
+                    hostCircleSize: 190,
+                    hostCircleX: 0,
+                    hostCircleY: 0,
+                    hostPhotoZoom: 1,
+                    hostPhotoOffsetX: 0,
+                    hostPhotoOffsetY: 0,
+                    hostPhotoUnclipped: false,
+                  });
+                }}
+                className="rounded-full bg-[#06133D]/90 px-1.5 py-0.5 text-[10px] font-bold text-white shadow hover:bg-[#0754C8]"
+                title="Reset Host Circle"
+              >
+                <RotateCcw className="h-2.5 w-2.5" />
+              </button>
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onHostCirclePatch?.({
+                    hostCircleWidth: Math.min(540, width + 20),
+                    hostCircleHeight: Math.min(540, height + 20),
+                    hostCircleSize: Math.min(540, Math.round((width + height) * 0.5) + 20),
+                  });
+                }}
+                className="rounded-full bg-[#06133D]/90 px-1.5 py-0.5 text-[10px] font-bold text-white shadow hover:bg-[#0754C8]"
+                title="Bigger"
+              >
+                +
+              </button>
+            </div>
+          )}
         </div>
         {(name || handle) && (
           <div
-            className="relative z-20 -mt-3 max-w-[270px] rounded-2xl border-2 bg-black/88 px-4 py-1.5 text-center shadow-[0_12px_28px_rgba(0,0,0,0.78)] backdrop-blur-md"
+            className="relative z-20 -mt-3 max-w-[290px] rounded-2xl border-2 bg-black/88 px-4 py-1.5 text-center shadow-[0_12px_28px_rgba(0,0,0,0.78)] backdrop-blur-md"
             style={{ borderColor: accent }}
           >
             {name && (
@@ -626,7 +954,9 @@ const CrossoverGalleryStrip: React.FC<{
 /**
  * Sample 1: CROSS OVER NIGHT Service (9:16 portrait fiery/themed edition)
  */
-export const CrossoverNightServiceLayout: React.FC<CrossoverLayoutProps> = ({
+export const CrossoverNightServiceLayout: React.FC<
+  CrossoverLayoutProps & { showHostSlot?: boolean }
+> = ({
   c,
   raw,
   dimensions,
@@ -639,6 +969,7 @@ export const CrossoverNightServiceLayout: React.FC<CrossoverLayoutProps> = ({
   onLogoOffsetChange,
   onAutoRemoveBg,
   removingBg,
+  showHostSlot = false,
 }) => {
   const pal = getThemePalette(editorConfig);
   const accent = editorConfig.accentColor || '#FACC15';
@@ -754,13 +1085,15 @@ export const CrossoverNightServiceLayout: React.FC<CrossoverLayoutProps> = ({
         />
       </div>
 
-      {/* Optional 2nd Image: Small Circular Host Badge so viewers know where to join */}
-      <CrossoverHostCircle
-        raw={raw}
-        accent={accent}
-        defaultPos="top-right"
-        textScale={textScale}
-      />
+      {/* Optional 2nd Image: Only rendered in the independent Crossover Night + Host Circle layout */}
+      {showHostSlot && (
+        <CrossoverHostCircle
+          raw={raw}
+          accent={accent}
+          defaultPos="top-right"
+          textScale={textScale}
+        />
+      )}
 
       {/* MIDDLE: Left Stacked Metallic Gold Title + Right Cutout Speaker Portrait */}
       <div
@@ -783,6 +1116,7 @@ export const CrossoverNightServiceLayout: React.FC<CrossoverLayoutProps> = ({
               onImageDrop={onImageDrop}
               onAutoRemoveBg={onAutoRemoveBg}
               removingBg={removingBg}
+              allowFreeResize
             />
           </div>
         )}
@@ -1075,7 +1409,9 @@ export const CrossoverNightServiceLayout: React.FC<CrossoverLayoutProps> = ({
 /**
  * Sample 2: Crossing over with God (4:5 portrait emerald/themed edition with curved ribbon & timezones)
  */
-export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
+export const CrossoverWithGodLayout: React.FC<
+  CrossoverLayoutProps & { showHostSlot?: boolean }
+> = ({
   c,
   raw,
   dimensions,
@@ -1088,6 +1424,7 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
   onLogoOffsetChange,
   onAutoRemoveBg,
   removingBg,
+  showHostSlot = false,
 }) => {
   const pal = getThemePalette(editorConfig);
   const accent = editorConfig.accentColor || '#FACC15';
@@ -1158,13 +1495,15 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
         </div>
       )}
 
-      {/* Optional 2nd Image: Small Circular Host Badge so viewers know where to join */}
-      <CrossoverHostCircle
-        raw={raw}
-        accent={accent}
-        defaultPos="top-left"
-        textScale={textScale}
-      />
+      {/* Optional 2nd Image: Only rendered in the independent Crossing Over With God + Host Circle layout */}
+      {showHostSlot && (
+        <CrossoverHostCircle
+          raw={raw}
+          accent={accent}
+          defaultPos="top-left"
+          textScale={textScale}
+        />
+      )}
 
       {/* UPPER HERO REGION: Left Speaker Cutout + Right Brand/Speaker/Headline */}
       <div
@@ -1191,6 +1530,7 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
               onImageDrop={onImageDrop}
               onAutoRemoveBg={onAutoRemoveBg}
               removingBg={removingBg}
+              allowFreeResize
             />
           </div>
         )}
@@ -1581,3 +1921,17 @@ export const CrossoverWithGodLayout: React.FC<CrossoverLayoutProps> = ({
     </div>
   );
 };
+
+/**
+ * Independent Dual-Image Variant: CROSS OVER NIGHT Service + Host Circle Badge
+ */
+export const CrossoverNightHostLayout: React.FC<CrossoverLayoutProps> = (props) => (
+  <CrossoverNightServiceLayout {...props} showHostSlot />
+);
+
+/**
+ * Independent Dual-Image Variant: Crossing over with God + Host Circle Badge
+ */
+export const CrossoverGodHostLayout: React.FC<CrossoverLayoutProps> = (props) => (
+  <CrossoverWithGodLayout {...props} showHostSlot />
+);

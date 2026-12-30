@@ -43,7 +43,12 @@ import {
   type PosterThemePalette,
 } from './PosterContentBlocks';
 import { extractCalendarBadge } from './DateCalendarField';
-import { CrossoverNightServiceLayout, CrossoverWithGodLayout } from './CrossoverLayouts';
+import {
+  CrossoverGodHostLayout,
+  CrossoverNightHostLayout,
+  CrossoverNightServiceLayout,
+  CrossoverWithGodLayout,
+} from './CrossoverLayouts';
 import { LuxuryShowcaseLayout } from './LuxuryLayouts';
 import { PanelistPhotoImage } from './PanelistPhotoImage';
 
@@ -8180,6 +8185,20 @@ export function renderSpecialtyLayout(props: SpecialtyLayoutProps & { layoutVari
     case 'crossover-with-god':
       return (
         <CrossoverWithGodLayout
+          {...props}
+          raw={props.rawFormData as CustomPosterData | undefined}
+        />
+      );
+    case 'crossover-night-host':
+      return (
+        <CrossoverNightHostLayout
+          {...props}
+          raw={props.rawFormData as CustomPosterData | undefined}
+        />
+      );
+    case 'crossover-god-host':
+      return (
+        <CrossoverGodHostLayout
           {...props}
           raw={props.rawFormData as CustomPosterData | undefined}
         />

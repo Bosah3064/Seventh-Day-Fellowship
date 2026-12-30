@@ -959,17 +959,17 @@ export function getInitialFormData(
   layoutVariant?: PosterLayoutVariant,
   enableHostCircle = false
 ): CategoryFormDataMap[PosterCategory] {
-  if (layoutVariant === 'crossover-night-service') {
+  if (layoutVariant === 'crossover-night-service' || layoutVariant === 'crossover-night-host') {
     const data = structuredClone(CROSSOVER_NIGHT_FORM_DATA);
-    if (enableHostCircle) {
+    if (enableHostCircle || layoutVariant === 'crossover-night-host') {
       data.showHostCircle = true;
       data.hostCirclePosition = 'top-right';
     }
     return data;
   }
-  if (layoutVariant === 'crossover-with-god') {
+  if (layoutVariant === 'crossover-with-god' || layoutVariant === 'crossover-god-host') {
     const data = structuredClone(CROSSOVER_GOD_FORM_DATA);
-    if (enableHostCircle) {
+    if (enableHostCircle || layoutVariant === 'crossover-god-host') {
       data.showHostCircle = true;
       data.hostCirclePosition = 'top-left';
     }

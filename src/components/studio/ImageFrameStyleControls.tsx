@@ -2,8 +2,7 @@ import type * as React from 'react';
 import { Maximize2, RotateCcw } from 'lucide-react';
 import type { ImageFrameBorderStyle, ImageFrameShape, ImageFraming } from '../../types';
 
-const SHAPE_OPTIONS: Array<{ id: ImageFrameShape; label: string }> = [
-  { id: 'free', label: 'Free / Any Shape' },
+const BASE_SHAPE_OPTIONS: Array<{ id: ImageFrameShape; label: string }> = [
   { id: 'circle', label: 'Circle' },
   { id: 'portrait', label: 'Arch Portrait' },
   { id: 'rounded', label: 'Rounded Card' },
@@ -11,6 +10,11 @@ const SHAPE_OPTIONS: Array<{ id: ImageFrameShape; label: string }> = [
   { id: 'hexagon', label: 'Hex Shield' },
   { id: 'banner-cutout', label: 'Wide Banner' },
 ];
+
+const FREE_SHAPE_OPTION: { id: ImageFrameShape; label: string } = {
+  id: 'free',
+  label: 'Free / Any Shape',
+};
 
 const BORDER_OPTIONS: Array<{ id: ImageFrameBorderStyle; label: string }> = [
   { id: 'solid', label: 'Clean Ring' },
@@ -25,13 +29,18 @@ export const ImageFrameStyleControls: React.FC<{
   framing: ImageFraming;
   onChange: (next: ImageFraming) => void;
   title?: string;
+  showFreeResizeControls?: boolean;
 }> = ({
   framing,
   onChange,
   title = 'Speaker Image Enlargement, Drag-to-Fit & Section Styles',
+  showFreeResizeControls = false,
 }) => {
   const frameScale = framing.frameScale ?? 1;
   const borderStyle = framing.borderStyle ?? 'double';
+  const shapeOptions = showFreeResizeControls
+    ? [FREE_SHAPE_OPTION, ...BASE_SHAPE_OPTIONS]
+    : BASE_SHAPE_OPTIONS;
 
   return (
     <div className="p-3.5 rounded-2xl border border-[#C5CEDB] bg-[#F8FAFF] space-y-3">
@@ -142,7 +151,7 @@ export const ImageFrameStyleControls: React.FC<{
           Image Section Shape
         </label>
         <div className="grid grid-cols-3 gap-1.5">
-          {SHAPE_OPTIONS.map((shape) => (
+          {shapeOptions.map((shape) => (
             <button
               key={shape.id}
               type="button"
@@ -182,90 +191,94 @@ export const ImageFrameStyleControls: React.FC<{
         </div>
       </div>
 
-      {/* Free Expand, Unclip & Stretch Options */}
-      <div className="grid grid-cols-2 gap-2 pt-0.5">
-        <label className="flex items-center gap-2 rounded-xl border border-[#C5CEDB] bg-white px-2.5 py-2 text-[11px] font-bold text-[#071B57] cursor-pointer">
-          <input
-            type="checkbox"
-            checked={Boolean(framing.unclipped || (framing.shape === 'free' && borderStyle === 'seamless-cutout'))}
-            onChange={(e) => onChange({ ...framing, unclipped: e.target.checked })}
-            className="accent-[#0754C8]"
-          />
-          <span>Never Cut Photo (Unclipped)</span>
-        </label>
-        <label className="flex items-center gap-2 rounded-xl border border-[#C5CEDB] bg-white px-2.5 py-2 text-[11px] font-bold text-[#071B57] cursor-pointer">
-          <input
-            type="checkbox"
-            checked={Boolean(framing.stretchImage)}
-            onChange={(e) => onChange({ ...framing, stretchImage: e.target.checked })}
-            className="accent-[#0754C8]"
-          />
-          <span>Stretch to Frame Shape</span>
-        </label>
-      </div>
+      {showFreeResizeControls && (
+        <>
+          {/* Free Expand, Unclip & Stretch Options */}
+          <div className="grid grid-cols-2 gap-2 pt-0.5">
+            <label className="flex items-center gap-2 rounded-xl border border-[#C5CEDB] bg-white px-2.5 py-2 text-[11px] font-bold text-[#071B57] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(framing.unclipped || (framing.shape === 'free' && borderStyle === 'seamless-cutout'))}
+                onChange={(e) => onChange({ ...framing, unclipped: e.target.checked })}
+                className="accent-[#0754C8]"
+              />
+              <span>Never Cut Photo (Unclipped)</span>
+            </label>
+            <label className="flex items-center gap-2 rounded-xl border border-[#C5CEDB] bg-white px-2.5 py-2 text-[11px] font-bold text-[#071B57] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(framing.stretchImage)}
+                onChange={(e) => onChange({ ...framing, stretchImage: e.target.checked })}
+                className="accent-[#0754C8]"
+              />
+              <span>Stretch to Frame Shape</span>
+            </label>
+          </div>
 
-      {/* Independent Width, Height & Frame Position */}
-      <div className="grid grid-cols-2 gap-2 pt-0.5">
-        <div>
-          <label className="text-[10px] font-semibold text-slate-600">
-            Frame Width ({Math.round((framing.widthScale ?? 1) * 100)}%)
-          </label>
-          <input
-            type="range"
-            min={0.4}
-            max={2.6}
-            step={0.05}
-            value={framing.widthScale ?? 1}
-            onChange={(e) => onChange({ ...framing, widthScale: Number(e.target.value), unclipped: true })}
-            className="w-full accent-[#0754C8]"
-          />
-        </div>
-        <div>
-          <label className="text-[10px] font-semibold text-slate-600">
-            Frame Height ({Math.round((framing.heightScale ?? 1) * 100)}%)
-          </label>
-          <input
-            type="range"
-            min={0.4}
-            max={2.6}
-            step={0.05}
-            value={framing.heightScale ?? 1}
-            onChange={(e) => onChange({ ...framing, heightScale: Number(e.target.value), unclipped: true })}
-            className="w-full accent-[#0754C8]"
-          />
-        </div>
-        <div>
-          <label className="text-[10px] font-semibold text-slate-600">
-            Frame Pos X ({framing.frameX ?? 0}px)
-          </label>
-          <input
-            type="range"
-            min={-500}
-            max={500}
-            step={5}
-            value={framing.frameX ?? 0}
-            onChange={(e) => onChange({ ...framing, frameX: Number(e.target.value) })}
-            className="w-full accent-[#0754C8]"
-          />
-        </div>
-        <div>
-          <label className="text-[10px] font-semibold text-slate-600">
-            Frame Pos Y ({framing.frameY ?? 0}px)
-          </label>
-          <input
-            type="range"
-            min={-500}
-            max={500}
-            step={5}
-            value={framing.frameY ?? 0}
-            onChange={(e) => onChange({ ...framing, frameY: Number(e.target.value) })}
-            className="w-full accent-[#0754C8]"
-          />
-        </div>
-      </div>
-      <p className="text-[10px] text-slate-500">
-        Tip: Hover the photo on the poster to drag any of the <strong>8 yellow corner/edge points</strong> to expand, widen, heighten, or stretch the frame freely!
-      </p>
+          {/* Independent Width, Height & Frame Position */}
+          <div className="grid grid-cols-2 gap-2 pt-0.5">
+            <div>
+              <label className="text-[10px] font-semibold text-slate-600">
+                Frame Width ({Math.round((framing.widthScale ?? 1) * 100)}%)
+              </label>
+              <input
+                type="range"
+                min={0.4}
+                max={2.6}
+                step={0.05}
+                value={framing.widthScale ?? 1}
+                onChange={(e) => onChange({ ...framing, widthScale: Number(e.target.value), unclipped: true })}
+                className="w-full accent-[#0754C8]"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] font-semibold text-slate-600">
+                Frame Height ({Math.round((framing.heightScale ?? 1) * 100)}%)
+              </label>
+              <input
+                type="range"
+                min={0.4}
+                max={2.6}
+                step={0.05}
+                value={framing.heightScale ?? 1}
+                onChange={(e) => onChange({ ...framing, heightScale: Number(e.target.value), unclipped: true })}
+                className="w-full accent-[#0754C8]"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] font-semibold text-slate-600">
+                Frame Pos X ({framing.frameX ?? 0}px)
+              </label>
+              <input
+                type="range"
+                min={-500}
+                max={500}
+                step={5}
+                value={framing.frameX ?? 0}
+                onChange={(e) => onChange({ ...framing, frameX: Number(e.target.value) })}
+                className="w-full accent-[#0754C8]"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] font-semibold text-slate-600">
+                Frame Pos Y ({framing.frameY ?? 0}px)
+              </label>
+              <input
+                type="range"
+                min={-500}
+                max={500}
+                step={5}
+                value={framing.frameY ?? 0}
+                onChange={(e) => onChange({ ...framing, frameY: Number(e.target.value) })}
+                className="w-full accent-[#0754C8]"
+              />
+            </div>
+          </div>
+          <p className="text-[10px] text-slate-500">
+            Tip: Hover the photo on the poster to drag any of the <strong>8 yellow corner/edge points</strong> to expand, widen, heighten, or stretch the frame freely!
+          </p>
+        </>
+      )}
 
       {/* Photo Zoom & Position Pan */}
       <div className="grid grid-cols-3 gap-2 pt-1">

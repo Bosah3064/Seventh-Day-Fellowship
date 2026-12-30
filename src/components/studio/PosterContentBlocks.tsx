@@ -37,6 +37,7 @@ export interface PosterDragCallbacks {
   posterBlockOffsets?: Record<string, PosterBlockOffset>;
   onPosterBlockOffsetChange?: (id: string, x: number, y: number) => void;
   onGuestsOffsetChange?: (x: number, y: number) => void;
+  onHostCirclePatch?: (patch: Record<string, unknown>) => void;
 }
 
 const PosterDragContext = createContext<PosterDragCallbacks>({});
@@ -1537,6 +1538,7 @@ export const FramedSpeakerPhoto: React.FC<{
   onImageDrop?: (file: File) => void;
   onAutoRemoveBg?: () => void;
   removingBg?: boolean;
+  allowFreeResize?: boolean;
 }> = ({
   src,
   alt,
@@ -1549,6 +1551,7 @@ export const FramedSpeakerPhoto: React.FC<{
   onImageDrop,
   onAutoRemoveBg,
   removingBg = false,
+  allowFreeResize = false,
 }) => {
   const dragStartRef = useRef<{
     clientX: number;
@@ -1601,9 +1604,9 @@ export const FramedSpeakerPhoto: React.FC<{
 
   const bStyle = framing.borderStyle ?? 'double';
   const isSeamless = bStyle === 'seamless-cutout';
-  const isFreeShape = framing.shape === 'free';
-  const isUnclipped = Boolean(framing.unclipped || (isFreeShape && isSeamless));
-  const isStretched = Boolean(framing.stretchImage);
+  const isFreeShape = allowFreeResize && framing.shape === 'free';
+  const isUnclipped = allowFreeResize && Boolean(framing.unclipped || (isFreeShape && isSeamless));
+  const isStretched = allowFreeResize && Boolean(framing.stretchImage);
 
   // Base un-stretched frame dimensions before user width/height stretch factors
   const natRatio = natSize && natSize.w > 0 && natSize.h > 0 ? natSize.w / natSize.h : 0.8;
@@ -1619,10 +1622,10 @@ export const FramedSpeakerPhoto: React.FC<{
     ? Math.round(sizePx * 1.12)
     : sizePx;
 
-  const wScale = framing.widthScale ?? 1;
-  const hScale = framing.heightScale ?? 1;
-  const frameX = framing.frameX ?? 0;
-  const frameY = framing.frameY ?? 0;
+  const wScale = allowFreeResize ? framing.widthScale ?? 1 : 1;
+  const hScale = allowFreeResize ? framing.heightScale ?? 1 : 1;
+  const frameX = allowFreeResize ? framing.frameX ?? 0 : 0;
+  const frameY = allowFreeResize ? framing.frameY ?? 0 : 0;
 
   const frameW = Math.max(80, Math.round(baseShapeW * wScale));
   const frameH = Math.max(80, Math.round(baseShapeH * hScale));
@@ -1950,8 +1953,8 @@ export const FramedSpeakerPhoto: React.FC<{
         </div>
       )}
 
-      {/* Interactive 8-Point Resize & Stretch Handles (Editor Only — Hidden on Export) */}
-      {interactive && onFramingChange && (
+      {/* Interactive 8-Point Resize & Stretch Handles (Crossover Free-Resize Only — Hidden on Export) */}
+      {allowFreeResize && interactive && onFramingChange && (
         <div
           data-editor-only="true"
           className={`pointer-events-none absolute inset-0 z-30 border-2 border-dashed border-[#FACC15]/90 transition-opacity ${
@@ -1982,19 +1985,21 @@ export const FramedSpeakerPhoto: React.FC<{
         >
           {onFramingChange && (
             <>
-              <button
-                type="button"
-                onPointerDown={(e) => startFrameResize('move', e)}
-                onPointerMove={moveFrameResize}
-                onPointerUp={endFrameResize}
-                onPointerCancel={endFrameResize}
-                className="px-2.5 py-1 rounded-full bg-[#0754C8] text-white text-xs font-bold shadow cursor-move inline-flex items-center gap-1"
-                title="Drag to move the whole photo frame anywhere"
-                style={{ touchAction: 'none' }}
-              >
-                <Move className="w-3 h-3" />
-                <span>Move</span>
-              </button>
+              {allowFreeResize && (
+                <button
+                  type="button"
+                  onPointerDown={(e) => startFrameResize('move', e)}
+                  onPointerMove={moveFrameResize}
+                  onPointerUp={endFrameResize}
+                  onPointerCancel={endFrameResize}
+                  className="px-2.5 py-1 rounded-full bg-[#0754C8] text-white text-xs font-bold shadow cursor-move inline-flex items-center gap-1"
+                  title="Drag to move the whole photo frame anywhere"
+                  style={{ touchAction: 'none' }}
+                >
+                  <Move className="w-3 h-3" />
+                  <span>Move</span>
+                </button>
+              )}
               <button
                 type="button"
                 onPointerDown={(e) => e.stopPropagation()}

@@ -432,6 +432,14 @@ export interface CustomPosterData extends PosterCustomExtras {
   hostLabel?: string;
   hostHandle?: string;
   hostCircleSize?: number;
+  hostCircleWidth?: number;
+  hostCircleHeight?: number;
+  hostCircleX?: number;
+  hostCircleY?: number;
+  hostPhotoZoom?: number;
+  hostPhotoOffsetX?: number;
+  hostPhotoOffsetY?: number;
+  hostPhotoUnclipped?: boolean;
   hostCirclePosition?: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
   galleryImages?: PosterGalleryImage[];
 }
@@ -605,6 +613,8 @@ export type PosterLayoutVariant =
   | 'tiktok-stage-spotlight'
   | 'crossover-night-service'
   | 'crossover-with-god'
+  | 'crossover-night-host'
+  | 'crossover-god-host'
   | 'luxury-spotlight'
   | 'luxury-bento'
   | 'luxury-timeline';

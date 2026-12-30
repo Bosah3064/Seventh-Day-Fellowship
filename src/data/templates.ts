@@ -3173,7 +3173,7 @@ export const INITIAL_TEMPLATES: PosterTemplate[] = [
     name: 'Crossover Night + Host Circle – Fire & Gold (9:16)',
     category: 'crossover',
     templateCategory: 'church_anniversary',
-    layoutVariant: 'crossover-night-service',
+    layoutVariant: 'crossover-night-host',
     description:
       'Dual-image Crossover Night poster with ONE big main photo plus a small draggable circular Host badge (photo, name & TikTok handle) so viewers know where to join.',
     recommendedDimensions: 'tiktok_live',
@@ -3208,7 +3208,7 @@ export const INITIAL_TEMPLATES: PosterTemplate[] = [
     name: 'Crossover Night + Host Circle – Royal Cobalt (4:5)',
     category: 'crossover',
     templateCategory: 'church_anniversary',
-    layoutVariant: 'crossover-night-service',
+    layoutVariant: 'crossover-night-host',
     description:
       '4:5 dual-image Crossover Night poster in Royal Cobalt & Gold featuring a big speaker portrait and small circular Host badge showing who is live.',
     recommendedDimensions: 'instagram_portrait',
@@ -3243,7 +3243,7 @@ export const INITIAL_TEMPLATES: PosterTemplate[] = [
     name: 'Crossover Night + Host Circle – Emerald Rays (9:16)',
     category: 'crossover',
     templateCategory: 'church_anniversary',
-    layoutVariant: 'crossover-night-service',
+    layoutVariant: 'crossover-night-host',
     description:
       '9:16 dual-image Crossover Night poster in Emerald Rays & Gold with free-resize main photo + draggable Host Circle badge.',
     recommendedDimensions: 'tiktok_live',
@@ -3278,7 +3278,7 @@ export const INITIAL_TEMPLATES: PosterTemplate[] = [
     name: 'Crossing Over With God + Host Circle – Emerald (4:5)',
     category: 'crossover',
     templateCategory: 'church_anniversary',
-    layoutVariant: 'crossover-with-god',
+    layoutVariant: 'crossover-god-host',
     description:
       '4:5 dual-image Crossing Over With God poster with big Guest Speaker portrait, sweeping wave ribbon, US flag timezones, and circular Host badge.',
     recommendedDimensions: 'instagram_portrait',
@@ -3313,7 +3313,7 @@ export const INITIAL_TEMPLATES: PosterTemplate[] = [
     name: 'Crossing Over With God + Host Circle – Purple (9:16)',
     category: 'crossover',
     templateCategory: 'church_anniversary',
-    layoutVariant: 'crossover-with-god',
+    layoutVariant: 'crossover-god-host',
     description:
       '9:16 dual-image Crossing Over With God poster in Royal Purple & Gold featuring a big speaker portrait and circular Host badge for TikTok Live sharing.',
     recommendedDimensions: 'tiktok_live',
@@ -3348,7 +3348,7 @@ export const INITIAL_TEMPLATES: PosterTemplate[] = [
     name: 'Crossing Over With God + Host Circle – Crimson (4:5)',
     category: 'crossover',
     templateCategory: 'church_anniversary',
-    layoutVariant: 'crossover-with-god',
+    layoutVariant: 'crossover-god-host',
     description:
       '4:5 dual-image Crossing Over With God poster in Crimson Flame & Gold with sweeping wave ribbon, timezones, and draggable Host Circle badge.',
     recommendedDimensions: 'instagram_portrait',

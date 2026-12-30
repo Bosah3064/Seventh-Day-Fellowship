@@ -49,6 +49,7 @@ interface PosterRendererProps {
   onScheduleSectionOffsetChange?: (id: string, x: number, y: number) => void;
   onPosterBlockOffsetChange?: (id: string, x: number, y: number) => void;
   onGuestsOffsetChange?: (x: number, y: number) => void;
+  onHostCirclePatch?: (patch: Record<string, unknown>) => void;
 }
 
 export const PosterRenderer: React.FC<PosterRendererProps> = ({
@@ -71,6 +72,7 @@ export const PosterRenderer: React.FC<PosterRendererProps> = ({
   onScheduleSectionOffsetChange,
   onPosterBlockOffsetChange,
   onGuestsOffsetChange,
+  onHostCirclePatch,
 }) => {
   const c = normalizeCategoryContent(category, formData, churchName);
   const logoSrc = editorConfig.customLogoOverrideUrl || officialLogoUrl;
@@ -83,6 +85,7 @@ export const PosterRenderer: React.FC<PosterRendererProps> = ({
     posterBlockOffsets: c.posterBlockOffsets,
     onPosterBlockOffsetChange,
     onGuestsOffsetChange,
+    onHostCirclePatch,
   };
 
   const specialty = renderSpecialtyLayout({
