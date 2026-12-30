@@ -57,7 +57,7 @@ export const PhotoUploadField: React.FC<PhotoUploadFieldProps> = ({
           const cutOut = await removeImageBackgroundClean(instantUrl, bgStrength, (p) => {
             setBgProgress(
               p.stage === 'loading-ai'
-                ? 'Loading AI...'
+                ? `Loading AI ${p.progress ?? 0}%`
                 : p.stage === 'segmenting'
                 ? `Removing ${p.progress ?? 0}%`
                 : 'Refining edges...'
@@ -123,7 +123,7 @@ export const PhotoUploadField: React.FC<PhotoUploadFieldProps> = ({
         (p) => {
           setBgProgress(
             p.stage === 'loading-ai'
-              ? 'Loading AI...'
+              ? `Loading AI ${p.progress ?? 0}%`
               : p.stage === 'segmenting'
               ? `Cleaning ${p.progress ?? 0}%`
               : 'Matting edges...'

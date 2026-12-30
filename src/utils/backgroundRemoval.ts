@@ -488,10 +488,28 @@ async function removeBackgroundSmartLocal(
   return applyMaskToSourceImage(image, maskBlob);
 }
 
+let cachedAiDeps: Promise<[
+  typeof import('@imgly/background-removal'),
+  typeof import('onnxruntime-web')
+]> | null = null;
+
+function loadAiDeps() {
+  if (!cachedAiDeps) {
+    cachedAiDeps = Promise.all([
+      import('@imgly/background-removal'),
+      import('onnxruntime-web'),
+    ]).catch((err) => {
+      cachedAiDeps = null;
+      throw err;
+    });
+  }
+  return cachedAiDeps;
+}
+
 /**
  * Automatic client-side AI background removal (`@imgly/background-removal`)
- * running safely on normalized PNGs in single-thread CPU mode (no COOP/COEP
- * SharedArrayBuffer requirement), with refined edges and a local segmentation fallback.
+ * using the compact quantized `isnet_quint8` model for fast downloads and
+ * inference (full-resolution output preserved via `applyMaskToSourceImage`).
  */
 export async function removeImageBackgroundClean(
   imageSrc: string,
@@ -500,20 +518,19 @@ export async function removeImageBackgroundClean(
 ): Promise<string> {
   try {
     onProgress?.({ stage: 'loading-ai', progress: 5 });
-    const [{ removeBackground }, { env }, { blob: normalizedBlob, image }] = await Promise.all([
-      import('@imgly/background-removal'),
-      import('onnxruntime-web'),
-      prepareNormalizedPngBlob(imageSrc, 1024),
-    ]);
+    const [[{ removeBackground }, { env }], { blob: normalizedBlob, image }] =
+      await Promise.all([
+        loadAiDeps(),
+        prepareNormalizedPngBlob(imageSrc, strength === 'strong' ? 960 : 768),
+      ]);
 
-    env.wasm.numThreads = 1;
-    onProgress?.({ stage: 'segmenting', progress: 15 });
-    const modelChoice =
-      strength === 'strong'
-        ? 'isnet_fp16'
-        : strength === 'soft'
-          ? 'isnet_quint8'
-          : 'isnet';
+    const threads =
+      typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated
+        ? Math.min(4, Math.max(1, navigator.hardwareConcurrency || 2))
+        : 1;
+    env.wasm.numThreads = threads;
+    onProgress?.({ stage: 'segmenting', progress: 10 });
+    const modelChoice = strength === 'strong' ? 'isnet_fp16' : 'isnet_quint8';
 
     const outBlob = await removeBackground(normalizedBlob, {
       publicPath: IMGLY_PUBLIC_PATH,
@@ -524,11 +541,12 @@ export async function removeImageBackgroundClean(
         format: 'image/png',
         quality: 0.95,
       },
-      progress: (_key: string, current: number, total: number) => {
+      progress: (key: string, current: number, total: number) => {
         if (total > 0) {
+          const pct = Math.min(99, Math.round((current / total) * 100));
           onProgress?.({
-            stage: 'segmenting',
-            progress: Math.min(99, Math.round((current / total) * 100)),
+            stage: key.startsWith('fetch:') ? 'loading-ai' : 'segmenting',
+            progress: pct,
           });
         }
       },
